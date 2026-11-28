@@ -147,10 +147,10 @@ test.describe('EDITOR menu', () => {
         await expect(dropdown(page)).toBeHidden();
     });
 
-    test('lists the contact, issues, licence, framework and workspace links', async ({page}) => {
+    test('lists the contact, issues, licence, framework, workspace and PicoMedSyntax links', async ({page}) => {
         await menuButton(page).click();
         const links = dropdown(page).locator('a');
-        await expect(links).toHaveCount(5);
+        await expect(links).toHaveCount(6);
         await expect(links.nth(0)).toHaveAttribute('href', /^mailto:/);
         await expect(links.nth(1)).toHaveAttribute('href', /\/issues$/);
         await expect(links.nth(2)).toHaveAttribute('href', /\/LICENSE$/);
@@ -158,6 +158,9 @@ test.describe('EDITOR menu', () => {
         await expect(links.nth(3)).toHaveText('MedSyntax Framework');
         await expect(links.nth(4)).toHaveAttribute('href', 'https://tedoutlook.github.io/medsyntaxqa/workspace/');
         await expect(links.nth(4)).toHaveText('MedSyntaxMulti');
+        await expect(links.nth(5)).toHaveAttribute('href', 'https://tedgrm.github.io/picomedsyntax/');
+        await expect(links.nth(5)).toHaveAttribute('target', '_blank');
+        await expect(links.nth(5)).toHaveText('PicoMedSyntax');
     });
 
     test('shows the framework and MedSyntaxMulti links next to the menu', async ({page}) => {
