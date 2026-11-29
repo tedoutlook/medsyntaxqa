@@ -154,6 +154,26 @@ test.describe('WORKSPACE', () => {
         await expect.poll(fits).toBe(true);
     });
 
+    test('items fill the width of the viewport, also when zoomed out', async ({page}) => {
+        // 3200px is what a 1920px window shows at 60% zoom. Only the 16px gutters stay free.
+        await page.setViewportSize({width: 3200, height: 1800});
+        const widths = () => page.evaluate(() => {
+            const item = document.querySelector('#myList > li')!;
+            return {
+                page: document.documentElement.clientWidth,
+                item: item.getBoundingClientRect().width,
+                frame: item.querySelector('iframe')!.getBoundingClientRect().width,
+                editor: item.querySelector('iframe')!.parentElement!.getBoundingClientRect().width,
+            };
+        });
+        await expect.poll(async () => {
+            const {page: width, item} = await widths();
+            return Math.abs(item - (width - 32));
+        }).toBeLessThanOrEqual(1);
+        const {frame, editor} = await widths();
+        expect(Math.abs(frame - editor)).toBeLessThanOrEqual(1);
+    });
+
     test('each item is sized to its content and grows with it', async ({page}) => {
         // iframe-resizer sets each iframe's height from its EDITOR's page height.
         const sizes = () => page.evaluate(() => [...document.querySelectorAll('#myList iframe')].map((frame) => ({
@@ -236,14 +256,15 @@ test.describe('WORKSPACE work-in-progress warning', () => {
         await expect(okButton(page)).toBeFocused();
     });
 
-    test('links to the GitHub issues in a new tab, reachable with the keyboard', async ({page}) => {
+    test('links to the GitHub issues in a new tab, reachable with the keyboard', async ({page, browserName}) => {
         await page.goto('/workspace/');
         const link = notice(page).getByRole('link', {name: 'Report an issue on GitHub'});
         await expect(link).toHaveAttribute('href', 'https://github.com/tedoutlook/medsyntaxqa/issues');
         await expect(link).toHaveAttribute('target', '_blank');
         await expect(link).toHaveAttribute('rel', /noopener/);
         await expect(okButton(page)).toBeFocused();
-        await page.keyboard.press('Shift+Tab');
+        // Like Safari by default, WebKit skips links with Tab; Option+Tab reaches them.
+        await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
         await expect(link).toBeFocused();
     });
 });
