@@ -8,6 +8,7 @@
     --accent: #2b2b2b; --accent-ink: #fff; --hover: darkorange; --hover-ink: #111;
     --danger-bg: #fbe4e4; --danger-ink: #8b1d1d; --danger-line: #b86b6b;
     --link: #2b2b2b; --badge-dark-ink: #1c2525;
+    --title-ink: #555; /* the text in the title fields, softer than --ink */
     --font-sans: Tahoma, Verdana, sans-serif;
 }
 /* data-theme is set by scripts/workspace/color-mode.js. */
@@ -18,6 +19,7 @@
     --accent: #ececec; --accent-ink: #1e1e1e; --hover: #ffa64d; --hover-ink: #111;
     --danger-bg: #3b1d1d; --danger-ink: #f4b4b4; --danger-line: #a05555;
     --link: #f2f2f2;
+    --title-ink: #bdbdbd;
 }
 /* The light colours, in grey. The filter covers the items' iframes too. Not on :root: Firefox then leaves out
    what is below the first screen in full-page screenshots. */
@@ -59,7 +61,7 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 :root[data-theme="dark"] .item { --item-line: color-mix(in srgb, var(--item-color) 55%, white); }
 .item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .badge { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 5px; background: var(--item-color); color: var(--item-ink); font-weight: 700; font-size: .85rem; }
-.item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: inherit; background: var(--box); border: 1px solid var(--field-line); border-radius: 3px; padding: 4px 10px; min-height: 32px; text-overflow: ellipsis; }
+.item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: var(--title-ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 3px; padding: 4px 10px; min-height: 32px; text-overflow: ellipsis; }
 .item-title::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 .list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Three groups of buttons, with a line between them. A narrow card wraps between groups, never inside one. */
