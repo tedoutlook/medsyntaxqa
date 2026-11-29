@@ -256,14 +256,15 @@ test.describe('WORKSPACE work-in-progress warning', () => {
         await expect(okButton(page)).toBeFocused();
     });
 
-    test('links to the GitHub issues in a new tab, reachable with the keyboard', async ({page}) => {
+    test('links to the GitHub issues in a new tab, reachable with the keyboard', async ({page, browserName}) => {
         await page.goto('/workspace/');
         const link = notice(page).getByRole('link', {name: 'Report an issue on GitHub'});
         await expect(link).toHaveAttribute('href', 'https://github.com/tedoutlook/medsyntaxqa/issues');
         await expect(link).toHaveAttribute('target', '_blank');
         await expect(link).toHaveAttribute('rel', /noopener/);
         await expect(okButton(page)).toBeFocused();
-        await page.keyboard.press('Shift+Tab');
+        // Like Safari by default, WebKit skips links with Tab; Option+Tab reaches them.
+        await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
         await expect(link).toBeFocused();
     });
 });
