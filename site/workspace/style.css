@@ -19,7 +19,7 @@
     --accent: #ececec; --accent-ink: #1e1e1e; --hover: #ffa64d; --hover-ink: #111;
     --danger-bg: #3b1d1d; --danger-ink: #f4b4b4; --danger-line: #a05555;
     --link: #f2f2f2;
-    --title-ink: #bdbdbd;
+    --title-ink: #cbcbcb;
 }
 /* The light colours, in grey. The filter covers the items' iframes too. Not on :root: Firefox then leaves out
    what is below the first screen in full-page screenshots. */
