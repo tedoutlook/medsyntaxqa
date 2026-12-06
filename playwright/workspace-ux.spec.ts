@@ -21,6 +21,17 @@ const badge = (page: Page, n: number) => workspaceItem(page, n).locator('.badge'
 const colors = ['rgb(225, 42, 57)', 'rgb(255, 180, 7)', 'rgb(137, 202, 38)', 'rgb(117, 39, 161)', 'rgb(31, 111, 209)',
     'rgb(23, 184, 201)', 'rgb(242, 118, 12)', 'rgb(122, 74, 43)', 'rgb(91, 107, 123)', 'rgb(20, 97, 59)'];
 
+/** The border around an item's visualisation in light mode: the item colour mixed half with white
+ *  (--paper-line in iframe.css), written the way this browser writes a color-mix() result. */
+const paperLine = (page: Page, color: string) => page.evaluate((color) => {
+    const probe = document.createElement('div');
+    probe.style.borderTopColor = `color-mix(in srgb, ${color} 50%, white)`;
+    document.body.append(probe);
+    const value = getComputedStyle(probe).borderTopColor;
+    probe.remove();
+    return value;
+}, color);
+
 test.describe('WORKSPACE managing items', () => {
     test.beforeEach(async ({page}) => {
         await openWorkspace(page, [A, B, C]);
@@ -88,8 +99,8 @@ test.describe('WORKSPACE managing items', () => {
         await expect.poll(() => linkQueries(page)).toEqual([B.query, A.query, C.query]);
         await expect(button(page, 'Move down query 2')).toBeFocused();
 
-        // The item has the colour inside too.
-        await expect(visual(page, 1)).toHaveCSS('border-top-color', colors[1]);
+        // The item has the colour inside too, faded around the visualisation.
+        await expect(visual(page, 1)).toHaveCSS('border-top-color', await paperLine(page, colors[1]));
         // An edit in the moved item ends up in its new place.
         await enterItemQuery(page, 1, 'kidney');
         await expect.poll(() => linkQueries(page)).toEqual([B.query, 'kidney', C.query]);
@@ -812,7 +823,7 @@ test.describe('WORKSPACE style', () => {
         for (let n = 0; n < 11; n++) {
             await expect(badge(page, n)).toHaveCSS('background-color', colors[n % 10]);
             await expect(badge(page, n)).toHaveCSS('color', text[n % 10]);
-            await expect(visual(page, n)).toHaveCSS('border-top-color', colors[n % 10]);
+            await expect(visual(page, n)).toHaveCSS('border-top-color', await paperLine(page, colors[n % 10]));
         }
     });
 

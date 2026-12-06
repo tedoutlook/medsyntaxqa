@@ -2,10 +2,8 @@
 // server in PW_REMOTE_SERVER_IF_UP when it answers, and locally otherwise.
 // The address is kept out of the repository, in .claude/settings.local.json:
 //   {"env": {"PW_REMOTE_SERVER_IF_UP": "ws://<host>:<port>/"}}
-// A remote run leaves out the screenshot specs (*-layout.spec.ts, see
-// playwright.config.js): they run locally right after it, against the -darwin
-// baselines, with their own HTML report in playwright-report-layout/.
-// The exit code is 1 when either run fails.
+// A remote run compares screenshots with the -remote baselines, a local run
+// with the -darwin ones (see playwright.config.js).
 import { spawnSync } from 'node:child_process';
 import { connect } from 'node:net';
 
@@ -29,27 +27,14 @@ function isUp(url) {
     });
 }
 
-/** Runs playwright test with extra environment variables; returns its exit code. */
-function run(extraArgs, env) {
-    const result = spawnSync('npx', ['playwright', 'test', ...args, ...extraArgs], {
-        stdio: 'inherit',
-        env: { ...process.env, ...env },
-    });
-    return result.status ?? 1;
-}
-
-if (address && await isUp(address)) {
-    console.log(`Remote Playwright server ${address} answers: running remotely, screenshot specs locally after.`);
-    const remote = run(['--pass-with-no-tests'], { PW_REMOTE_SERVER: address });
-    console.log('Screenshot specs (*-layout.spec.ts), locally:');
-    const layout = run(['--pass-with-no-tests'], {
-        PW_LAYOUT_ONLY: '1',
-        PLAYWRIGHT_HTML_OUTPUT_DIR: 'playwright-report-layout',
-    });
-    process.exit(remote || layout ? 1 : 0);
-} else {
-    console.log(address
+const remote = Boolean(address) && await isUp(address);
+console.log(remote
+    ? `Remote Playwright server ${address} answers: running remotely.`
+    : address
         ? `Remote Playwright server ${address} does not answer: running locally.`
         : 'No PW_REMOTE_SERVER_IF_UP set: running locally.');
-    process.exit(run([], {}));
-}
+const result = spawnSync('npx', ['playwright', 'test', ...args], {
+    stdio: 'inherit',
+    env: remote ? { ...process.env, PW_REMOTE_SERVER: address } : process.env,
+});
+process.exit(result.status ?? 1);
