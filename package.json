@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.js",
     "pw-test": "playwright test",
+    "pw-test-auto": "node playwright/run-tests.mjs",
     "pw-test-ui": "playwright test --headed",
     "pw-test-gui": "playwright test --ui",
     "pw-codegen": "playwright codegen"
