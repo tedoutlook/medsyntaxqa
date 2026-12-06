@@ -12,16 +12,11 @@ const viewport = { width: 1920, height: 1080 };
    requests for loopback addresses back through this machine. */
 const remoteServer = process.env.PW_REMOTE_SERVER;
 
-/* Workers: 5 for a local run, 40 for a remote run, whose browsers run on the
+/* Workers: 5 for a local run, 24 for a remote run, whose browsers run on the
    other machine. PW_REMOTE_WORKERS sets the remote number; --workers on the
    command line wins over both. */
 const localWorkers = 5;
-const remoteWorkers = Number(process.env.PW_REMOTE_WORKERS) || 40;
-
-/* The screenshot specs. A remote run leaves them out: the remote browsers
-   render differently and there are no -remote baselines. PW_LAYOUT_ONLY runs
-   only them (playwright/run-tests.mjs runs them locally after a remote run). */
-const layoutSpecs = '**/*-layout.spec.ts';
+const remoteWorkers = Number(process.env.PW_REMOTE_WORKERS) || 24;
 
 /**
  * Read environment variables from file.
@@ -36,8 +31,6 @@ const layoutSpecs = '**/*-layout.spec.ts';
  */
 export default defineConfig({
   testDir: './playwright',
-  ...(remoteServer && { testIgnore: layoutSpecs }),
-  ...(process.env.PW_LAYOUT_ONLY && { testMatch: layoutSpecs }),
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -60,6 +53,14 @@ export default defineConfig({
       ? { wsEndpoint: remoteServer, exposeNetwork: '<loopback>' }
       : undefined,
   },
+
+  /* Remote browsers run on another OS and render differently, so their
+     screenshot baselines get their own '-remote' names and an
+     --update-snapshots run never overwrites the local (-darwin) ones. */
+  ...(remoteServer && {
+    snapshotPathTemplate:
+      '{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}{-projectName}-remote{ext}',
+  }),
 
   /* All three browsers run. Use --project=<name> to run one. */
   projects: [
