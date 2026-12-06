@@ -143,7 +143,8 @@ if (ws) {
         // The class is the last part of the start-up in editor.js, so nothing stopped it halfway.
         window.itemIsReady = document.body.classList.contains('ws-iframe-body')
             && typeof LZString === 'object' && typeof grayscale === 'boolean' && typeof openQueryBox === 'function'
-            && typeof drawMarker === 'function' && typeof renumberText === 'function';
+            && typeof drawMarker === 'function' && typeof renumberText === 'function'
+            && typeof drawDatabaseFindings === 'function';
     });
     chipsElement.id = 'item-refs';
     chipsElement.setAttribute('aria-hidden', 'true'); // the visualisation has the text

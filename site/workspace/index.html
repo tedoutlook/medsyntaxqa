@@ -41,6 +41,14 @@
             <label><input type="radio" name="color-mode" value="dark"><span>Dark</span></label>
             <label><input type="radio" name="color-mode" value="greyscale"><span>Greyscale</span></label>
         </div>
+        <!-- One database for every query: the items check their syntax against it (../scripts/databases.js). -->
+        <div class="database-choice">
+            <label for="database-choice">Database</label>
+            <select id="database-choice" aria-describedby="database-choice-sub">
+                <option value="">No database</option>
+            </select>
+            <span id="database-choice-sub" class="database-sub">No syntax checks for a database</span>
+        </div>
         <details class="keys">
             <summary>Keyboard keys</summary>
             <p>Type the number of a query, or press Tab until a query (or an item without a valid query) has a dashed outline. Then:</p>
@@ -92,6 +100,7 @@
 <div id="workspace-status" class="visually-hidden" role="status"></div>
 
 <script src="../scripts/references.js"></script>
+<script src="../scripts/databases.js"></script>
 <script src="../scripts/workspace/wip-notice.js"></script>
 <script src="../scripts/workspace/unfinished-edit.js"></script>
 <script src="../scripts/workspace/workspace.js"></script>

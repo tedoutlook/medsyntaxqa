@@ -197,6 +197,11 @@ function writeLink() {
         queryParams.set(pad(position, padLength) + 'iframequery',
             LZString.compressToEncodedURIComponent(item.queryString));
     });
+    if (chosenDatabaseId()) {
+        queryParams.set('db', chosenDatabaseId());
+    } else {
+        queryParams.delete('db');
+    }
     queryParams.sort();
     clearTimeout(linkRetry);
     try {
@@ -492,7 +497,7 @@ function sendToItem(item, type, payload) {
 function sendItemState(item) {
     const position = items.indexOf(item);
     sendToItem(item, 'itemState', {
-        color: itemColor(position), number: position + 1, theme: currentTheme(),
+        color: itemColor(position), number: position + 1, theme: currentTheme(), database: chosenDatabaseId(),
     });
 }
 
@@ -848,6 +853,35 @@ document.addEventListener('pointerdown', () => setPointerDown(true), true);
 document.addEventListener('pointerup', () => setPointerDown(false), true);
 document.addEventListener('pointercancel', () => setPointerDown(false), true);
 window.addEventListener('focus', () => setTimeout(hideQueryBoxes, 50));
+
+// --- The database choice (../databases.js): one for the whole workspace, as db=<id> in the link. The items check
+// their queries against it (itemState). No db in the link, an empty or an unknown one: no database, and writeLink
+// leaves db out, so links from before the choice open as they always did.
+
+const databaseChoice = document.getElementById('database-choice');
+const databaseChoiceSub = document.getElementById('database-choice-sub');
+const noDatabaseSub = databaseChoiceSub.textContent;
+
+// The id of the chosen database, or null for none.
+function chosenDatabaseId() {
+    const database = MedsyntaxDatabases.byId(databaseChoice.value);
+    return database ? database.id : null;
+}
+
+function showDatabaseSub() {
+    const database = MedsyntaxDatabases.byId(databaseChoice.value);
+    databaseChoiceSub.textContent = database ? database.sub : noDatabaseSub;
+    databaseChoiceSub.hidden = databaseChoiceSub.textContent === '';
+}
+
+MedsyntaxDatabases.databases.forEach((database) => databaseChoice.add(new Option(database.label, database.id)));
+databaseChoice.value = MedsyntaxDatabases.byId(new URLSearchParams(window.location.search).get('db'))?.id || '';
+showDatabaseSub();
+databaseChoice.addEventListener('change', () => {
+    showDatabaseSub();
+    items.forEach(sendItemState);
+    writeLink();
+});
 
 // --- Messages from the items
 

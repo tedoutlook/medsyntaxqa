@@ -26,6 +26,11 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - Duplicate `OR` / `AND` operators
 - Ambiguous mixing of `AND` and `OR` at the same bracket level
 
+### Database checks (WORKSPACE only)
+- One database for the whole WORKSPACE, chosen in its header: PubMed, Embase, Ovid, CINAHL (EBSCO), MEDLINE (EBSCO), PsycINFO (Ovid), PsycINFO (EBSCO), Cochrane Library, Web of Science, Scopus or Europe PMC. Saved in the link as `db=<id>`; "No database" (the default, and every link without `db`) runs no checks and leaves `db` out of the link
+- Each item checks its query against it, with one warning per kind and the spot in the query: syntax from another database, unknown field codes, wildcards the database doesn't have, proximity without a number, `AND NOT` (Scopus) versus `NOT`, lower-case operators in PubMed, a missing field tag in Web of Science (not for a query with references)
+- Ported from the "database choice" of the MedSyntax Framework (the `Medsyntax-Framework` branch of mrgtverleg-lgtm/MedsyntaxQA): `site/scripts/databases.js`, shown by `site/scripts/editor/item-database.js`
+
 ## Scope-driven editor
 - Hover over the visualisation to pick the scope of an edit (highlighted)
 - Click to open a dynamic input field for that scope
@@ -137,7 +142,11 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [ ] Change the issue link in the WORKSPACE's work-in-progress warning (now `tedoutlook/medsyntaxqa/issues`, temporary) to the final issue page, like the header's "Report an issue" link
 
 ### Ideas
-- [ ] Support more search engine syntaxes (PubMed, Ovid, etc.)
+- [x] Support more search engine syntaxes (PubMed, Ovid, etc.): the WORKSPACE's database checks
+- [ ] Database choice in the EDITOR opened directly
+- [ ] Database checks while a scope edit is open (now they follow when the edit is accepted)
+- [ ] References in the syntax of the chosen database: Ovid numbers its lines `1`, EBSCO `S1`; the WORKSPACE always writes `#1`
+- [ ] The MedSyntax Framework's general operator checks (two operators in a row, an operator without a term, empty brackets), which were left out
 - [ ] Undo/redo for scope edits
 - [x] New look and better item management in the WORKSPACE: undo for Remove, move, duplicate, collapse (requirements: `product-development/workspace-ux.md`)
 - [x] Accessibility: keyboard navigation for the WORKSPACE and its scope editor (requirements: `product-development/keyboard-navigation.md`)
