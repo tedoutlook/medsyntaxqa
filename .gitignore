@@ -3,10 +3,12 @@
 /.idea/*
 /.junie/memory/
 /node_modules/
+/.claude/settings.local.json
 
 # Playwright
 /test-results/
 /playwright-report/
+/playwright-report-layout/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/

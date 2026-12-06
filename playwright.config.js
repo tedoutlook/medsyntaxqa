@@ -12,10 +12,16 @@ const viewport = { width: 1920, height: 1080 };
    requests for loopback addresses back through this machine. */
 const remoteServer = process.env.PW_REMOTE_SERVER;
 
-/* Workers for a remote run. The browsers run on the other machine, so we can
-   start more than the local default (half of this machine's cores).
-   PW_REMOTE_WORKERS sets the number; --workers on the command line wins. */
-const remoteWorkers = Number(process.env.PW_REMOTE_WORKERS) || 32;
+/* Workers: 5 for a local run, 40 for a remote run, whose browsers run on the
+   other machine. PW_REMOTE_WORKERS sets the remote number; --workers on the
+   command line wins over both. */
+const localWorkers = 5;
+const remoteWorkers = Number(process.env.PW_REMOTE_WORKERS) || 40;
+
+/* The screenshot specs. A remote run leaves them out: the remote browsers
+   render differently and there are no -remote baselines. PW_LAYOUT_ONLY runs
+   only them (playwright/run-tests.mjs runs them locally after a remote run). */
+const layoutSpecs = '**/*-layout.spec.ts';
 
 /**
  * Read environment variables from file.
@@ -30,6 +36,8 @@ const remoteWorkers = Number(process.env.PW_REMOTE_WORKERS) || 32;
  */
 export default defineConfig({
   testDir: './playwright',
+  ...(remoteServer && { testIgnore: layoutSpecs }),
+  ...(process.env.PW_LAYOUT_ONLY && { testMatch: layoutSpecs }),
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -37,7 +45,7 @@ export default defineConfig({
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : remoteServer ? remoteWorkers : undefined,
+  workers: process.env.CI ? 1 : remoteServer ? remoteWorkers : localWorkers,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
@@ -52,14 +60,6 @@ export default defineConfig({
       ? { wsEndpoint: remoteServer, exposeNetwork: '<loopback>' }
       : undefined,
   },
-
-  /* Remote browsers run on another OS and render differently, so their
-     screenshot baselines get their own '-remote' names and an
-     --update-snapshots run never overwrites the local (-darwin) ones. */
-  ...(remoteServer && {
-    snapshotPathTemplate:
-      '{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}{-projectName}-remote{ext}',
-  }),
 
   /* All three browsers run. Use --project=<name> to run one. */
   projects: [
