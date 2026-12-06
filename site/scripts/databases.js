@@ -1,0 +1,434 @@
+// Databases and the syntax checks that depend on them: is this query written in the syntax of the chosen database?
+// Loaded by the WORKSPACE (its database choice) and by its items (the EDITOR with ?ws=<id>). No DOM.
+//
+// Ported from the "database choice" of Medsyntax Framework: framework/scripts/medsyntax-engine.js on the
+// Medsyntax-Framework branch of https://github.com/mrgtverleg-lgtm/MedsyntaxQA (GPLv3, like this project), as of
+// December 2026. The database list, the syntax families and the messages are unchanged; the general operator checks
+// of that file (two operators in a row, an operator without a term, empty brackets) are left out.
+//
+// Everything is in one global, MedsyntaxDatabases, so its helpers don't meet the EDITOR's own globals.
+
+const MedsyntaxDatabases = (() => {
+    // Each database: how its syntax looks, which syntax families it accepts, its field codes,
+    // and an example of how to write each kind of search there (used in the warnings).
+    // Families: see syntaxSpans(). Kinds: field, subject, prox, limit.
+    const databases = [
+        {
+            id: 'pubmed', label: 'PubMed', sub: 'MEDLINE via PubMed', notOp: 'NOT', upperOps: true,
+            accepts: ['pubmed-tag'], wild: ['*'],
+            how: {
+                field: 'write diabet*[tiab]', subject: 'write "Diabetes Mellitus"[Mesh]', prox: 'write "hand hygiene"[tiab:~3]',
+                limit: 'use the filters on the left of the results page', wildcard: 'PubMed only has * at the end of a word, for example diabet*.'
+            }
+        },
+        {
+            id: 'embase', label: 'Embase', sub: 'Embase.com', notOp: 'NOT',
+            accepts: ['colon-field', 'embase-emtree', 'embase-limit', 'near-slash', 'next-slash'], wild: ['*', '?', '$'],
+            // Elsevier's list ("What field codes can I use in Embase?", checked November 2026), plus mj (major focus).
+            codes: new Set(('ab ac ad af aid an au bp ca cd cl cn ct cy dc dd de df dm dn do dtype dv ed em ff ib id ii ip is it jt kw la lc ' +
+                'lnk ls mj mn ms nc oa oc ok pd pg pii pt py rn sd sp ta ti tn tt ui vi').split(' ')),
+            how: {
+                field: 'write diabet*:ti,ab,kw', subject: "write 'diabetes mellitus'/exp", prox: 'write hand NEAR/3 hygiene',
+                limit: 'write for example [english]/lim', wildcard: 'Embase uses * (truncation), ? (one character) and $ (zero or one character).'
+            }
+        },
+        {
+            id: 'ovid', label: 'Ovid', sub: 'MEDLINE or Embase via Ovid', notOp: 'NOT',
+            accepts: ['ovid-field', 'ovid-heading', 'ovid-mp', 'adj'], wild: ['*', '$', '#', '?'],
+            codes: new Set('ab af an au ax bt by ca cm cp cr ct cy dc dd di dj dm dp dq ds dt dv ec ed ep fs fx gs hw id in ip is jc jn jw jx kf kw la lg mp mf mh ms nm no ot pa pg ph pm ps pt px rd rn rs rw rx sh so st su sy ti tm tn tw tx ui up vo xs yr'.split(' ')),
+            how: {
+                field: 'write diabet*.ti,ab.', subject: 'write exp Diabetes Mellitus/', prox: 'write hand adj3 hygiene',
+                limit: 'use limit 1 to english language', wildcard: 'Ovid uses * or $ (truncation), # (one character) and ? (zero or one character).'
+            }
+        },
+        // CINAHL and MEDLINE on EBSCOhost share the syntax, but not the thesaurus: CINAHL Subject Headings
+        // or MeSH, both written as (MH "Term+").
+        {
+            id: 'ebsco', label: 'CINAHL (EBSCO)', sub: 'CINAHL via EBSCOhost', notOp: 'NOT',
+            accepts: ['ebsco-field', 'ebsco-prox'], wild: ['*', '?', '#'],
+            how: {
+                field: 'write TI diabet* OR AB diabet*', subject: 'write (MH "Diabetes Mellitus+")', prox: 'write hand N3 hygiene',
+                limit: 'use the limiters on the search screen', wildcard: 'EBSCO uses * (truncation), ? (one character) and # (zero or one character).'
+            }
+        },
+        {
+            id: 'medlineebsco', label: 'MEDLINE (EBSCO)', sub: 'MEDLINE via EBSCOhost, with MeSH headings', notOp: 'NOT',
+            accepts: ['ebsco-field', 'ebsco-prox'], wild: ['*', '?', '#'],
+            how: {
+                field: 'write TI diabet* OR AB diabet*', subject: 'write (MH "Diabetes Mellitus+") with a MeSH term', prox: 'write hand N3 hygiene',
+                limit: 'use the limiters on the search screen', wildcard: 'EBSCO uses * (truncation), ? (one character) and # (zero or one character).'
+            }
+        },
+        // APA PsycInfo: the same platforms as above, but with APA Thesaurus headings and PsycINFO fields
+        // such as id (key concepts), tm (tests & measures), ag (age group), po (population), md (methodology).
+        {
+            id: 'psycovid', label: 'PsycINFO (Ovid)', sub: 'APA PsycInfo via Ovid', notOp: 'NOT',
+            accepts: ['ovid-field', 'ovid-heading', 'ovid-mp', 'adj'], wild: ['*', '$', '#', '?'],
+            codes: new Set(('ab af ag an au bt by ca cc cm cp cq cr ct cy dc dd di dm dp ds dt ec ed fm fs hw id in ip is jn jw jx kw la lg lo md mh mp ' +
+                'no ot pg ph po ps pt pu rd rf sh so st su tc ti tm tn tw tx ug ui up vo xs yr').split(' ')),
+            how: {
+                field: 'write anxiet*.ti,ab,id.', subject: 'write exp Anxiety/ (a term from the APA Thesaurus)', prox: 'write social adj3 anxiety',
+                limit: 'use limit 1 to english language', wildcard: 'Ovid uses * or $ (truncation), # (one character) and ? (zero or one character).'
+            }
+        },
+        {
+            id: 'psycebsco', label: 'PsycINFO (EBSCO)', sub: 'APA PsycInfo via EBSCOhost', notOp: 'NOT',
+            accepts: ['ebsco-field', 'ebsco-prox'], wild: ['*', '?', '#'],
+            // PsycInfo has no MH/MM (those are CINAHL and MEDLINE): its subject headings are DE, major ones MJ.
+            codes: new Set('ti ab su tx kw au so pt de mj zu zt af la jn an is ib'.split(' ')),
+            how: {
+                field: 'write TI anxiet* OR AB anxiet*', subject: 'write DE "Anxiety"', prox: 'write social N3 anxiety',
+                limit: 'use the limiters on the search screen', wildcard: 'EBSCO uses * (truncation), ? (one character) and # (zero or one character).'
+            }
+        },
+        {
+            id: 'cochrane', label: 'Cochrane Library', sub: 'CENTRAL and Cochrane Reviews', notOp: 'NOT',
+            accepts: ['colon-field', 'cochrane-mesh', 'near-slash', 'near-plain', 'next-plain'], wild: ['*', '?'],
+            codes: new Set('ti ab kw au so pt doi an yr crg la'.split(' ')),
+            how: {
+                field: 'write diabet*:ti,ab,kw', subject: 'write [mh "Diabetes Mellitus"]', prox: 'write hand NEAR/3 hygiene',
+                limit: 'use the filters on the results page', wildcard: 'The Cochrane Library uses * (truncation) and ? (one character).'
+            }
+        },
+        {
+            id: 'wos', label: 'Web of Science', sub: 'Core Collection', notOp: 'NOT', needsTag: true,
+            accepts: ['wos-tag', 'near-slash', 'near-plain', 'same'], wild: ['*', '?', '$'],
+            codes: new Set('ts ti ab ak kp au ai gp ed so do py cf ad og oo sg sa ci zp cu fo fg ft su wc is ut pmid dt publ la all'.split(' ')),
+            how: {
+                field: 'write TS=(diabet*)', subject: 'Web of Science has no subject headings: search the words, for example TS=("diabetes mellitus")',
+                prox: 'write hand NEAR/3 hygiene', limit: 'use the filters on the results page', wildcard: 'Web of Science uses * (truncation), ? (one character) and $ (zero or one character).'
+            }
+        },
+        {
+            id: 'scopus', label: 'Scopus', sub: '', notOp: 'AND NOT',
+            accepts: ['scopus-field', 'scopus-prox'], wild: ['*', '?'],
+            codes: new Set(('ABS AFFIL AFFILCITY AFFILCOUNTRY AFFILORG AF-ID ALL ARTNUM AU-ID AUTH AUTHCOLLAB AUTHFIRST AUTHKEY AUTHLASTNAME AUTHOR-NAME ' +
+                'CASREGNUMBER CHEM CHEMNAME CODEN CONF CONFLOC CONFNAME CONFSPONSORS DOCTYPE DOI EDFIRST EDITOR EDLASTNAME EISSN EXACTSRCTITLE EXACTKEYWORD ' +
+                'FIRSTAUTH FUND-SPONSOR FUND-ACR FUND-NO INDEXTERMS ISBN ISSN ISSNP ISSUE KEY LANGUAGE LIMIT-TO EXCLUDE MANUFACTURER OPENACCESS PAGEFIRST PAGELAST PAGES ' +
+                'PMID PUBLISHER PUBSTAGE PUBYEAR REF REFAUTH REFTITLE REFSRCTITLE REFPUBYEAR SEQBANK SEQNUMBER SRCTITLE SRCTYPE SUBJAREA TITLE TITLE-ABS TITLE-ABS-KEY ' +
+                'TITLE-ABS-KEY-AUTH TRADENAME VOLUME WEBSITE ' +
+                // Scopus Search Guide (schema.elsevier.com, checked November 2026): these were missing.
+                'PUBDATETXT REFARTNUM REFPAGE REFPAGEFIRST REFAUTHLASTNAME REFAUTHFIRST AUTHNAME AUTHSUFFIX').toLowerCase().split(' ')),
+            how: {
+                field: 'write TITLE-ABS-KEY(diabet*)', subject: 'write INDEXTERMS("diabetes mellitus")', prox: 'write hand W/3 hygiene',
+                limit: 'use the filters on the results page', wildcard: 'Scopus uses * (truncation) and ? (one character).'
+            }
+        },
+        // Europe PMC: a field name in capitals before a colon, TITLE_ABS:diabet*, MESH_HEADING:"diabetes mellitus",
+        // PUB_YEAR:[2020 TO 2026]; proximity as a phrase with ~N. The fields are the list of Europe PMC's REST API
+        // (webservices/rest/fields, checked November 2026) plus the MeSH fields, which that list leaves out.
+        {
+            id: 'europepmc', label: 'Europe PMC', sub: 'PubMed, PMC, preprints and more', notOp: 'NOT',
+            accepts: ['epmc-field', 'epmc-prox'], wild: ['*', '?'],
+            codes: new Set(('ABBR ABSTRACT ACCESSION_ID ACCESSION_TYPE ACK_FUND AFF ALL_FIELDS ANNOTATION_PROVIDER ANNOTATION_TYPE APPENDIX ' +
+                'AUTH AUTHORID AUTHORID_TYPE AUTHOR_ROLES AUTH_COLLECTIVE_LIST AUTH_CON AUTH_FIRST AUTH_LAST AUTH_MAN AUTH_MAN_ID BACK BACK_NOREF BODY ' +
+                'BOOK_ID CASE CHEBITERM CHEBITERM_ID CHEM CITED CITES COMP_INT CONCL CREATION_DATE DATA_AVAILABILITY DISCUSS DISEASE DISEASE_ID DOI ED ' +
+                'EMBARGO_DATE ESSN EXPERIMENTAL_METHOD EXPERIMENTAL_METHOD_ID EXT_ID E_PDATE FIG FIRST_IDATE FIRST_PDATE FT_CDATE FT_ID FUNDER_INITIATIVE ' +
+                'GENE_PROTEIN GOTERM GOTERM_ID GRANT_AGENCY GRANT_AGENCY_ID GRANT_ID HAS_ABSTRACT HAS_BOOK HAS_DATA HAS_DOI HAS_FREE_FULLTEXT HAS_FT ' +
+                'HAS_FULLTEXT HAS_PDF HAS_PREPRINT HAS_PUBLISHED_VERSION HAS_REFLIST HAS_SUPPL HAS_TM HAS_XREFS INDEX_DATE INTRO INVESTIGATOR IN_EPMC IN_PMC ' +
+                'ISBN ISSN ISSUE JOURNAL KEYWORD KW LABS_PUBS LANG LICENSE METHODS NIH_AUTH_MAN OPEN_ACCESS ORGANISM ORGANISM_ID ORG_ID OTHER PARENT_TITLE ' +
+                'PMCID PUBLISHER PUB_TYPE PUB_YEAR P_PDATE REF REFFED_BY RESOURCE_NAME RESULTS SERIES_NAME SRC SUPPL TABLE TITLE TITLE_ABS UPDATE_DATE VOLUME ' +
+                'MESH_HEADING MESH_MAJOR MESH_SUBHEADING').toLowerCase().split(' ')),
+            how: {
+                field: 'write TITLE_ABS:diabet*', subject: 'write MESH_HEADING:"diabetes mellitus"', prox: 'write TITLE_ABS:"hand hygiene"~3',
+                limit: 'write for example PUB_YEAR:[2020 TO 2026] or LANG:eng', wildcard: 'Europe PMC uses * (truncation) and ? (one character).'
+            }
+        }
+    ];
+
+    // The database with this id, or null: no database (also for an id that is not in the list).
+    const byId = (id) => databases.find((database) => database.id === id) || null;
+
+    // Who uses a syntax family, for "this is ... syntax" in the warning.
+    const familyOwner = {
+        'pubmed-tag': 'PubMed', 'embase-limit': 'Embase', 'embase-emtree': 'Embase', 'cochrane-mesh': 'Cochrane Library',
+        'ovid-mp': 'Ovid', 'ovid-field': 'Ovid', 'ovid-heading': 'Ovid', 'adj': 'Ovid', 'colon-field': 'Embase or Cochrane Library',
+        'wos-tag': 'Web of Science', 'same': 'Web of Science', 'scopus-field': 'Scopus', 'scopus-prox': 'Scopus',
+        'ebsco-field': 'EBSCO', 'ebsco-prox': 'EBSCO', 'near-slash': 'Embase, Cochrane Library or Web of Science',
+        'near-plain': 'Cochrane Library or Web of Science', 'next-slash': 'Embase', 'next-plain': 'Cochrane Library',
+        'epmc-field': 'Europe PMC', 'epmc-prox': 'Europe PMC'
+    };
+
+    // Europe PMC fields that limit rather than search words, so the warning in another database points to its limits.
+    const epmcLimit = /^(PUB_YEAR|FIRST_PDATE|P_PDATE|E_PDATE|LANG|PUB_TYPE|SRC|OPEN_ACCESS|LICENSE|HAS_\w+|IN_\w+)$/;
+    const epmcKind = (field) => (/^MESH_/.test(field) ? 'subject' : epmcLimit.test(field) ? 'limit' : 'field');
+
+    // PubMed field tags (short and long forms), lower case. Proximity (:~N) and :noexp are handled separately.
+    const pubmedTags = new Set(('ad affl affiliation all "all fields" au author auid "author identifier" book cn "corporate author" ' +
+        'cois "conflict of interest statement" crdt "create date" dcom "completion date" dp "publication date" "date - publication" ' +
+        'edat "entry date" "date - entry" ed editor filter sb subset fau "full author name" 1au "first author" "first author name" ' +
+        'ir investigator fir "full investigator name" isbn ip issue ta journal jour la language lastau "last author" "last author name" ' +
+        'lid "location id" lr "modification date" majr "mesh major topic" mh mesh "mesh terms" mhda "mesh date" nm "supplementary concept" ' +
+        'ot "other term" pa "pharmacological action" pg pagination pt "publication type" pmid uid pl "place of publication" ' +
+        'pdat pubn publisher rn "ec/rn number" si "secondary source id" sh subheading subheadings tiab "title/abstract" ti title ' +
+        'tw "text word" "text words" tt "transliterated title" vi volume gr "grants and funding" ps "personal name as subject" ' +
+        'pmcid mid "manuscript id" jid nlmid "nlm unique id" dsso "date - mesh" ' +
+        // Checked against pubmed.ncbi.nlm.nih.gov/help (November 2026): these were missing.
+        'aid "article identifier" epdat ppdat "mesh subheading"').match(/"[^"]+"|\S+/g).map((tag) => tag.replace(/"/g, '')));
+
+    function isPubmedTag(raw) {
+        const tag = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+        let match = tag.match(/^(.*?):~\d+$/); // proximity, e.g. tiab:~3
+        if (match) {
+            return ['tiab', 'ti', 'ad', 'title/abstract', 'title', 'affiliation'].includes(match[1].trim());
+        }
+        match = tag.match(/^(.*?):\s*noexp$/); // mh:noexp, majr:noexp, sh:noexp
+        if (match) {
+            return ['mh', 'mesh', 'mesh terms', 'majr', 'mesh major topic', 'sh', 'subheading', 'mesh subheading', 'pt',
+                'publication type'].includes(match[1].trim());
+        }
+        return pubmedTags.has(tag);
+    }
+
+    // Quoted text is masked first, so words and brackets inside "phrases" are never flagged.
+    // Positions stay the same, so the warning can show the right spot.
+    function maskQuotes(text) {
+        const balanced = (quote) => (text.split(quote).length - 1) % 2 === 0;
+        let masked = text;
+        if (balanced('"')) {
+            masked = masked.replace(/"[^"]*"/g, (quoted) => '"' + 'x'.repeat(quoted.length - 2) + '"');
+        }
+        if (balanced("'")) {
+            masked = masked.replace(/'[^']*'/g, (quoted) => "'" + 'x'.repeat(quoted.length - 2) + "'");
+        }
+        return masked;
+    }
+
+    // References to other items (#3, #3?, #?) are not database syntax: blanked, so #3? is not a ? wildcard.
+    function maskReferences(text, references) {
+        let masked = text;
+        references.forEach(({start, end}) => {
+            masked = masked.slice(0, start) + ' '.repeat(end - start) + masked.slice(end);
+        });
+        return masked;
+    }
+
+    // The spot of a finding with some text around it: {pre, ch, post}.
+    function spot(text, position, length) {
+        const from = Math.max(0, position - 18);
+        const to = Math.min(text.length, position + length + 18);
+        return {
+            pre: (from > 0 ? '…' : '') + text.slice(from, position),
+            ch: text.slice(position, position + length),
+            post: text.slice(position + length, to) + (to < text.length ? '…' : '')
+        };
+    }
+
+    // Every piece of database-specific syntax in the (masked) query: {fam, kind, pos, len, code}.
+    // A span is only reported once: later families skip text an earlier family already took.
+    function syntaxSpans(m) {
+        const out = [], taken = [];
+        const free = (p, l) => !taken.some((t) => p < t[0] + t[1] && t[0] < p + l);
+        const add = (fam, kind, pos, len, code) => {
+            if (!len || !free(pos, len)) {
+                return;
+            }
+            taken.push([pos, len]);
+            out.push({fam, kind, pos, len, code});
+        };
+        const each = (re, fn) => {
+            let r;
+            re.lastIndex = 0;
+            while ((r = re.exec(m))) {
+                fn(r);
+                if (!r[0].length) {
+                    re.lastIndex++;
+                }
+            }
+        };
+        // Square brackets: PubMed tags, Cochrane [mh ...], Embase [...]/lim, and Ovid's [mp=...] history note.
+        let rest = m;
+        each(/\[([^\[\]]*)\](\/[a-z]+)?/gi, (r) => {
+            const c = r[1].trim(), lc = c.toLowerCase();
+            // Europe PMC range, PUB_YEAR:[2020 TO 2026]: one span with its field.
+            const epmc = !r[2] && /^\S+\s+TO\s+\S+$/.test(c) && m.slice(0, r.index).match(/(?:^|[\s(])([A-Z][A-Z0-9_]*):$/);
+            if (epmc) {
+                add('epmc-field', epmcKind(epmc[1]), r.index - epmc[1].length - 1, epmc[1].length + 1 + r[0].length, epmc[1]);
+            } else if (r[2]) {
+                add('embase-limit', 'limit', r.index, r[0].length);
+            } else if (/^m[hj](\s+\S|\s*\^|\s*\/)/i.test(c)) {
+                add('cochrane-mesh', 'subject', r.index, r[0].length);
+            } else if (/^[a-z]{2,3}\s*=/i.test(c)) {
+                add('ovid-mp', 'field', r.index, r[0].length);
+            } else {
+                const kind = /:~\d/.test(lc) ? 'prox'
+                    : /^(mh|mesh|mesh terms|majr|mesh major topic)(:\s*noexp)?$/.test(lc) ? 'subject' : 'field';
+                add('pubmed-tag', kind, r.index, r[0].length, c);
+            }
+            rest = rest.slice(0, r.index) + ' '.repeat(r[0].length) + rest.slice(r.index + r[0].length);
+        });
+        m = rest;
+        // Field codes.
+        each(/(?<=[\w*$#?"')])\.([a-z]{1,4}(?:,[a-z]+)*)\.(?=[\s)]|$)/gi, (r) => add('ovid-field', 'field', r.index, r[0].length, r[1]));
+        each(/(?<=[\w*?$'")])\/(exp|de|mj)\b/gi, (r) => add('embase-emtree', 'subject', r.index, r[0].length));
+        // Other Embase codes after a quoted term or a group: 'aspirin'/tn, 'heart'/dm. The code is checked against the list.
+        each(/(?<=['")])\/([a-z]{2,5})(?=[\s)]|$)/gi, (r) => add('embase-emtree', 'field', r.index, r[0].length, r[1]));
+        // Europe PMC: FIELD:term. A name that is not a Europe PMC field, followed by a short code (DIABETES:TI),
+        // is left to the Embase and Cochrane codes below.
+        const epmcCodes = byId('europepmc').codes;
+        each(/(?:^|(?<=[\s(]))([A-Z][A-Z0-9_]*):(?=\S)/g, (r) => {
+            const known = epmcCodes.has(r[1].toLowerCase());
+            if (!known && /^[a-z]{1,4}(?:,[a-z]+)*(?=[\s)]|$)/i.test(m.slice(r.index + r[0].length))) {
+                return;
+            }
+            add('epmc-field', epmcKind(r[1]), r.index, r[0].length, r[1]);
+        });
+        each(/(?<=")~\d+/g, (r) => add('epmc-prox', 'prox', r.index, r[0].length));
+        // Every code in the list, also a short or long one after the first (ti,ab,k), so a typo is not skipped.
+        // The first code has at most 4 letters, so words such as COVID-19:outcomes stay search terms.
+        each(/(?<=[\w*?$'")]):([a-z]{1,4}(?:,[a-z]+)*)\b/gi, (r) => add('colon-field', 'field', r.index, r[0].length, r[1]));
+        each(/(?:^|(?<=[\s(]))([A-Za-z]{1,4})\s*=/g, (r) => add('wos-tag', 'field', r.index, r[0].length, r[1]));
+        each(/(?:^|(?<=[\s(]))(PUBYEAR)\s*[<>=]/g, (r) => add('scopus-field', 'field', r.index, r[1].length, r[1]));
+        const scopusCodes = byId('scopus').codes;
+        each(/(?:^|(?<=[\s(]))([A-Z]{3,}(?:-[A-Z]+)*)(\s*)\(/g, (r) => {
+            if (/^(AND|OR|NOT|NEAR|NEXT|SAME)$/.test(r[1])) {
+                return;
+            }
+            if (scopusCodes.has(r[1].toLowerCase()) || !r[2]) {
+                add('scopus-field', 'field', r.index, r[1].length, r[1]);
+            }
+        });
+        each(/(?:^|(?<=[\s(]))(TI|AB|SU|MH|MM|TX|KW|AU|SO|PT|DE|ZU|ZT|AF|LA|JN|MJ|MW|SH|AN|IS|IB)\s+(?!(?:AND|OR|NOT)\b)(?=["'(\w*])/g,
+            (r) => add('ebsco-field', /^(MH|MM|DE|SU|MJ|MW|SH)$/.test(r[1]) ? 'subject' : 'field', r.index, r[1].length, r[1]));
+        // Proximity with a slash but no number (hand NEAR/ hygiene). Before the Ovid headings, which would
+        // read the slash as Heading/. In capitals or all lower case, so the Ovid heading "Vision, Near/" stays one.
+        each(/(?<=\s)(NEAR|NEXT|PRE|W|near|next|pre)\/(?=[\s)]|$)/g, (r) => add('prox-no-number', 'prox', r.index, r[0].length, r[1]));
+        // Subject headings in Ovid: exp Heading/ and Heading/ (a slash at the end of a word).
+        each(/(?:^|(?<=[\s(]))exp\s+(?=\*?[A-Za-z])/g, (r) => add('ovid-heading', 'subject', r.index, 3));
+        each(/(?<=\w)\/(?:[a-z]{2}(?:,[a-z]{2})*)?(?=[\s)]|$)/g, (r) => {
+            if (/\band$/i.test(m.slice(0, r.index)) && r[0].toLowerCase() === '/or') {
+                return; // and/or is a word
+            }
+            add('ovid-heading', 'subject', r.index, r[0].length);
+        });
+        // Proximity.
+        each(/\bNEAR\/\d+/gi, (r) => add('near-slash', 'prox', r.index, r[0].length));
+        each(/\bNEXT\/\d+/gi, (r) => add('next-slash', 'prox', r.index, r[0].length));
+        each(/\b(?:W|PRE)\/\d+/gi, (r) => add('scopus-prox', 'prox', r.index, r[0].length));
+        each(/\badj\d*\b/gi, (r) => add('adj', 'prox', r.index, r[0].length));
+        each(/(?<=\s)[NW]\d+(?=\s)/g, (r) => add('ebsco-prox', 'prox', r.index, r[0].length));
+        each(/\bNEAR\b(?![\/-])/g, (r) => add('near-plain', 'prox', r.index, r[0].length));
+        each(/\bNEXT\b(?![\/-])/g, (r) => add('next-plain', 'prox', r.index, r[0].length));
+        each(/\bSAME\b/g, (r) => add('same', 'prox', r.index, r[0].length));
+        // Wildcards (truncation with * works everywhere).
+        each(/(?<=\w)\$\d*/g, (r) => add('$', 'wildcard', r.index, r[0].length));
+        each(/(?<=[A-Za-z])#|#(?=[A-Za-z])/g, (r) => add('#', 'wildcard', r.index, 1));
+        each(/(?<=\w)\?|\?(?=\w)/g, (r) => add('?', 'wildcard', r.index, 1));
+        return out;
+    }
+
+    // Is this field code right for the database? PubMed uses its own (longer) list.
+    function knownCode(database, span) {
+        if (span.fam === 'pubmed-tag') {
+            return isPubmedTag(span.code);
+        }
+        if (!database.codes || !span.code) {
+            return true;
+        }
+        return span.code.toLowerCase().split(',').every((code) => database.codes.has(code.trim()));
+    }
+
+    // End a sentence with one full stop, also after an example such as diabet*.ti,ab.
+    const stop = (text) => (/\.$/.test(text) ? text : text + '.');
+
+    // "“k” in “:ti,ab,k” is not a field code in Embase." Names the wrong code(s), not only the whole list.
+    function unknownCodesMessage(database, span, text) {
+        const codes = (span.code || '').split(',').map((code) => code.trim()).filter(Boolean);
+        const bad = database.codes ? codes.filter((code) => !database.codes.has(code.toLowerCase())) : [];
+        if (!bad.length || codes.length < 2) {
+            return `“${text}” is not a field code in ${database.label}. Check the spelling, or ${stop(database.how.field)}`;
+        }
+        const list = bad.map((code) => `“${code}”`).join(' and ');
+        return `${list} in “${text}” ${bad.length === 1 ? 'is not a field code' : 'are not field codes'} in ${database.label}. `
+            + `Check the spelling, or ${stop(database.how.field)}`;
+    }
+
+    // The findings of the database checks for a query, in the order of first appearance per kind:
+    // [{key, text, at: {pre, ch, post}, count}]. One per key: the first one found, with the number of them.
+    // No database (null, '', an unknown id): no findings. references: [{start, end}] of the references to other items
+    // (findReferences in references.js); a query with references needs no Web of Science field tag (#1 AND #2).
+    function findings(query, databaseId, references = []) {
+        const database = byId(databaseId);
+        if (!database || !query.trim()) {
+            return [];
+        }
+        const found = new Map();
+        const addFinding = (key, text, at) => {
+            if (found.has(key)) {
+                found.get(key).count++;
+            } else {
+                found.set(key, {key, text, at, count: 1});
+            }
+        };
+        const m = maskReferences(maskQuotes(query), references);
+        let r;
+        // Scopus writes exclusion as AND NOT; the other databases as NOT. (Other doubled operators are left to the
+        // EDITOR's own checks.)
+        const andNot = /(^|[\s()])AND\s+NOT(?=[\s()]|$)/gi;
+        if (database.notOp !== 'AND NOT') {
+            while ((r = andNot.exec(m))) {
+                const position = r.index + r[1].length;
+                addFinding('double-op', `“AND NOT”: use one operator. In ${database.label} write a NOT b (Scopus uses a AND NOT b).`,
+                    spot(query, position, r[0].length - r[1].length));
+            }
+        } else {
+            // Scopus: NOT on its own is not an operator.
+            const lone = /(?<!\bAND\s+)(?<=^|[\s()])NOT(?=[\s(]|$)/gi;
+            while ((r = lone.exec(m))) {
+                addFinding('not-op', 'Scopus writes exclusion as a AND NOT b.', spot(query, r.index, 3));
+            }
+        }
+        // PubMed only reads AND, OR and NOT as operators when they are in capitals.
+        if (database.upperOps) {
+            const lower = /(?<=\s)(and|or|not)(?=\s)/g;
+            while ((r = lower.exec(m))) {
+                addFinding('op-case', `Write ${r[1].toUpperCase()} in capitals: PubMed searches a lower-case “${r[1]}” as a word.`,
+                    spot(query, r.index, r[1].length));
+            }
+        }
+        // Field tags, subject headings, proximity and wildcards: right for this database?
+        const spans = syntaxSpans(m);
+        spans.forEach((span) => {
+            const text = query.slice(span.pos, span.pos + span.len).trim();
+            const at = spot(query, span.pos, span.len);
+            if (span.fam === 'prox-no-number') {
+                const operator = span.code.toUpperCase();
+                const slashDatabase = ['near-slash', 'next-slash', 'scopus-prox'].some((fam) => database.accepts.includes(fam));
+                addFinding('prox-number', slashDatabase
+                    ? `${operator}/ needs the number of words between the terms, for example hand ${operator}/3 hygiene.`
+                    : `${operator}/ needs the number of words between the terms. ${database.label} does not use ${operator}/n: `
+                    + stop(database.how.prox), at);
+                return;
+            }
+            if (span.kind === 'wildcard') {
+                if (!database.wild.includes(span.fam)) {
+                    addFinding('wildcard', `“${span.fam}” does not work in ${database.label}. ${database.how.wildcard}`, at);
+                }
+                return;
+            }
+            if (!database.accepts.includes(span.fam)) {
+                addFinding('wrong-db', `“${text}” is ${familyOwner[span.fam]} syntax. In ${database.label}, ${stop(database.how[span.kind])}`, at);
+                return;
+            }
+            if (knownCode(database, span)) {
+                return;
+            }
+            const message = span.fam === 'pubmed-tag'
+                ? (/:~\d+\s*$/.test(span.code)
+                    ? `[${span.code}]: proximity (:~N) only works with [tiab], [ti] or [ad].`
+                    : `[${span.code}] is not a PubMed field tag. Check the spelling, for example [tiab], [mh] or [pt].`)
+                : span.kind === 'subject' && span.fam === 'ebsco-field'
+                    ? `“${text}” is not a field code in ${database.label}. For subject headings, ${stop(database.how.subject)}`
+                    : unknownCodesMessage(database, span, text);
+            addFinding('field-tag', message, at);
+        });
+        // Web of Science Advanced Search needs a field tag such as TS=.
+        if (database.needsTag && !references.length && !spans.some((span) => span.fam === 'wos-tag')) {
+            addFinding('no-field-tag',
+                'Advanced Search in Web of Science needs a field tag, for example TS=(diabet* OR "blood glucose").', spot(query, 0, 0));
+        }
+        return [...found.values()];
+    }
+
+    return {databases, byId, findings};
+})();

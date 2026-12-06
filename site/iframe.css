@@ -135,6 +135,20 @@ body.ws-iframe-body {
     font-size: .9rem;
 }
 
+/* Database checks (scripts/editor/item-database.js): the spot in the query, with some text around it. */
+.ws-embedded .warning-database .finding-context {
+    font-family: monospace;
+    white-space: pre-wrap;
+}
+
+.ws-embedded .warning-database mark {
+    color: inherit;
+    background: none;
+    font-weight: 700;
+    text-decoration: underline wavy;
+    text-underline-offset: 3px;
+}
+
 .ws-embedded #medsyntax {
     margin: 8px 0;
 }
