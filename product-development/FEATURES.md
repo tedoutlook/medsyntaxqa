@@ -151,3 +151,4 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [x] New look and better item management in the WORKSPACE: undo for Remove, move, duplicate, collapse (requirements: `product-development/workspace-ux.md`)
 - [x] Accessibility: keyboard navigation for the WORKSPACE and its scope editor (requirements: `product-development/keyboard-navigation.md`)
 - [ ] Test the WORKSPACE with a real screen reader (VoiceOver, NVDA)
+- [ ] Minimal view for the WORKSPACE: a Full · Minimal switch in the header; minimal hides every button that changes the list, keeps queries and titles editable, and is stored in the link as `view=minimal` (requirements: `product-development/workspace-minimal-view.md`)

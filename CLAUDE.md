@@ -41,6 +41,7 @@ See `product-development/FEATURES.md` for the feature list and the TODO list. Ke
   - `FEATURES.md`: the feature list, the TODO list and known risks.
   - `keyboard-navigation.md`: requirements for keyboard navigation in the WORKSPACE. Built.
   - `workspace-ux.md`: UX requirements for the WORKSPACE (visual style with dark mode, managing items, how they meet keyboard navigation). Built.
+  - `workspace-minimal-view.md`: requirements for the WORKSPACE's minimal view (a Full · Minimal switch, `view=minimal` in the link). Not built.
   - `prototypes/`: throwaway prototypes, opened straight from disk. Not part of the site and not tested.
   - `external documents/`: source documents from outside the project. **Read-only.** See Conventions.
     - `Zoekstrategie Medsyntax Ted.docx`: a PubMed search strategy, the query used in `playwright/editor.spec.ts`.
