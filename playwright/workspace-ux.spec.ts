@@ -840,24 +840,24 @@ test.describe('WORKSPACE style', () => {
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
         await expect(itemFrame(page, 0).locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
 
-        // Dark paper, with light text and lighter syntax colours; a hovered scope keeps dark text on orange.
-        const paper = 'rgb(27, 28, 31)';
+        // Black paper, with white text and lighter syntax colours; a hovered scope keeps dark text on orange.
+        const paper = 'rgb(0, 0, 0)';
         await expect(visual(page, 0)).toHaveCSS('background-color', paper);
         // Around it the full item colour, as on the number badge, not the lighter lines of dark mode.
         await expect(visual(page, 0)).toHaveCSS('border-top-color', colors[0]);
         await expect(visual(page, 0).locator('.search-string')).toHaveCSS('background-color', paper);
         const lung = visual(page, 0).locator('.term', {hasText: 'lung'});
-        await expect(lung).toHaveCSS('color', 'rgb(238, 238, 238)');
+        await expect(lung).toHaveCSS('color', 'rgb(255, 255, 255)');
         await expect(visual(page, 0).locator('.boolean', {hasText: 'AND'})).toHaveCSS('color', 'rgb(159, 179, 255)');
         await lung.hover();
         await expect(lung).toHaveCSS('background-color', 'rgb(255, 165, 0)');
         await expect(lung).toHaveCSS('color', 'rgb(17, 17, 17)');
 
-        // The input of an empty item is on the same dark paper.
+        // The input of an empty item is on the same black paper.
         await button(page, '+ Add query after 1').click();
         await waitForItems(page, 2);
         await expect(emptyItemInput(page, 1)).toHaveCSS('background-color', paper);
-        await expect(emptyItemInput(page, 1)).toHaveCSS('color', 'rgb(238, 238, 238)');
+        await expect(emptyItemInput(page, 1)).toHaveCSS('color', 'rgb(255, 255, 255)');
 
         await page.goto('/index.html');
         await enterQuery(page, A.query);
@@ -899,10 +899,13 @@ test.describe('WORKSPACE colour switch', () => {
         }
         for (let n = 0; n < count; n++) {
             await expect(itemFrame(page, n).locator('html')).toHaveAttribute('data-theme', theme);
-            await expect(itemFrame(page, n).locator('body')).toHaveCSS('background-color',
-                theme === 'dark' ? 'rgb(38, 39, 43)' : 'rgb(211, 211, 211)');
+            // In grey the item has the tinted background of its card in the WORKSPACE.
+            const itemBackground = theme === 'greyscale'
+                ? await card(page, n).evaluate((element) => getComputedStyle(element).backgroundColor)
+                : theme === 'dark' ? 'rgb(38, 39, 43)' : 'rgb(211, 211, 211)';
+            await expect(itemFrame(page, n).locator('body')).toHaveCSS('background-color', itemBackground);
             await expect(visual(page, n)).toHaveCSS('background-color',
-                theme === 'dark' ? 'rgb(27, 28, 31)' : 'rgb(255, 255, 255)');
+                theme === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)');
         }
     }
 
