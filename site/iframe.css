@@ -16,6 +16,7 @@ body.ws-iframe-body {
     color-scheme: light;
     --card: lightgrey; --box: whitesmoke; --ink: #111; --muted: #3d3d3d;
     --line: whitesmoke; --field-line: #5e5e5e;
+    --query-bg: #fff; /* the query box: white, black in dark mode */
     --accent: #2b2b2b; --hover: darkorange; --hover-ink: #111; --danger-bg: #fbe4e4; --danger-ink: #8b1d1d;
     --item-color: #748382; /* until the WORKSPACE sends the item's colour */
     --item-line: var(--item-color);
@@ -35,6 +36,7 @@ body.ws-iframe-body {
     color-scheme: dark;
     --card: #26272b; --box: #383a3f; --ink: #eee; --muted: #b8b8b8;
     --line: #4a4c52; --field-line: #8a8d94;
+    --query-bg: #000;
     --accent: #ececec; --hover: #ffa64d; --danger-bg: #3b1d1d; --danger-ink: #f4b4b4;
     /* As lines on a dark card, the darker colours must be lighter. */
     --item-line: color-mix(in srgb, var(--item-color) 55%, white);
@@ -108,7 +110,7 @@ body.ws-iframe-body {
     margin: 0 0 8px;
     padding: 7px 10px;
     color: inherit;
-    background: var(--box);
+    background: var(--query-bg);
     border: 1px solid var(--field-line);
     border-radius: 3px;
     font: inherit;
