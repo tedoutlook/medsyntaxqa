@@ -9,6 +9,7 @@
     --danger-bg: #fbe4e4; --danger-ink: #8b1d1d; --danger-line: #b86b6b;
     --link: #2b2b2b; --badge-dark-ink: #1c2525;
     --title-ink: #555; /* the text in the title fields, softer than --ink */
+    --title-bg: #fff; --title-placeholder: #3d3d3d; /* white title fields, black in dark mode like the query box */
     --font-sans: Tahoma, Verdana, sans-serif;
 }
 /* data-theme is set by scripts/workspace/color-mode.js. */
@@ -19,7 +20,7 @@
     --accent: #ececec; --accent-ink: #1e1e1e; --hover: #ffa64d; --hover-ink: #111;
     --danger-bg: #3b1d1d; --danger-ink: #f4b4b4; --danger-line: #a05555;
     --link: #f2f2f2;
-    --title-ink: #cbcbcb;
+    --title-ink: #cbcbcb; --title-bg: #000; --title-placeholder: var(--muted);
 }
 /* The light colours, in grey. The filter covers the items' iframes too. Not on :root: Firefox then leaves out
    what is below the first screen in full-page screenshots. */
@@ -80,8 +81,8 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 :root[data-theme="greyscale"] .item:nth-child(4n + 2) .badge { border-style: dashed; }
 :root[data-theme="greyscale"] .item:nth-child(4n + 3) .badge { border-style: dotted; }
 :root[data-theme="greyscale"] .item:nth-child(4n + 4) .badge { border-style: double; }
-.item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: var(--title-ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 3px; padding: 4px 10px; min-height: 32px; text-overflow: ellipsis; }
-.item-title::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
+.item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: var(--title-ink); background: var(--title-bg); border: 1px solid var(--field-line); border-radius: 3px; padding: 4px 10px; min-height: 32px; text-overflow: ellipsis; }
+.item-title::placeholder { color: var(--title-placeholder); opacity: 1; font-weight: 400; }
 .list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Three groups of buttons, with a line between them. A narrow card wraps between groups, never inside one. */
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; }
