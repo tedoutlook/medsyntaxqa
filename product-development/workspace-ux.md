@@ -26,7 +26,7 @@ Make the WORKSPACE easy to recognise, scan and rearrange.
 - The style is inspired by the Medsyntax Framework page in [mrgtverleg-lgtm/MedsyntaxQA](https://github.com/mrgtverleg-lgtm/MedsyntaxQA/tree/Medsyntax-Framework/framework) (commit `12f5d75`, GPL-3.0).
 - The WORKSPACE and its items have a dark mode with the fork's dark colours, and a greyscale mode: the light colours, all in grey. A switch in the header chooses System (the default, follows the system setting), Light, Dark or Greyscale. The choice is kept in the browser, not in the link. The visualisation is white paper in light mode and dark paper in dark mode; its colours that carry meaning stay, only made lighter where they would be unreadable on the dark.
 - Border colours of cards and buttons are the fork's.
-- Item colours: 1–4 are the borders of the four textareas of [Medsyntax PICO](https://tedgrm.github.io/picomedsyntax/) (`#query-input1` to `#query-input4`), 5 is a blue, and 6–10 are chosen to differ from those and each other. The marker of the current item has dashes in the item's colour on white (the brightest colours darkened), so that it differs from the solid lines around it. Dark mode lightens them where they are used as lines.
+- Item colours: 1–4 are the borders of the four textareas of [Medsyntax PICO](https://tedgrm.github.io/picomedsyntax/) (`#query-input1` to `#query-input4`), 5 is a blue, and 6–10 are chosen to differ from those and each other. 11–50 were picked by a script under the same rules: light and dark take turns, every badge number is readable, every colour shows on the dark card (at least 1.8:1), neighbours differ by at least ΔE 43 and any two colours by at least ΔE 20, and nothing is neon. After 50 the colours repeat. The marker of the current item has dashes in the item's colour on white (the brightest colours darkened), so that it differs from the solid lines around it. Dark mode lightens them where they are used as lines.
 - Each item has a number and a colour from a fixed palette. Both follow its position: nothing is stored in the link for them. They change when the item moves, or when an item above it is added or deleted, also by a reload.
 - Removing the last item leaves one clear item, so the list is never empty. Its link opens with one clear item too. A new WORKSPACE (`/workspace/`) also starts with one, instead of three.
 - Clear items are deleted on reload, anywhere in the list. If all items are clear, one is left. This replaces the earlier choice to keep empty items on reload (see `FEATURES.md`).
@@ -61,6 +61,7 @@ The classic look of the EDITOR (`site/style.css`): light grey page, whitesmoke b
 | Danger button: text, background, border | `#8b1d1d`, `#fbe4e4`, `#b86b6b` | text: 7.56:1 |
 | Items with white badge text: 1, 4, 5, 7, 9, 10 | `#E12A39` `#7527A1` `#1F6FD1` `#14613B` `#7A4A2B` `#5B6B7B` | text: at least 4.57:1 |
 | Items with dark badge text (`#1c2525`): 2, 3, 6, 8 | `#FFB407` `#89CA26` `#F2760C` `#17B8C9` | text: at least 5.50:1. As a line on white only 1.78:1 to 2.85:1, see STYLE-8. As the card's border on light grey from 1.19:1: decoration, the badge and the frames carry the colour |
+| Items 11–50 | `itemColors` in `site/scripts/workspace/workspace.js`. White badge text on the even ones (12, 14 … 50), dark on the odd ones | white text: at least 4.61:1, dark text: at least 4.79:1. On the light page and on white as low as the colours above: decoration |
 
 Dark mode:
 
@@ -73,7 +74,7 @@ Dark mode:
 | Hover of every button, with `#111` text | `#ffa64d` | 9.72:1 |
 | Danger: text, background, border | `#f4b4b4`, `#3b1d1d`, `#a05555` | text 8.72:1 |
 | Item badge | the same colours and text as in light mode | text: at least 4.57:1 |
-| Card border, query box and visualisation border | the item colour, 55% mixed with white | at least 5.19:1 on a card |
+| Card border, query box and visualisation border | the item colour, 55% mixed with white | at least 4.88:1 on a card (item 14; 5.19:1 for 1–10) |
 | Visualisation and the input of an empty item: paper / text | `#1b1c1f` / `#eee` | text 14.69:1 |
 | Visualisation: operators / field tags, NEAR and database names / term underline | `#9fb3ff` / `#a8a8a8` / `#6a6d73` | 8.41:1 / 7.17:1 / 3.28:1 on the paper |
 | Visualisation: quoted phrase, with `#eee` text | `#4a4c52` | text 7.40:1 |
@@ -88,7 +89,7 @@ Dark mode:
 |---|---|---|
 | STYLE-1 | A header shows the brand mark (text only, so it does not look like a button), the name MedSyntaxMulti as the page heading, the line "Workspace for multiline searches", and links to the EDITOR and to "Report an issue" (the same issues page as the EDITOR's menu). | Must |
 | STYLE-2 | Each item is a light grey card with a 5px border in the item's colour all round and a 10px radius (the EDITOR's classic look). In greyscale every card, query box and visualisation has the same grey border. It replaces the random border. | Must |
-| STYLE-3 | The card's header shows a badge with the item's number in its colour (white text, or dark where white has less than 4.5:1), the title field, and the item's buttons as icons (Lucide, `site/scripts/third-party/lucide/`) in three groups with a line between them: Collapse/Expand, Move up, Move down · Duplicate, Edit query, Copy query, Copy full query (with references), Clear query · Add query after, Remove. Each icon's text shows in a tooltip on hover and keyboard focus; Escape hides it until the pointer moves (WCAG 1.4.13). Their accessible names stay as before ("Collapse query 1", "+ Add query after 1"). There is no More menu: a narrow card wraps between groups, never inside one; on a phone the buttons are below the title, without the lines. After item 10 the colours repeat. | Must |
+| STYLE-3 | The card's header shows a badge with the item's number in its colour (white text, or dark where white has less than 4.5:1), the title field, and the item's buttons as icons (Lucide, `site/scripts/third-party/lucide/`) in three groups with a line between them: Collapse/Expand, Move up, Move down · Duplicate, Edit query, Copy query, Copy full query (with references), Clear query · Add query after, Remove. Each icon's text shows in a tooltip on hover and keyboard focus; Escape hides it until the pointer moves (WCAG 1.4.13). Their accessible names stay as before ("Collapse query 1", "+ Add query after 1"). There is no More menu: a narrow card wraps between groups, never inside one; on a phone the buttons are below the title, without the lines. After item 50 the colours repeat. | Must |
 | STYLE-4 | The content is centred and at most 1240px wide. | Must |
 | STYLE-5 | Add is a primary (accent) button, Remove a danger button, the others are plain. Every button except Remove turns dark orange on hover, like the EDITOR's menu button. | Must |
 | STYLE-6 | Colours are CSS variables in `site/workspace/style.css` and, for items, `site/iframe.css`. The font is Tahoma, as in the EDITOR. | Must |

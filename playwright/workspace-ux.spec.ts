@@ -820,18 +820,20 @@ test.describe('WORKSPACE style', () => {
             .toHaveAttribute('href', 'https://github.com/tedgrm/medsyntaxexperimental/issues');
     });
 
-    test('ten item colours that repeat, with readable badges', async ({page}) => {
-        await openWorkspace(page, Array.from({length: 11}, (_, n) => ({title: 'T' + n, query: 'heart'})));
+    test('item colours, with readable badges', async ({page}) => {
+        await openWorkspace(page, Array.from({length: 12}, (_, n) => ({title: 'T' + n, query: 'heart'})));
         const dark = 'rgb(28, 37, 37)', white = 'rgb(255, 255, 255)';
-        const text = [white, dark, dark, white, white, dark, white, dark, white, white];
-        for (let n = 0; n < 11; n++) {
-            await expect(badge(page, n)).toHaveCSS('background-color', colors[n % 10]);
-            await expect(badge(page, n)).toHaveCSS('color', text[n % 10]);
-            await expect(visual(page, n)).toHaveCSS('border-top-color', await fadedLine(page, colors[n % 10]));
+        // 1-10, then the first two of the colours 11-50
+        const expected = [...colors, 'rgb(244, 238, 154)', 'rgb(220, 24, 129)'];
+        const text = [white, dark, dark, white, white, dark, white, dark, white, white, dark, white];
+        for (let n = 0; n < 12; n++) {
+            await expect(badge(page, n)).toHaveCSS('background-color', expected[n]);
+            await expect(badge(page, n)).toHaveCSS('color', text[n]);
+            await expect(visual(page, n)).toHaveCSS('border-top-color', await fadedLine(page, expected[n]));
             // The card: the full item colour on the left, faded on the right, and a gradient between them at the top
             // and bottom (transparent borders over a gradient background).
-            const faded = await fadedLine(page, colors[n % 10]);
-            await expect(card(page, n)).toHaveCSS('border-left-color', colors[n % 10]);
+            const faded = await fadedLine(page, expected[n]);
+            await expect(card(page, n)).toHaveCSS('border-left-color', expected[n]);
             await expect(card(page, n)).toHaveCSS('border-right-color', faded);
             for (const side of ['top', 'bottom']) {
                 await expect(card(page, n)).toHaveCSS(`border-${side}-color`, 'rgba(0, 0, 0, 0)');
@@ -839,6 +841,42 @@ test.describe('WORKSPACE style', () => {
             await expect(card(page, n)).toHaveCSS('background-image', /linear-gradient.*linear-gradient/);
             await expect(card(page, n)).toHaveCSS('background-clip', 'padding-box, border-box');
         }
+    });
+
+    test('50 different item colours that repeat after 50, readable and visible in dark mode', async ({page}) => {
+        await openWorkspace(page, [A]);
+        // Checked on the palette itself (workspace.js): 51 items, each an iframe, would make the test slow.
+        const {palette, wrapped} = await page.evaluate(() => {
+            const run = (code: string) => (window as any).eval(code);
+            return {palette: run('itemColors') as string[], wrapped: run('[itemColor(50), itemColor(99)]') as string[]};
+        });
+        expect(palette).toHaveLength(50);
+        expect(new Set(palette.map((color) => color.toUpperCase())).size).toBe(50);
+        expect(wrapped).toEqual([palette[0], palette[49]]);
+        expect(palette.slice(0, 10).map((hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`))
+            .toEqual(colors);
+
+        const luminance = (hex: string) => {
+            const [red, green, blue] = [1, 3, 5].map((i) => {
+                const value = parseInt(hex.slice(i, i + 2), 16) / 255;
+                return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        };
+        const contrast = (a: string, b: string) => {
+            const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+            return (high + 0.05) / (low + 0.05);
+        };
+        const whiteInk = (hex: string) => contrast(hex, '#FFFFFF') >= 4.5; // inkOn in workspace.js
+        palette.forEach((hex, n) => {
+            const ink = whiteInk(hex) ? '#FFFFFF' : '#1C2525';
+            expect(contrast(hex, ink), `badge ${n + 1}`).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(hex, '#26272B'), `dark card ${n + 1}`).toBeGreaterThanOrEqual(1.8);
+            // From 10 on, light (dark number) and dark (white number) colours take turns.
+            if (n >= 9 && n < 49) {
+                expect(whiteInk(hex), `${n + 1} and ${n + 2}`).not.toBe(whiteInk(palette[n + 1]));
+            }
+        });
     });
 
     test('19./20. Dark mode: page, items and visualisation are dark, a direct EDITOR unchanged', async ({page}) => {
