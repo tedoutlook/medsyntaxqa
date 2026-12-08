@@ -6,21 +6,11 @@
 const padLength = 9;
 const itemKeyPattern = new RegExp('^[0-9]{' + padLength + '}iframequery');
 
-// 50 item colours; they repeat after the last one.
-// 1-4: the textarea borders of https://tedgrm.github.io/picomedsyntax/; then blue, orange, dark green, cyan,
-// brown and slate: after blue, light and dark take turns and similar hues are not neighbours (not blue-cyan,
-// orange-brown or slate-dark green).
-// 11-50 were picked by a script under the same rules: light and dark take turns; each badge's number is readable
-// (inkOn: at least 4.5:1, white or dark); each colour has at least 1.8:1 on the dark card, like 4; neighbours
-// (also 50 and 1) differ by at least 43 in CIELAB ΔE76, any two colours by at least 20; the nearer two items are,
-// the more their colours differ. Saturation 40-80%, so none is neon next to 1-10.
-const itemColors = [
-    '#E12A39', '#FFB407', '#89CA26', '#7527A1', '#1F6FD1', '#F2760C', '#14613B', '#17B8C9', '#7A4A2B', '#5B6B7B',
-    '#F4EE9A', '#DC1881', '#1EE67B', '#461EE6', '#CFA0EE', '#667C0E', '#EF7971', '#C115C1', '#9AF4D0', '#813768',
-    '#E6E61E', '#3A5DE9', '#55B0EC', '#A56112', '#1EE61E', '#A5123A', '#DDC8B0', '#178234', '#EF71CD', '#3C518B',
-    '#ECC455', '#2A7E79', '#A0F49A', '#9E47EB', '#C67B8A', '#5C5C1F', '#A5E4E9', '#A53012', '#12A512', '#97117D',
-    '#14B389', '#127EA5', '#EFA371', '#4B45A1', '#A7B83D', '#813741', '#B9B0DD', '#366218', '#CD71EF', '#8A710F',
-];
+// 9 item colours; they repeat after the last one, so the digit keys 1-9 each pick a different colour.
+// 1-4: the textarea borders of https://tedgrm.github.io/picomedsyntax/; then blue, orange, dark green, cyan and
+// brown: after blue, light and dark take turns and similar hues are not neighbours (not blue-cyan or orange-brown).
+const itemColors = ['#E12A39', '#FFB407', '#89CA26', '#7527A1', '#1F6FD1', '#F2760C', '#14613B', '#17B8C9',
+    '#7A4A2B'];
 
 // true while a title, query box or scope edit has the focus
 let editMode = false;
