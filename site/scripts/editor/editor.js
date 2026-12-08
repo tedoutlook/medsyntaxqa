@@ -919,8 +919,12 @@ function hoverMouseDown(event) {
     startScopeEdit($(".hover"));
 }
 
-// Replace these neighbouring parts of the visualisation with the dynamic input
+// Replace these neighbouring parts of the visualisation with the dynamic input. Returns whether it started: in
+// the WORKSPACE it waits while another item has a scope edit open (scopeEditMayStart, item-keyboard.js).
 function startScopeEdit(scope) {
+    if (typeof scopeEditMayStart === 'function' && !scopeEditMayStart(scope)) {
+        return false;
+    }
     medsyntaxTargetWidth = $("#medsyntax-target1").width();
     $('.medsyntax-target div').off('mousemove');
 
@@ -930,6 +934,7 @@ function startScopeEdit(scope) {
     $(".medsyntax-target .newInputTarget").replaceWith(input);
     textAreaAdjust(input, true, medsyntaxTargetWidth);
     input.focus();
+    return true;
 }
 
 // The input of an empty item in the WORKSPACE (item.js), with nothing typed in it

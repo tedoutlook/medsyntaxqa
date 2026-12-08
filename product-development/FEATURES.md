@@ -36,6 +36,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - Click to open a dynamic input field for that scope
 - `Enter` confirms the edit; clicking outside cancels it
 - A button pressed while a scope edit is open first asks about it: Accept edit, Discard edit or Keep editing (`unfinished-edit.js`; in the WORKSPACE for every item with an open edit)
+- In the WORKSPACE only one scope edit is open at a time: starting one in another item first asks about the open one with the same dialog (ITEM-19; tests: `workspace-one-scope-edit.spec.ts`)
 - Animated demo GIF and quick guide in the help modal
 
 ## Sharing
@@ -108,6 +109,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [ ] In existing links, and in a strategy pasted from elsewhere, `#1` means item 1, also if it meant another line. A strategy pasted below other items refers to the wrong ones
 - [ ] The browser's own undo (Cmd/Ctrl+Z) in a query box or scope edit may not work well after a rewrite, and can bring old numbers back (not tested)
 - [x] Moving an item closed the scope edit open in it, and lost what wasn't confirmed: every button now asks about open edits first (ITEM-9)
+- [x] Scope edits could be open in several items at once (a click outside an edit only reaches its own item): starting a second one now asks about the first (ITEM-19)
 - [ ] Once Undo is no longer possible, a missing reference (`#2?`) can only be retyped
 - [ ] Copy full query doesn't check the combined query against a database: length limits and field syntax can still make it invalid
 - [ ] A chip's tooltip can't be reached with the keyboard, and only its number and colour link it to its card. Not tested with a real screen reader

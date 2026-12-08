@@ -5,6 +5,8 @@
 // uses its items and itemName when a button is clicked.
 // The view switch (view-mode.js) counts as a button too. Its radios are clicked by arrow keys as well; a click that
 // waits leaves the old view checked, and the replay checks the new one.
+// Only one scope edit is open at a time: an item that starts one while another item has one open asks
+// askBeforeScopeEdit first (item-keyboard.js), and the same dialog asks about the open one.
 
 const unfinishedEditDialog = document.getElementById('unfinished-edit');
 let unfinishedEditReplay = null;
@@ -32,20 +34,55 @@ function askAboutScopeEdit(item) {
     }, {once: true}));
 }
 
-async function settleScopeEdits(button) {
-    for (const item of items.filter(openScopeEdit)) {
+// Asks about every open edit except that of the item `except`, then runs `done`. Returns false when one stays
+// open (Keep editing, or an edit that can't be accepted).
+async function settleScopeEdits(except, done) {
+    for (const item of items.filter((item) => item !== except && openScopeEdit(item))) {
         const choice = await askAboutScopeEdit(item);
         // settleScopeEdit (item-keyboard.js) puts the focus back in the edit when it stays open. The edit may
         // have gone in the meantime (the item reloaded).
         if (openScopeEdit(item) && !item.frame.contentWindow.settleScopeEdit(choice)) {
-            return;
+            return false;
         }
     }
+    done();
+    return true;
+}
+
+function replayButton(button) {
     if (document.contains(button) && !button.disabled) {
         unfinishedEditReplay = button;
         button.click();
         unfinishedEditReplay = null;
     }
+}
+
+// Called by an item (item-keyboard.js) before it starts a scope edit.
+function otherScopeEditIsOpen(itemWindow) {
+    return items.some((item) => item.frame.contentWindow !== itemWindow && openScopeEdit(item));
+}
+
+// Called by an item whose scope edit waits: resumeScopeEdit starts it once the others are closed.
+function askBeforeScopeEdit(itemWindow) {
+    const item = items.find((candidate) => candidate.frame.contentWindow === itemWindow);
+    if (!item || unfinishedEditIsOpen()) {
+        if (item) {
+            itemWindow.cancelPendingScopeEdit();
+        }
+        return;
+    }
+    // Its pointer is still down, and the pointerup may not reach it behind the dialog. After its pointerState
+    // message, which is still on its way.
+    setTimeout(() => setPointerDown(false), 0);
+    settleScopeEdits(item, () => {
+        if (items.includes(item) && item.loaded) {
+            itemWindow.resumeScopeEdit();
+        }
+    }).then((settled) => {
+        if (!settled && items.includes(item)) {
+            itemWindow.cancelPendingScopeEdit();
+        }
+    });
 }
 
 // Before every other click handler.
@@ -57,5 +94,5 @@ document.addEventListener('click', (event) => {
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    settleScopeEdits(button);
+    settleScopeEdits(null, () => replayButton(button));
 }, true);

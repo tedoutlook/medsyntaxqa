@@ -539,15 +539,18 @@ test.describe('WORKSPACE Clear query', () => {
         await expect(visual(page, 0)).toHaveText('kidney');
     });
 
-    test('it first settles the unfinished scope edits, in every item', async ({page}) => {
+    test('it first settles the unfinished scope edit, also of an edit that moved to another item', async ({page}) => {
+        // Only one edit is open at a time (workspace-one-scope-edit.spec.ts): the one in C asks about B's.
         for (const n of [1, 2]) {
             const term = visual(page, n).locator(n === 1 ? '.term' : '.quote-term').first();
             await term.hover();
             await term.click();
+            if (n === 2) {
+                await answerUnfinishedEdit(page, 'Discard edit', 'Query B has an unfinished edit.');
+            }
             await expect(itemFrame(page, n).locator('#dynamic-input')).toBeVisible();
         }
         await button(page, 'Clear query C').click();
-        await answerUnfinishedEdit(page, 'Discard edit', 'Query B has an unfinished edit.');
         await answerUnfinishedEdit(page, 'Discard edit', 'Query C has an unfinished edit.');
         await expect(emptyItemInput(page, 2)).toHaveValue('');
         await expect(itemFrame(page, 1).locator('#dynamic-input')).toHaveCount(0);
