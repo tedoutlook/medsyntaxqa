@@ -89,6 +89,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - [x] WORKSPACE dropped new empty items on reload. First fixed by restoring every item; since the new WORKSPACE UX, clear items are dropped on purpose (ITEM-10 in `product-development/workspace-ux.md`)
 - [x] Alerts were blocked in WORKSPACE items (the iframes' `sandbox` lacked `allow-modals`), so an invalid scope edit gave no message
 - [x] Clear button: hide syntax warnings, and reset `stringLatestString` so re-entering the same query renders it again (`clearButtonFunc` in `site/index.html`; tests in `editor-controls.spec.ts`)
+- [x] Firefox: Discard edit, asked when the input of an empty item got the focus, opened the dialog again and kept the edit. Closing the dialog puts the focus back in that input, which asked again before the answer was handled. The WORKSPACE now ignores a repeat ask from the item that already waits (`askBeforeScopeEdit` in `site/scripts/workspace/unfinished-edit.js`; test: `workspace-one-scope-edit.spec.ts` "the input of an empty item asks first")
 - [ ] Verify the `savedLatestInputTime !== latestInputTime` check in `afterParseFunction` actually works (`site/index.html` TODO)
 - [x] `site/scripts/key-commands.js` was a stub (only `console.log`s): removed; the keys are in `site/scripts/editor/item-keyboard.js`
 - [x] Typing in the query box during a scope edit did not update the visualisation; it now renders the query and cancels the edit (`syntaxCheck` in `site/index.html`; tests: `editor-edge-cases.spec.ts` "during a scope edit")
