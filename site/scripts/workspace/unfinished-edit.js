@@ -3,6 +3,8 @@
 // every edit is accepted or discarded the button runs. Keep editing, or an edit that can't be accepted, stops
 // there, with the focus in that edit. Loaded before workspace.js, which uses unfinishedEditIsOpen; this file
 // uses its items and itemName when a button is clicked.
+// The view switch (view-mode.js) counts as a button too. Its radios are clicked by arrow keys as well; a click that
+// waits leaves the old view checked, and the replay checks the new one.
 
 const unfinishedEditDialog = document.getElementById('unfinished-edit');
 let unfinishedEditReplay = null;
@@ -48,7 +50,7 @@ async function settleScopeEdits(button) {
 
 // Before every other click handler.
 document.addEventListener('click', (event) => {
-    const button = event.target.closest && event.target.closest('button');
+    const button = event.target.closest && event.target.closest('button, input[name="view-mode"]');
     if (!button || button === unfinishedEditReplay || button.closest('dialog')
         || typeof items === 'undefined' || !items.some(openScopeEdit)) {
         return;

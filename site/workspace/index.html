@@ -7,6 +7,7 @@
     <meta name="description" content="Query workspace using MedSyntax">
     <title>MedSyntaxMulti</title>
     <script src="../scripts/workspace/color-mode.js"></script>
+    <script src="../scripts/workspace/view-mode.js"></script>
     <link rel="stylesheet" href="style.css">
     <script src="https://code.jquery.com/jquery-3.6.0.js" integrity="sha256-H+K7U5CnXl1h5ywQfKtSj8PCmoN9aaq30gDh27Xc0jk=" crossorigin="anonymous"></script>
     <!-- jQuery fallbacks. Keep one script tag each: every check must wait for the script before it.
@@ -40,6 +41,12 @@
             <label><input type="radio" name="color-mode" value="light"><span>Light</span></label>
             <label><input type="radio" name="color-mode" value="dark"><span>Dark</span></label>
             <label><input type="radio" name="color-mode" value="greyscale"><span>Greyscale</span></label>
+        </div>
+        <!-- Minimal: no button that changes the list (scripts/workspace/view-mode.js, workspace.js). -->
+        <div class="view-modes" role="radiogroup" aria-labelledby="view-modes-label">
+            <span id="view-modes-label">View</span>
+            <label><input type="radio" name="view-mode" value="full" checked><span>Full</span></label>
+            <label><input type="radio" name="view-mode" value="minimal"><span>Minimal</span></label>
         </div>
         <!-- One database for every query: the items check their syntax against it (../scripts/databases.js). -->
         <div class="database-choice">

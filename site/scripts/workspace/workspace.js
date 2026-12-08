@@ -202,6 +202,12 @@ function writeLink() {
     } else {
         queryParams.delete('db');
     }
+    // Full, or any other value of view in the link: left out (view-mode.js).
+    if (viewMode === 'minimal') {
+        queryParams.set('view', 'minimal');
+    } else {
+        queryParams.delete('view');
+    }
     queryParams.sort();
     clearTimeout(linkRetry);
     try {
@@ -881,6 +887,30 @@ databaseChoice.addEventListener('change', () => {
     showDatabaseSub();
     items.forEach(sendItemState);
     writeLink();
+});
+
+// --- The view (view-mode.js): full, or minimal without the buttons that change the list. Minimal expands every
+// collapsed item for good, because it has no Expand button, and ends a pending Undo. No item reloads. A scope edit
+// that is open is settled first (unfinished-edit.js), as for any button.
+
+function setView(mode, radio) {
+    if (!viewModes.includes(mode) || mode === viewMode) {
+        return;
+    }
+    if (mode === 'minimal') {
+        clearUndo();
+        items.filter((item) => item.element.classList.contains('is-collapsed'))
+            .forEach((item) => setCollapsed(item, false));
+    }
+    viewMode = mode;
+    applyView();
+    writeLink();
+    radio.focus();
+    announce(mode === 'minimal' ? 'Minimal view: buttons that change the list are hidden' : 'Full view');
+}
+
+document.querySelectorAll('input[name="view-mode"]').forEach((radio) => {
+    radio.addEventListener('change', () => setView(radio.value, radio));
 });
 
 // --- Messages from the items

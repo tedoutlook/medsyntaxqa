@@ -64,6 +64,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - Typing a query's number selects it, from anywhere except a text field (can be limited to navigation mode)
 - Combine items: `#1 AND (#3 OR #7)` refers to other items, as coloured chips. References follow their item when items are moved, added or removed; Copy full query copies the combined query, and Show a multiline search example shows how
 - Items without a title and query are dropped on reload
+- A View switch in the header, Full or Minimal: minimal hides every button that changes the list (card buttons, Add, examples, Undo), expands collapsed items and keeps queries and titles editable. Saved in the link as `view=minimal`; every link without it opens in full (tests: `workspace-minimal-view.spec.ts`)
 
 ## Embedding
 - iframe-resizer support for embedding in other pages
@@ -151,3 +152,4 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [x] New look and better item management in the WORKSPACE: undo for Remove, move, duplicate, collapse (requirements: `product-development/workspace-ux.md`)
 - [x] Accessibility: keyboard navigation for the WORKSPACE and its scope editor (requirements: `product-development/keyboard-navigation.md`)
 - [ ] Test the WORKSPACE with a real screen reader (VoiceOver, NVDA)
+- [x] Minimal view for the WORKSPACE: a Full · Minimal switch in the header; minimal hides every button that changes the list, keeps queries and titles editable, and is stored in the link as `view=minimal` (requirements: `product-development/workspace-minimal-view.md`)
