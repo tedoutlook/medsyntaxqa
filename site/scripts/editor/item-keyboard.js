@@ -256,8 +256,16 @@ function drawMarker() {
 // Edit these neighbouring parts of the visualisation; path is the node to go back to.
 function startKeyboardScopeEdit(path, nodes) {
     editedPath = path;
-    startScopeEdit($(nodes));
-    // The spaces around a run belong to its neighbours.
+    keyboardScopeEdit = true;
+    const started = startScopeEdit($(nodes));
+    keyboardScopeEdit = false;
+    if (started) {
+        trimScopeEdit();
+    }
+}
+
+// The spaces around a run belong to its neighbours.
+function trimScopeEdit() {
     $('#dynamic-input').val($('#dynamic-input').val().trim());
 }
 
@@ -347,6 +355,78 @@ function settleScopeEdit(choice) {
     }
     endScopeEdit();
     return true;
+}
+
+// --- One scope edit in the WORKSPACE
+// A scope edit waits while another item has one open: the WORKSPACE asks about that one first
+// (askBeforeScopeEdit, workspace/unfinished-edit.js), and calls resumeScopeEdit once it is closed, or
+// cancelPendingScopeEdit when it stays open. The focus is then in that other edit.
+
+// true while startKeyboardScopeEdit starts an edit: it trims the text
+let keyboardScopeEdit = false;
+// {nodes, path, trim}, or {emptyInput: true}: the edit that waits
+let pendingScopeEdit = null;
+
+function otherScopeEditIsOpen() {
+    const workspace = window.parent;
+    return Boolean(ws) && workspace !== window && typeof workspace.otherScopeEditIsOpen === 'function'
+        && workspace.otherScopeEditIsOpen(window);
+}
+
+// startScopeEdit (editor.js) asks this first. Without ws it always may.
+function scopeEditMayStart(scope) {
+    if (!otherScopeEditIsOpen()) {
+        return true;
+    }
+    pendingScopeEdit = {nodes: $(scope).toArray(), path: editedPath, trim: keyboardScopeEdit};
+    window.parent.askBeforeScopeEdit(window);
+    return false;
+}
+
+// Focusing the input of an empty item (item.js) starts an edit too.
+function emptyInputMayFocus() {
+    if (!otherScopeEditIsOpen()) {
+        return true;
+    }
+    pendingScopeEdit = {emptyInput: true};
+    window.parent.askBeforeScopeEdit(window);
+    return false;
+}
+
+// The WORKSPACE calls this once no other item has a scope edit open. The visualisation may have changed in
+// the meantime (references): then the scope at the same place, if there is one.
+function resumeScopeEdit() {
+    const pending = pendingScopeEdit;
+    pendingScopeEdit = null;
+    if (!pending) {
+        return;
+    }
+    window.focus();
+    if (pending.emptyInput) {
+        const input = emptyQueryInput();
+        if (input) {
+            input.focus();
+        }
+        return;
+    }
+    editedPath = pending.path;
+    let nodes = pending.nodes.length && pending.nodes.every((node) => document.contains(node))
+        ? pending.nodes : null;
+    if (!nodes) {
+        const scope = scopeAt(validPath(pending.path));
+        nodes = scope && scope.nodes.length ? scope.nodes : null;
+    }
+    if (!nodes) {
+        selectNodeOrTopNode(validPath(pending.path));
+        return;
+    }
+    if (startScopeEdit($(nodes)) && pending.trim) {
+        trimScopeEdit();
+    }
+}
+
+function cancelPendingScopeEdit() {
+    pendingScopeEdit = null;
 }
 
 function onScopeEditKey(event) {

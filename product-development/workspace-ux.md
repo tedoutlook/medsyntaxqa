@@ -123,6 +123,7 @@ Dark mode:
 | ITEM-16 | The button that adds a query after an item is below its card, also while the item is collapsed. | Must |
 | ITEM-17 | "Copy query" in the card's header copies the query, also while the item is collapsed or loading. For two seconds its tooltip says "Copied" (with a check icon) or "Not copied" (with a cross). It is disabled without a query. Items have no Edit or Copy buttons of their own. | Must |
 | ITEM-18 | (Dropped: the More menu is gone; all buttons always show as icons, see STYLE-3.) | — |
+| ITEM-19 | Only one scope edit is open at a time in the WORKSPACE. Starting one in another item (a click on a scope, Enter in its tree, or the focus in the input of an empty item) while an edit is open first asks about that edit with the dialog of ITEM-9. After Accept edit or Discard edit the new edit opens, with the focus in it; Keep editing (or Escape, or an edit that can't be accepted) goes back to the open edit, and the new one does not start. The input of an empty item counts as an open edit only once something is typed in it. | Must |
 
 ### References between items
 

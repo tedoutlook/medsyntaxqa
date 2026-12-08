@@ -40,6 +40,10 @@ function updateQueryView() {
         // A scope edit of the whole item: it ends on the item itself (item-keyboard.js).
         input.addEventListener('focusin', () => {
             editedPath = [];
+            // Only one scope edit in the WORKSPACE (item-keyboard.js): it waits while another item has one.
+            if (!emptyInputMayFocus()) {
+                input.blur();
+            }
         });
         target.append(input);
         textAreaAdjust(input, true, $(target).width());

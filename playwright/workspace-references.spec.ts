@@ -697,9 +697,11 @@ test.describe('References: an open scope edit (R2)', () => {
 
     test('S6. edits open in two items are asked about in turn; Keep editing stops', async ({page}) => {
         await openWorkspace(page, base);
+        // A user can open only one at a time (workspace-one-scope-edit.spec.ts); the WORKSPACE still asks about
+        // every open edit. So the second one skips that check.
         for (const n of [2, 3]) {
             await itemFrame(page, n).locator('html').evaluate(() => {
-                (window as any).eval('startKeyboardScopeEdit([], wholeQueryScope().nodes)');
+                (window as any).eval('scopeEditMayStart = () => true; startKeyboardScopeEdit([], wholeQueryScope().nodes)');
             });
             await expect(dynamicInput(page, n)).toBeVisible();
         }
