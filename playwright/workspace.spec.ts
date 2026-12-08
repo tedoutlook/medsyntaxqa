@@ -34,6 +34,22 @@ test.describe('WORKSPACE', () => {
         expect(errors).toEqual([]);
     });
 
+    test('the header shows the animated scope editor manual next to the keyboard keys', async ({page}) => {
+        const keys = page.locator('summary', {hasText: 'Keyboard keys'});
+        const manual = page.locator('summary', {hasText: 'Scope editor'});
+        const animation = page.locator('.scope-manual img');
+        await expect(manual).toBeVisible();
+        expect((await manual.boundingBox())!.y).toBe((await keys.boundingBox())!.y);
+        await expect(animation).toBeHidden();
+
+        await manual.click();
+        await expect(animation).toBeVisible();
+        await expect(animation).toHaveAttribute('src', '../medsyntax_demo_1.gif');
+        await expect.poll(() => animation.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(917);
+        await manual.click();
+        await expect(animation).toBeHidden();
+    });
+
     test('starts with one clear item, in its link too', async ({page}) => {
         await expect(workspaceItem(page, 0).locator('iframe')).toHaveAttribute('src', '../index.html?ws=0&');
         await expect(removeButton(page, 0)).toBeDisabled();

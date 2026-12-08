@@ -169,20 +169,16 @@ body.ws-iframe-body {
     color-scheme: light;
     color: #1c2525;
     background: #fff;
-    /* the full item colour: stronger than the card's border in the WORKSPACE (workspace/style.css) */
-    border: 3px solid var(--item-line);
+    /* the item colour faded half towards white: fainter than the card's border in the WORKSPACE (workspace/style.css),
+       which has the full item colour. In grey: the full grey there, the faded grey here. */
+    border: 3px solid color-mix(in srgb, var(--item-line) 50%, white);
     border-radius: 8px;
     overflow-wrap: anywhere;
 }
 
-/* In dark mode too the full item colour, like the number badge, not the lighter --item-line of the dark theme. */
+/* In dark mode the lighter --item-line of the dark theme, faded towards #1b1c1f, a dark grey just above the card. */
 .ws-embedded[data-theme="dark"] #medsyntax-target1 {
-    border-color: var(--item-color);
-}
-
-/* In grey the other way round: the card's border in the WORKSPACE has the full grey, the visualisation a faded one. */
-.ws-embedded[data-theme="greyscale"] #medsyntax-target1 {
-    border-color: color-mix(in srgb, var(--item-line) 50%, white);
+    border-color: color-mix(in srgb, var(--item-line) 50%, #1b1c1f);
 }
 
 .ws-embedded #medsyntax-target1:empty {
