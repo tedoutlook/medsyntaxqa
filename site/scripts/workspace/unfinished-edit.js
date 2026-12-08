@@ -10,6 +10,11 @@
 
 const unfinishedEditDialog = document.getElementById('unfinished-edit');
 let unfinishedEditReplay = null;
+// true from the first question until its answers are handled. The dialog is already closed while its close event
+// waits, and Firefox then puts the focus back where it was, which may be the input of an empty item.
+let settlingScopeEdits = false;
+// The item whose scope edit waits for those answers (askBeforeScopeEdit)
+let waitingScopeEditItem = null;
 
 function unfinishedEditIsOpen() {
     return unfinishedEditDialog.open;
@@ -37,13 +42,19 @@ function askAboutScopeEdit(item) {
 // Asks about every open edit except that of the item `except`, then runs `done`. Returns false when one stays
 // open (Keep editing, or an edit that can't be accepted).
 async function settleScopeEdits(except, done) {
-    for (const item of items.filter((item) => item !== except && openScopeEdit(item))) {
-        const choice = await askAboutScopeEdit(item);
-        // settleScopeEdit (item-keyboard.js) puts the focus back in the edit when it stays open. The edit may
-        // have gone in the meantime (the item reloaded).
-        if (openScopeEdit(item) && !item.frame.contentWindow.settleScopeEdit(choice)) {
-            return false;
+    settlingScopeEdits = true;
+    try {
+        for (const item of items.filter((item) => item !== except && openScopeEdit(item))) {
+            const choice = await askAboutScopeEdit(item);
+            // settleScopeEdit (item-keyboard.js) puts the focus back in the edit when it stays open. The edit may
+            // have gone in the meantime (the item reloaded).
+            if (openScopeEdit(item) && !item.frame.contentWindow.settleScopeEdit(choice)) {
+                return false;
+            }
         }
+    } finally {
+        settlingScopeEdits = false;
+        waitingScopeEditItem = null;
     }
     done();
     return true;
@@ -65,7 +76,12 @@ function otherScopeEditIsOpen(itemWindow) {
 // Called by an item whose scope edit waits: resumeScopeEdit starts it once the others are closed.
 function askBeforeScopeEdit(itemWindow) {
     const item = items.find((candidate) => candidate.frame.contentWindow === itemWindow);
-    if (!item || unfinishedEditIsOpen()) {
+    // Asked again by the item that already waits (Firefox focuses its empty input again when the dialog
+    // closes): it keeps waiting for the answer.
+    if (item && item === waitingScopeEditItem) {
+        return;
+    }
+    if (!item || unfinishedEditIsOpen() || settlingScopeEdits) {
         if (item) {
             itemWindow.cancelPendingScopeEdit();
         }
@@ -74,6 +90,7 @@ function askBeforeScopeEdit(itemWindow) {
     // Its pointer is still down, and the pointerup may not reach it behind the dialog. After its pointerState
     // message, which is still on its way.
     setTimeout(() => setPointerDown(false), 0);
+    waitingScopeEditItem = item;
     settleScopeEdits(item, () => {
         if (items.includes(item) && item.loaded) {
             itemWindow.resumeScopeEdit();
