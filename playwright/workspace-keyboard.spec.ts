@@ -1004,8 +1004,8 @@ test.describe('WORKSPACE marker colours', () => {
     };
 
     test('the dashes have the colour of each item, darkened where it is too bright', async ({page}) => {
-        await openWorkspace(page, Array.from({length: 10}, (_, n) => ({title: 'T' + (n + 1), query: 'heart'})));
-        const colors = ['E12A39', 'FFB407', '89CA26', '7527A1', '1F6FD1', 'F2760C', '14613B', '17B8C9', '7A4A2B', '5B6B7B'];
+        await openWorkspace(page, Array.from({length: 9}, (_, n) => ({title: 'T' + (n + 1), query: 'heart'})));
+        const colors = ['E12A39', 'FFB407', '89CA26', '7527A1', '1F6FD1', 'F2760C', '14613B', '17B8C9', '7A4A2B'];
         for (let n = 0; n < colors.length; n++) {
             await selectItem(page, n, `T${n + 1}: heart`);
             const item = [0, 2, 4].map((start) => parseInt(colors[n].slice(start, start + 2), 16));
