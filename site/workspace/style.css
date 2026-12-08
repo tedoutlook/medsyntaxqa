@@ -81,7 +81,7 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 :root[data-theme="greyscale"] .item:nth-child(4n + 2) .badge { border-style: dashed; }
 :root[data-theme="greyscale"] .item:nth-child(4n + 3) .badge { border-style: dotted; }
 :root[data-theme="greyscale"] .item:nth-child(4n + 4) .badge { border-style: double; }
-.item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: var(--title-ink); background: var(--title-bg); border: 1px solid var(--field-line); border-radius: 3px; padding: 4px 10px; min-height: 32px; text-overflow: ellipsis; }
+.item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: var(--title-ink); background: var(--title-bg); border: 1px solid var(--field-line); border-radius: 3px; height: 26px; padding: 0 10px; text-overflow: ellipsis; }
 .item-title::placeholder { color: var(--title-placeholder); opacity: 1; font-weight: 400; }
 .list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Three groups of buttons, with a line between them. A narrow card wraps between groups, never inside one. */
