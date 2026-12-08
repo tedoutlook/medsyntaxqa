@@ -17,6 +17,7 @@ const titles = (page: Page) => workspaceItems(page).locator('.item-title')
     .evaluateAll((fields: HTMLInputElement[]) => fields.map((field) => field.value));
 const visual = (page: Page, n: number) => itemFrame(page, n).locator('#medsyntax-target1');
 const badge = (page: Page, n: number) => workspaceItem(page, n).locator('.badge');
+const card = (page: Page, n: number) => workspaceItem(page, n).locator('.card');
 
 const colors = ['rgb(225, 42, 57)', 'rgb(255, 180, 7)', 'rgb(137, 202, 38)', 'rgb(117, 39, 161)', 'rgb(31, 111, 209)',
     'rgb(23, 184, 201)', 'rgb(242, 118, 12)', 'rgb(122, 74, 43)', 'rgb(91, 107, 123)', 'rgb(20, 97, 59)'];
@@ -824,6 +825,10 @@ test.describe('WORKSPACE style', () => {
             await expect(badge(page, n)).toHaveCSS('background-color', colors[n % 10]);
             await expect(badge(page, n)).toHaveCSS('color', text[n % 10]);
             await expect(visual(page, n)).toHaveCSS('border-top-color', await paperLine(page, colors[n % 10]));
+            // The card has the item colour on all four sides.
+            for (const side of ['top', 'right', 'bottom', 'left']) {
+                await expect(card(page, n)).toHaveCSS(`border-${side}-color`, colors[n % 10]);
+            }
         }
     });
 
@@ -907,6 +912,29 @@ test.describe('WORKSPACE colour switch', () => {
             await expectTheme(page, name.toLowerCase(), 2);
         }
         expect(page.url()).toBe(url);
+    });
+
+    test('Greyscale gives every item the same grey lines, not a grey per item colour', async ({page}) => {
+        await openWorkspace(page, [A, B, C]);
+        await choice(page, 'Greyscale').check();
+        await expectTheme(page, 'greyscale', 3);
+        const grey = 'rgb(94, 94, 94)'; // --field-line
+        for (let n = 0; n < 3; n++) {
+            for (const side of ['top', 'right', 'bottom', 'left']) {
+                await expect(card(page, n)).toHaveCSS(`border-${side}-color`, grey);
+            }
+            await expect(visual(page, n)).toHaveCSS('border-top-color', await paperLine(page, grey));
+        }
+        await openItemBox(page, 1);
+        await expect(itemBox(page, 1)).toHaveCSS('border-top-color', grey);
+
+        // Back in colour, each item has its own again.
+        await choice(page, 'Light').check();
+        await expectTheme(page, 'light', 3);
+        for (let n = 0; n < 3; n++) {
+            await expect(card(page, n)).toHaveCSS('border-top-color', colors[n]);
+            await expect(visual(page, n)).toHaveCSS('border-top-color', await paperLine(page, colors[n]));
+        }
     });
 
     test('System follows the system setting at once; another choice ignores it', async ({page}) => {

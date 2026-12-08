@@ -54,13 +54,13 @@ The classic look of the EDITOR (`site/style.css`): light grey page, whitesmoke b
 | Fields and plain buttons | `whitesmoke` (`#f5f5f5`) | |
 | Font | Tahoma, Verdana, sans-serif | |
 | Text / secondary text | `#111` / `#3d3d3d` | secondary: 7.26:1 on the page, 9.96:1 on a field |
-| Card border | `whitesmoke`, 5px, 10px radius (as the EDITOR's `.manual` box) | 1.37:1; see A11Y-1 |
+| Card border | the item colour all round, 5px, 10px radius (as the EDITOR's `.manual` box). In greyscale `#5e5e5e` for every item, as are the query box and visualisation borders | decoration; see A11Y-1 |
 | Accent (buttons, selected colour mode, links, focus), with white text | `#2b2b2b` | text 14.16:1, as link 9.46:1 |
 | Hover of every button, with `#111` text | `darkorange` (`#ff8c00`) | 8.10:1 |
 | Text field and plain button border | `#5e5e5e` | 4.33:1 on the page, 5.95:1 on a field |
 | Danger button: text, background, border | `#8b1d1d`, `#fbe4e4`, `#b86b6b` | text: 7.56:1 |
 | Items with white badge text: 1, 4, 5, 8, 9, 10 | `#E12A39` `#7527A1` `#1F6FD1` `#7A4A2B` `#5B6B7B` `#14613B` | text: at least 4.57:1 |
-| Items with dark badge text (`#1c2525`): 2, 3, 6, 7 | `#FFB407` `#89CA26` `#17B8C9` `#F2760C` | text: at least 5.50:1. As a line on white only 1.78:1 to 2.85:1, see STYLE-8. As the card's left edge on light grey from 1.19:1: decoration, the badge and the frames carry the colour |
+| Items with dark badge text (`#1c2525`): 2, 3, 6, 7 | `#FFB407` `#89CA26` `#17B8C9` `#F2760C` | text: at least 5.50:1. As a line on white only 1.78:1 to 2.85:1, see STYLE-8. As the card's border on light grey from 1.19:1: decoration, the badge and the frames carry the colour |
 
 Dark mode:
 
@@ -68,13 +68,12 @@ Dark mode:
 |---|---|---|
 | Page background and inside of a card / fields and plain buttons | `#26272b` / `#383a3f` | |
 | Text / secondary text and placeholders | `#eee` / `#b8b8b8` | on the page 12.86:1 / 7.52:1, on a field 9.81:1 / 5.74:1 |
-| Card border | `#4a4c52` | 1.74:1; see A11Y-1 |
 | Text field and plain button border | `#8a8d94` | 4.49:1 on the page, 3.42:1 on a field |
 | Accent (buttons, focus), with `#1e1e1e` text / links | `#ececec` / `#f2f2f2` | text 14.11:1, link 13.33:1 |
 | Hover of every button, with `#111` text | `#ffa64d` | 9.72:1 |
 | Danger: text, background, border | `#f4b4b4`, `#3b1d1d`, `#a05555` | text 8.72:1 |
 | Item badge | the same colours and text as in light mode | text: at least 4.57:1 |
-| Item edge, query box and visualisation border | the item colour, 55% mixed with white | at least 5.19:1 on a card |
+| Card border, query box and visualisation border | the item colour, 55% mixed with white | at least 5.19:1 on a card |
 | Visualisation and the input of an empty item: paper / text | `#1b1c1f` / `#eee` | text 14.69:1 |
 | Visualisation: operators / field tags, NEAR and database names / term underline | `#9fb3ff` / `#a8a8a8` / `#6a6d73` | 8.41:1 / 7.17:1 / 3.28:1 on the paper |
 | Visualisation: quoted phrase, with `#eee` text | `#4a4c52` | text 7.40:1 |
@@ -88,7 +87,7 @@ Dark mode:
 | ID | Requirement | Priority |
 |---|---|---|
 | STYLE-1 | A header shows the brand mark (text only, so it does not look like a button), the name MedSyntaxMulti as the page heading, the line "Workspace for multiline searches", and links to the EDITOR and to "Report an issue" (the same issues page as the EDITOR's menu). | Must |
-| STYLE-2 | Each item is a light grey card with a 5px whitesmoke border, a 10px radius and its left edge in the item's colour (the EDITOR's classic look). It replaces the random border. | Must |
+| STYLE-2 | Each item is a light grey card with a 5px border in the item's colour all round and a 10px radius (the EDITOR's classic look). In greyscale every card, query box and visualisation has the same grey border. It replaces the random border. | Must |
 | STYLE-3 | The card's header shows a badge with the item's number in its colour (white text, or dark where white has less than 4.5:1), the title field, and the item's buttons as icons (Lucide, `site/scripts/third-party/lucide/`) in three groups with a line between them: Collapse/Expand, Move up, Move down · Duplicate, Edit query, Copy query, Copy full query (with references), Clear query · Add query after, Remove. Each icon's text shows in a tooltip on hover and keyboard focus; Escape hides it until the pointer moves (WCAG 1.4.13). Their accessible names stay as before ("Collapse query 1", "+ Add query after 1"). There is no More menu: a narrow card wraps between groups, never inside one; on a phone the buttons are below the title, without the lines. After item 10 the colours repeat. | Must |
 | STYLE-4 | The content is centred and at most 1240px wide. | Must |
 | STYLE-5 | Add is a primary (accent) button, Remove a danger button, the others are plain. Every button except Remove turns dark orange on hover, like the EDITOR's menu button. | Must |
