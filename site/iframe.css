@@ -16,7 +16,7 @@ body.ws-iframe-body {
     color-scheme: light;
     --card: lightgrey; --box: whitesmoke; --ink: #111; --muted: #3d3d3d;
     --line: whitesmoke; --field-line: #5e5e5e;
-    --query-bg: #fff; /* the query box: white, black in dark mode */
+    --query-bg: #fff; --query-ink: var(--ink); /* the query box: white, black with white text in dark mode */
     --accent: #2b2b2b; --hover: darkorange; --hover-ink: #111; --danger-bg: #fbe4e4; --danger-ink: #8b1d1d;
     --item-color: #748382; /* until the WORKSPACE sends the item's colour */
     --item-line: var(--item-color);
@@ -36,13 +36,13 @@ body.ws-iframe-body {
     color-scheme: dark;
     --card: #26272b; --box: #383a3f; --ink: #eee; --muted: #b8b8b8;
     --line: #4a4c52; --field-line: #8a8d94;
-    --query-bg: #000;
+    --query-bg: #000; --query-ink: #fff; /* 21:1, the most contrast there is */
     --accent: #ececec; --hover: #ffa64d; --danger-bg: #3b1d1d; --danger-ink: #f4b4b4;
     /* As lines on a dark card, the darker colours must be lighter. */
     --item-line: color-mix(in srgb, var(--item-color) 55%, white);
     /* The visualisation's colours from style.css that are too dark on the dark paper (below) */
     --color-one-dark-text: #9fb3ff; --color-gray: #a8a8a8;
-    --paper: #1b1c1f;
+    --paper: #000; /* black, with white text (below), like the query box */
 }
 
 .ws-embedded body {
@@ -109,7 +109,7 @@ body.ws-iframe-body {
     max-width: 760px;
     margin: 0 0 8px;
     padding: 7px 10px;
-    color: inherit;
+    color: var(--query-ink);
     background: var(--query-bg);
     border: 1px solid var(--field-line);
     border-radius: 3px;
@@ -201,6 +201,11 @@ body.ws-iframe-body {
     color: #1c2525;
 }
 
+/* In grey the scope editor's input is white, not the light orange of style.css (a grey after the filter). */
+.ws-embedded[data-theme="greyscale"] .dynamic-input {
+    background: #fff;
+}
+
 /* The input of an empty item (scripts/editor/item.js), on the paper */
 .ws-embedded .dynamic-input.empty-query-input {
     display: block;
@@ -221,12 +226,12 @@ body.ws-iframe-body {
 .ws-embedded[data-theme="dark"] #medsyntax-target1,
 .ws-embedded[data-theme="dark"] .medsyntax div.search-string {
     color-scheme: dark;
-    color: #eee;
+    color: #fff;
     background: var(--paper);
 }
 
 :where(.ws-embedded[data-theme="dark"]) .medsyntax div {
-    color: #eee;
+    color: #fff;
 }
 
 :where(.ws-embedded[data-theme="dark"]) .medsyntax .term {
@@ -264,7 +269,7 @@ body.ws-iframe-body {
 }
 
 .ws-embedded[data-theme="dark"] .dynamic-input.empty-query-input {
-    color: #eee;
+    color: #fff;
     background: var(--paper);
 }
 

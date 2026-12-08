@@ -56,10 +56,10 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 
 #myList { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
 .item { --item-line: var(--item-color); --card-line: color-mix(in srgb, var(--item-line) 50%, white); min-width: 0; }
-/* A thick border in the item's colour, faded half towards white (towards the dark paper in dark mode), fainter than
+/* A thick border in the item's colour, faded half towards white (towards a dark grey in dark mode), fainter than
    the border around the visualisation inside it. */
 .card { background: var(--card); border: 5px solid var(--card-line); border-radius: 10px; padding: 8px 10px; }
-/* As lines on a dark card, the darker colours must be lighter. #1b1c1f is the dark paper (--paper in ../iframe.css). */
+/* As lines on a dark card, the darker colours must be lighter. Faded towards #1b1c1f, a dark grey just above the card. */
 :root[data-theme="dark"] .item {
     --item-line: color-mix(in srgb, var(--item-color) 55%, white);
     --card-line: color-mix(in srgb, var(--item-line) 50%, #1b1c1f);
