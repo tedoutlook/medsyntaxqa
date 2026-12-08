@@ -59,8 +59,8 @@ The classic look of the EDITOR (`site/style.css`): light grey page, whitesmoke b
 | Hover of every button, with `#111` text | `darkorange` (`#ff8c00`) | 8.10:1 |
 | Text field and plain button border | `#5e5e5e` | 4.33:1 on the page, 5.95:1 on a field |
 | Danger button: text, background, border | `#8b1d1d`, `#fbe4e4`, `#b86b6b` | text: 7.56:1 |
-| Items with white badge text: 1, 4, 5, 8, 9, 10 | `#E12A39` `#7527A1` `#1F6FD1` `#7A4A2B` `#5B6B7B` `#14613B` | text: at least 4.57:1 |
-| Items with dark badge text (`#1c2525`): 2, 3, 6, 7 | `#FFB407` `#89CA26` `#17B8C9` `#F2760C` | text: at least 5.50:1. As a line on white only 1.78:1 to 2.85:1, see STYLE-8. As the card's border on light grey from 1.19:1: decoration, the badge and the frames carry the colour |
+| Items with white badge text: 1, 4, 5, 7, 9, 10 | `#E12A39` `#7527A1` `#1F6FD1` `#14613B` `#7A4A2B` `#5B6B7B` | text: at least 4.57:1 |
+| Items with dark badge text (`#1c2525`): 2, 3, 6, 8 | `#FFB407` `#89CA26` `#F2760C` `#17B8C9` | text: at least 5.50:1. As a line on white only 1.78:1 to 2.85:1, see STYLE-8. As the card's border on light grey from 1.19:1: decoration, the badge and the frames carry the colour |
 
 Dark mode:
 

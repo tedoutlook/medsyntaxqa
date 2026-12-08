@@ -6,10 +6,11 @@
 const padLength = 9;
 const itemKeyPattern = new RegExp('^[0-9]{' + padLength + '}iframequery');
 
-// 1-4: the textarea borders of https://tedgrm.github.io/picomedsyntax/; then blue, cyan, orange, brown,
-// slate and dark green. They repeat after the last one.
-const itemColors = ['#E12A39', '#FFB407', '#89CA26', '#7527A1', '#1F6FD1', '#17B8C9', '#F2760C', '#7A4A2B',
-    '#5B6B7B', '#14613B'];
+// 1-4: the textarea borders of https://tedgrm.github.io/picomedsyntax/; then blue, orange, dark green, cyan,
+// brown and slate: after blue, light and dark take turns and similar hues are not neighbours (not blue-cyan,
+// orange-brown or slate-dark green). They repeat after the last one.
+const itemColors = ['#E12A39', '#FFB407', '#89CA26', '#7527A1', '#1F6FD1', '#F2760C', '#14613B', '#17B8C9',
+    '#7A4A2B', '#5B6B7B'];
 
 // true while a title, query box or scope edit has the focus
 let editMode = false;

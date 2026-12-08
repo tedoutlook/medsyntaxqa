@@ -61,6 +61,17 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .card { background: var(--card); border: 5px solid var(--card-line); border-radius: 10px; padding: 8px 10px; }
 /* As lines on a dark card, the darker colours must be lighter. */
 :root[data-theme="dark"] .item { --item-line: color-mix(in srgb, var(--item-color) 55%, white); }
+/* In light and dark the border runs from left to right: the left border has the full item colour, the right one the
+   faded colour of the visualisation's border (../iframe.css), and the top and bottom borders a gradient between them.
+   A border can't be a gradient with rounded corners, so the top and bottom borders are transparent and show a
+   gradient behind the card's own background (padding-box). */
+.item { --card-faded: color-mix(in srgb, var(--item-color) 50%, white); }
+:root[data-theme="dark"] .item { --card-faded: color-mix(in srgb, var(--item-line) 50%, #1b1c1f); }
+:root:not([data-theme="greyscale"]) .card {
+    border-color: transparent var(--card-faded) transparent var(--card-line);
+    background: linear-gradient(var(--card), var(--card)) padding-box,
+                linear-gradient(to right, var(--card-line), var(--card-faded)) border-box;
+}
 /* In grey the item colours become different greys, so every card gets the same border: here the full grey, and the
    visualisation inside it the faded one (../iframe.css). */
 :root[data-theme="greyscale"] .item { --item-line: var(--field-line); --card-line: var(--field-line); }
