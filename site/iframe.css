@@ -19,8 +19,6 @@ body.ws-iframe-body {
     --accent: #2b2b2b; --hover: darkorange; --hover-ink: #111; --danger-bg: #fbe4e4; --danger-ink: #8b1d1d;
     --item-color: #748382; /* until the WORKSPACE sends the item's colour */
     --item-line: var(--item-color);
-    /* around the visualisation: fainter than the query box, faded towards the paper */
-    --paper-line: color-mix(in srgb, var(--item-line) 50%, white);
     background: var(--card);
 }
 
@@ -28,6 +26,8 @@ body.ws-iframe-body {
    WORKSPACE (workspace/style.css). The markers keep the item colour. */
 :root.ws-embedded[data-theme="greyscale"] {
     --item-line: var(--field-line);
+    /* the tinted card of the WORKSPACE (workspace/style.css), so the item has the same background */
+    --card: color-mix(in srgb, var(--item-color) 12%, lightgrey);
 }
 
 /* data-theme comes from the WORKSPACE. Page and item need the same color-scheme. */
@@ -41,7 +41,6 @@ body.ws-iframe-body {
     /* The visualisation's colours from style.css that are too dark on the dark paper (below) */
     --color-one-dark-text: #9fb3ff; --color-gray: #a8a8a8;
     --paper: #1b1c1f;
-    --paper-line: color-mix(in srgb, var(--item-line) 50%, var(--paper));
 }
 
 .ws-embedded body {
@@ -168,9 +167,20 @@ body.ws-iframe-body {
     color-scheme: light;
     color: #1c2525;
     background: #fff;
-    border: 3px solid var(--paper-line);
+    /* the full item colour: stronger than the card's border in the WORKSPACE (workspace/style.css) */
+    border: 3px solid var(--item-line);
     border-radius: 8px;
     overflow-wrap: anywhere;
+}
+
+/* In dark mode too the full item colour, like the number badge, not the lighter --item-line of the dark theme. */
+.ws-embedded[data-theme="dark"] #medsyntax-target1 {
+    border-color: var(--item-color);
+}
+
+/* In grey the other way round: the card's border in the WORKSPACE has the full grey, the visualisation a faded one. */
+.ws-embedded[data-theme="greyscale"] #medsyntax-target1 {
+    border-color: color-mix(in srgb, var(--item-line) 50%, white);
 }
 
 .ws-embedded #medsyntax-target1:empty {
