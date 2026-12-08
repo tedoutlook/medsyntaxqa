@@ -82,13 +82,6 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
     border-width: 1.5px;
 }.item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .badge { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 5px; background: var(--item-color); color: var(--item-ink); font-weight: 700; font-size: .85rem; }
-/* In grey the badges' greys barely differ, so their borders tell the items apart: solid, dashed, dotted and
-   double, repeating by position. They lie on the badge in the colour of its number (--item-ink, white or black,
-   at least 4.5:1 on the badge: inkOn in workspace.js), so they contrast with it as much as the number does. */
-:root[data-theme="greyscale"] .badge { border: 3px solid var(--item-ink); }
-:root[data-theme="greyscale"] .item:nth-child(4n + 2) .badge { border-style: dashed; }
-:root[data-theme="greyscale"] .item:nth-child(4n + 3) .badge { border-style: dotted; }
-:root[data-theme="greyscale"] .item:nth-child(4n + 4) .badge { border-style: double; }
 .item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: var(--title-ink); background: var(--title-bg); border: 1px solid var(--field-line); border-radius: 3px; height: 26px; padding: 0 10px; text-overflow: ellipsis; }
 .item-title::placeholder { color: var(--title-placeholder); opacity: 1; font-weight: 400; }
 .list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
