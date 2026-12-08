@@ -24,6 +24,12 @@ body.ws-iframe-body {
     background: var(--card);
 }
 
+/* In grey the item colours become different greys, so every item gets the same lines, as its card does in the
+   WORKSPACE (workspace/style.css). The markers keep the item colour. */
+:root.ws-embedded[data-theme="greyscale"] {
+    --item-line: var(--field-line);
+}
+
 /* data-theme comes from the WORKSPACE. Page and item need the same color-scheme. */
 :root.ws-embedded[data-theme="dark"] {
     color-scheme: dark;

@@ -55,10 +55,12 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 
 #myList { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
 .item { --item-line: var(--item-color); min-width: 0; }
-/* Like the EDITOR's .manual box: a thick whitesmoke border. The left edge has the item's colour. */
-.card { background: var(--card); border: 5px solid var(--line); border-left-color: var(--item-line); border-radius: 10px; padding: 8px 10px; }
+/* Like the EDITOR's .manual box: a thick border, here all round in the item's colour. */
+.card { background: var(--card); border: 5px solid var(--item-line); border-radius: 10px; padding: 8px 10px; }
 /* As lines on a dark card, the darker colours must be lighter. */
 :root[data-theme="dark"] .item { --item-line: color-mix(in srgb, var(--item-color) 55%, white); }
+/* In grey the item colours become different greys, so every card gets the same border. */
+:root[data-theme="greyscale"] .item { --item-line: var(--field-line); }
 .item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .badge { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 5px; background: var(--item-color); color: var(--item-ink); font-weight: 700; font-size: .85rem; }
 .item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: var(--title-ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 3px; padding: 4px 10px; min-height: 32px; text-overflow: ellipsis; }
