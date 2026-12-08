@@ -7,12 +7,10 @@ disable-model-invocation: true
 Run from the repo root **in the background**, because all tests take about 8 minutes (the config starts `server.js` on its own):
 
 ```bash
-PLAYWRIGHT_HTML_OPEN=never npm run pw-test-auto -- --reporter=list,html
+PLAYWRIGHT_HTML_OPEN=never npm run pw-test -- --reporter=list,html
 ```
 
 `PLAYWRIGHT_HTML_OPEN=never` keeps a failed run from opening the report and waiting. The report is still written, for `/.pw-report`.
-
-`pw-test-auto` (`playwright/run-tests.mjs`) runs on the remote Playwright server in `PW_REMOTE_SERVER_IF_UP` (from `.claude/settings.local.json`) when it answers, and locally otherwise; its first line says which. A remote run compares screenshots with the `-remote` baselines. Say whether it ran remotely.
 
 Always run exactly this command, also if the user typed something after the skill's name: no spec file, `-g`, `--project` or other options. So all tests run in every browser of `playwright.config.js`. If the user typed something, say that it was ignored. Don't change files in `site/`, `playwright/`, `playwright.config.js` or `server.js`, or switch branches, while it runs.
 
