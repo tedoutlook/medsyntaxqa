@@ -7,14 +7,12 @@ argument-hint: "[spec file] [-g pattern] [other playwright options]"
 Run from the repo root (the config starts `server.js` on its own):
 
 ```bash
-PLAYWRIGHT_HTML_OPEN=never npm run pw-test-auto -- --reporter=list,html --project=chromium $ARGUMENTS
+PLAYWRIGHT_HTML_OPEN=never npm run pw-test -- --reporter=list,html --project=chromium $ARGUMENTS
 ```
 
 `PLAYWRIGHT_HTML_OPEN=never` keeps a failed run from opening the report and waiting. The report is still written, for `/.pw-report`.
 
-`pw-test-auto` (`playwright/run-tests.mjs`) runs on the remote Playwright server in `PW_REMOTE_SERVER_IF_UP` (from `.claude/settings.local.json`) when it answers, and locally otherwise; its first line says which. A remote run compares screenshots with the `-remote` baselines. Say whether it ran remotely.
-
-This is for Chromium only. If the user asked for other browsers, or this is the run before a commit (`CLAUDE.md`), use `npm run pw-test-auto` as in `/.pw-test-all` instead.
+This is for Chromium only. If the user asked for other browsers, or this is the run before a commit (`CLAUDE.md`), use `npm run pw-test` as in `/.pw-test-all` instead.
 
 Then report:
 

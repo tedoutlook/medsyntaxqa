@@ -5,18 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
    brings its own viewport. */
 const viewport = { width: 1920, height: 1080 };
 
-/* Optional remote Playwright server (`npx playwright run-server` on another
-   machine), e.g. PW_REMOTE_SERVER=ws://192.168.1.26:3000/. Its version must
-   match ours up to the minor number. The tests still run here and server.js
-   still serves 127.0.0.1 here: exposeNetwork sends the remote browser's
-   requests for loopback addresses back through this machine. */
-const remoteServer = process.env.PW_REMOTE_SERVER;
-
-/* Workers: 5 for a local run, 24 for a remote run, whose browsers run on the
-   other machine. PW_REMOTE_WORKERS sets the remote number; --workers on the
-   command line wins over both. */
-const localWorkers = 5;
-const remoteWorkers = Number(process.env.PW_REMOTE_WORKERS) || 24;
+/* Workers: 5. --workers on the command line wins. */
+const workers = 5;
 
 /**
  * Read environment variables from file.
@@ -38,7 +28,7 @@ export default defineConfig({
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : remoteServer ? remoteWorkers : localWorkers,
+  workers: process.env.CI ? 1 : workers,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
@@ -48,19 +38,7 @@ export default defineConfig({
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
-
-    connectOptions: remoteServer
-      ? { wsEndpoint: remoteServer, exposeNetwork: '<loopback>' }
-      : undefined,
   },
-
-  /* Remote browsers run on another OS and render differently, so their
-     screenshot baselines get their own '-remote' names and an
-     --update-snapshots run never overwrites the local (-darwin) ones. */
-  ...(remoteServer && {
-    snapshotPathTemplate:
-      '{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}{-projectName}-remote{ext}',
-  }),
 
   /* All three browsers run. Use --project=<name> to run one. */
   projects: [
