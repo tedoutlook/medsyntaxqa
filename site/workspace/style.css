@@ -105,14 +105,18 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
     .brand { gap: 6px 10px; }
     .brand-mark { font-size: 1.15rem; padding-right: 10px; }
 }
-.color-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 10px; font-size: .9rem; }
-#color-modes-label { margin-right: 6px; }
-.color-modes label { position: relative; cursor: pointer; }
-.color-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.color-modes label span { display: block; padding: 2px 10px; background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; }
-.color-modes label:hover input:not(:checked) + span { background: var(--hover); border-color: var(--hover); color: var(--hover-ink); }
-.color-modes input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.color-modes input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* The colour switch and the view switch (scripts/workspace/color-mode.js, view-mode.js). */
+:is(.color-modes, .view-modes) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 10px; font-size: .9rem; }
+:is(#color-modes-label, #view-modes-label) { margin-right: 6px; }
+:is(.color-modes, .view-modes) label { position: relative; cursor: pointer; }
+:is(.color-modes, .view-modes) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+:is(.color-modes, .view-modes) label span { display: block; padding: 2px 10px; background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; }
+:is(.color-modes, .view-modes) label:hover input:not(:checked) + span { background: var(--hover); border-color: var(--hover); color: var(--hover-ink); }
+:is(.color-modes, .view-modes) input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+:is(.color-modes, .view-modes) input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* The minimal view: no button that changes the list. display: none also takes them out of the Tab order and the
+   accessibility tree. */
+:root[data-view="minimal"] :is(.item-head .actions, #add-first-item, #show-example, #show-multiline-example, #undo-toast) { display: none !important; }
 /* The database choice (scripts/workspace/workspace.js). */
 .database-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; font-size: .9rem; }
 .database-choice select { font: inherit; color: var(--ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; padding: 2px 6px; cursor: pointer; }

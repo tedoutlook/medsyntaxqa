@@ -1,6 +1,6 @@
 # WORKSPACE minimal view: requirements
 
-Status: **agreed, not built** (2026-12-08). It adds to [workspace-ux.md](workspace-ux.md) and [keyboard-navigation.md](keyboard-navigation.md); where it changes one of their requirements, it says so.
+Status: **built** (2026-12-08). See [As built](#as-built). It adds to [workspace-ux.md](workspace-ux.md) and [keyboard-navigation.md](keyboard-navigation.md); where it changes one of their requirements, it says so.
 
 ## Goal
 
@@ -90,7 +90,18 @@ To become Playwright tests, in a new `playwright/workspace-minimal-view.spec.ts`
 - **Copying in minimal.** With Copy query gone, the user selects the query by hand. A click on the visualisation starts a scope edit, so selecting its text may not work. If so, the query box (Enter on the item) is the way, or Copy query comes back after all.
 - **Does the first-time user notice the switch?** A minimal link sent to a colleague opens without any Add button. The switch is the only hint; a short text next to it ("Buttons hidden") could help.
 
+## As built
+
+- `site/scripts/workspace/view-mode.js` reads `view` and sets `data-view` on `<html>` in the head; `setView` in `workspace.js` expands, ends Undo, writes the link and announces the view. One CSS rule in `site/workspace/style.css` hides the buttons with `display: none`.
+- The unfinished-edit guard (`unfinished-edit.js`) catches clicks on the view radios as well as on buttons. Arrow keys in a radio group click too, so they wait as well.
+- "New workspace" stays in minimal: it opens another WORKSPACE and doesn't change this list.
+- In minimal, a valid query is edited by selecting the item (Escape in its title, a digit or Alt+Up/Down) and pressing Enter: a scope edit of the whole query, which keeps a space on each side, as in full.
+- The `-remote` screenshot baselines are not refreshed yet: the remote server was not reachable.
+
 ## Technical notes
+
+Written before building.
+
 
 - `db` is read, validated and written in `site/scripts/workspace/workspace.js`; `view` can follow the same path (a value that isn't `minimal` is full and is left out when the link is written).
 - One class or attribute on `<html>` (e.g. `data-view="minimal"`) can hide the buttons in `site/workspace/style.css`. Set it before the first paint, like `data-theme`, so a minimal link doesn't flash the full view. The items need nothing: their own buttons are already hidden in the WORKSPACE.
