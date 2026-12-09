@@ -104,12 +104,12 @@ function renumberText(text, mapping, positions = [], prefix = '#', newPrefix = p
     return {text: result + text.slice(done), positions: newPositions};
 }
 
-// As the warnings in editor.js that turn scope editing off
+// As the rules that turn scope editing off (breaksStructure in core/rules/; the WORKSPACE does not load them)
 function hasUnbalancedSyntax(query) {
     // Brackets inside quotes are text.
     const brackets = query.replace(/(["'])(?:(?=(\\?))\2.)*?\1/g, (quoted) => ' '.repeat(quoted.length));
     const count = (text, character) => text.split(character).length - 1;
-    // Every closing bracket closes the last open one, of its own kind (as bracketOrderProblems in editor.js).
+    // Every closing bracket closes the last open one, of its own kind (as MedsyntaxBracketRules.orderProblems in core/rules/brackets.js).
     const open = [];
     const wrongOrder = [...brackets].some((character) => {
         if (character === '(' || character === '[') {

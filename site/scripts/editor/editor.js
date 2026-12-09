@@ -4,7 +4,6 @@ let queryParamsLatestParams;
 // true while Back or Forward restores a query: the link is already right then
 let restoringFromHistory = false;
 let time = Date.now();
-let latestInputTime = Date.now();
 // The page the EDITOR runs in (hosts/): opened directly, or an item of the WORKSPACE (?ws=<id>). The EDITOR asks
 // its host, instead of checking where it runs.
 const editorHost = (() => {
@@ -246,6 +245,7 @@ const warningAmbiguousAndElementId = "warning-ambiguous-and";
 const warningDoubleOrElementId = "warning-double-or";
 const warningDoubleAndElementId = "warning-double-and";
 
+// The EDITOR's own warnings: one element per finding key of the syntax rules (core/rules/), #warning-<key>.
 function hideWarnings() {
     document.getElementById(warningBracketCloseElementId).hidden = true;
     document.getElementById(warningBracketOpenElementId).hidden = true;
@@ -257,12 +257,17 @@ function hideWarnings() {
     document.getElementById(warningDoubleAndElementId).hidden = true;
 }
 
+// Shows the warning of each finding (hideWarnings first)
+function showSyntaxFindings(findings) {
+    findings.forEach((finding) => {
+        document.getElementById('warning-' + finding.key).hidden = false;
+    });
+}
+
 //*** Syntax highlighter code ***//
 
 function syntaxCheck(sourceElementId, targetElementId, force) {
     // console.log('syntaxCheck');
-    latestInputTime = Date.now();
-    const savedLatestInputTime = latestInputTime;
     let str = document.getElementById(sourceElementId).value;
 
     // Nothing new to render. This also keeps an open scope edit open; when the
@@ -308,21 +313,13 @@ function syntaxCheck(sourceElementId, targetElementId, force) {
     document.getElementById("demo-button").hidden = true; // move somewhere else
 
     hideWarnings();
-    let hasError = false;
-
-    // double quote check
-    let quotesCount = (str.match(new RegExp('(")', 'gi')) || []).length;
-    if (quotesCount % 2 !== 0) {
-        document.getElementById(warningQuotesElementId).hidden = false;
-        hasError = true;
-    }
-    // single quote check
-    quotesCount = (str.match(new RegExp('(\')', 'gi')) || []).length;
-    if (quotesCount % 2 !== 0) {
-        document.getElementById(warningQuotesElementId).hidden = false;
-        hasError = true;
-    }
-    renderParsedQuery(parseQuery(str), targetElementId, hasError, savedLatestInputTime);
+    const tree = parseQuery(str);
+    // The checks: core/rules/
+    time = Date.now();
+    const findings = MedsyntaxRules.check({text: str, tree});
+    console.log(randomMarker() + ' rules duration: ' + (Date.now() - time) + 'ms');
+    showSyntaxFindings(findings);
+    renderParsedQuery(tree, targetElementId, findings);
     if (grayscale) {
         $("#search-string").css("filter", "grayscale(100%)");
     }
@@ -337,18 +334,10 @@ function syntaxCheck(sourceElementId, targetElementId, force) {
 
 //*** Syntax parser: core/tokenizer.js, core/parser.js; rendering: ui/render-tree.js ***//
 
-// The syntax tree of the query. Shows the warnings for the same operator twice (AND AND, OR OR).
+// The syntax tree of the query
 function parseQuery(str) {
     time = Date.now();
     const tree = MedsyntaxParser.parse(str);
-    const doubleOperator = (operator) => MedsyntaxParser.findNodes(tree,
-        (node) => node.type === 'double-operator' && node.operator === operator).length > 0;
-    if (doubleOperator('AND')) {
-        document.getElementById(warningDoubleAndElementId).hidden = false;
-    }
-    if (doubleOperator('OR')) {
-        document.getElementById(warningDoubleOrElementId).hidden = false;
-    }
     console.log(randomMarker() + ' parseQuery duration: ' + (Date.now() - time) + 'ms');
     return tree;
 }
@@ -364,165 +353,18 @@ function randomMarker() {
     return '@' + result + '@';
 }
 
-// Brackets inside quotes are text, not brackets: blank out the quoted parts before counting them.
-function withoutQuotedText(text) {
-    return text.replace(MedsyntaxTokenizer.quotedTermRe, (quoted) => ' '.repeat(quoted.length));
-}
-
-// Brackets in the wrong order: a closing bracket without an open one before it, or one that closes the other kind
-// (([)]). {round, square}: which kind is wrong; interleaving makes both wrong.
-function bracketOrderProblems(text) {
-    const open = [];
-    const problems = {round: false, square: false};
-    for (const character of text) {
-        if (character === '(' || character === '[') {
-            open.push(character);
-        } else if (character === ')' || character === ']') {
-            const kind = character === ')' ? 'round' : 'square';
-            const last = open.pop();
-            if (last === undefined) {
-                problems[kind] = true;
-            } else if (last !== (kind === 'round' ? '(' : '[')) {
-                problems.round = true;
-                problems.square = true;
-            }
-        }
-    }
-    return problems;
-}
-
-function renderParsedQuery(tree, targetElementId, hasError, savedLatestInputTime) {
-    document.getElementById(targetElementId).replaceChildren(MedsyntaxRenderTree.renderTree(tree));
-    // The query as text, for the bracket checks
-    const bracketText = withoutQuotedText(document.getElementById(targetElementId).textContent);
-
-    // WARNINGS
+// The visualisation of the query, with the ambiguous ANDs and ORs of the findings marked. A scope edit can start
+// from it only when the brackets and quotes are right.
+function renderParsedQuery(tree, targetElementId, findings) {
     time = Date.now();
+    const marks = new Map();
+    findings.filter((finding) => finding.key === 'ambiguous-and').forEach((finding) => {
+        finding.and.forEach((node) => marks.set(node, 'boolean-error-and'));
+        finding.or.forEach((node) => marks.set(node, 'boolean-error-or'));
+    });
+    document.getElementById(targetElementId).replaceChildren(MedsyntaxRenderTree.renderTree(tree, marks));
 
-    // bracket warnings ( and )
-    const bracketOpenCount = (bracketText.match(new RegExp('(\\()', 'gi')) || []).length;
-    const bracketCloseCount = (bracketText.match(new RegExp('(\\))', 'gi')) || []).length;
-    if (bracketOpenCount > bracketCloseCount) {
-        document.getElementById(warningBracketOpenElementId).hidden = false;
-        hasError = true;
-    }
-    if (bracketOpenCount < bracketCloseCount) {
-        document.getElementById(warningBracketCloseElementId).hidden = false;
-        hasError = true;
-    }
-
-    // bracket warnings [ and ]
-    const squareBracketOpenCount = (bracketText.match(new RegExp('(\\[)', 'gi')) || []).length;
-    const squareBracketCloseCount = (bracketText.match(new RegExp('(])', 'gi')) || []).length;
-    if (squareBracketOpenCount > squareBracketCloseCount) {
-        document.getElementById(warningSquareBracketOpenElementId).hidden = false;
-        hasError = true;
-    }
-    if (squareBracketOpenCount < squareBracketCloseCount) {
-        document.getElementById(warningSquareBracketCloseElementId).hidden = false;
-        hasError = true;
-    }
-    // Wrong order, where the numbers do match: both warnings of that kind. Not when they don't: the warning for the
-    // missing bracket says enough.
-    const orderProblems = bracketOrderProblems(bracketText);
-    const roundOrderWrong = orderProblems.round && bracketOpenCount === bracketCloseCount;
-    const squareOrderWrong = orderProblems.square && squareBracketOpenCount === squareBracketCloseCount;
-    if (roundOrderWrong) {
-        document.getElementById(warningBracketCloseElementId).hidden = false;
-        document.getElementById(warningBracketOpenElementId).hidden = false;
-        hasError = true;
-    }
-    if (squareOrderWrong) {
-        document.getElementById(warningSquareBracketCloseElementId).hidden = false;
-        document.getElementById(warningSquareBracketOpenElementId).hidden = false;
-        hasError = true;
-    }
-
-    //TODO does this "savedLatestInputTime != latestInputTime" thing even work?
-    let hasAmbiguousAndError = false;
-
-    if (hasError === false) {
-        // ambiguous ANDs and ORs
-        $(".brackets .boolean.and").each(function () {
-            if (hasAmbiguousAndError === true || savedLatestInputTime !== latestInputTime) {
-                return false; // breaks
-            }
-            $(this).siblings(".or").each(function () {
-                    hasAmbiguousAndError = true;
-                    return false; // breaks
-                }
-            )
-        });
-
-        $(".search-string .boolean.and").each(function () {
-            if (hasAmbiguousAndError === true || savedLatestInputTime !== latestInputTime) {
-                return false; // breaks
-            }
-            $(this).siblings(".or").each(function () {
-                    hasAmbiguousAndError = true;
-                    return false; // breaks
-                }
-            )
-        });
-
-        if (hasAmbiguousAndError) {
-            // add boolean error classes
-
-            $(".brackets .boolean.or").each(function () {
-                if (savedLatestInputTime !== latestInputTime) {
-                    return false; // breaks
-                }
-                $(this).siblings(".and").each(function () {
-                    if (savedLatestInputTime !== latestInputTime) {
-                        return false; // breaks
-                    }
-                    $(this).addClass("boolean-error-and");
-                });
-            });
-
-            $(".brackets .boolean.and").each(function () {
-                if (savedLatestInputTime !== latestInputTime) {
-                    return false; // breaks
-                }
-                $(this).siblings(".or").each(function () {
-                    if (savedLatestInputTime !== latestInputTime) {
-                        return false; // breaks
-                    }
-                    $(this).addClass("boolean-error-or");
-                });
-            });
-
-            $(".search-string .boolean.or").each(function () {
-                if (savedLatestInputTime !== latestInputTime) {
-                    return false; // breaks
-                }
-                $(this).siblings(".and").each(function () {
-                    if (savedLatestInputTime !== latestInputTime) {
-                        return false; // breaks
-                    }
-                    $(this).addClass("boolean-error-and");
-                });
-            });
-
-            $(".search-string .boolean.and").each(function () {
-                if (savedLatestInputTime !== latestInputTime) {
-                    return false; // breaks
-                }
-                $(this).siblings(".or").each(function () {
-                    if (savedLatestInputTime !== latestInputTime) {
-                        return false; // breaks
-                    }
-                    $(this).addClass("boolean-error-or");
-                });
-            });
-
-            document.getElementById(warningAmbiguousAndElementId).hidden = false;
-        }
-    }
-
-    if (squareBracketOpenCount === squareBracketCloseCount
-        && bracketOpenCount === bracketCloseCount && !roundOrderWrong && !squareOrderWrong
-        && document.getElementById(warningQuotesElementId).hidden) {
+    if (!MedsyntaxRules.structureIsBroken(findings)) {
         let elementForHover;
         $('#' + targetElementId + ' .search-string div').mousemove(function (event) {
             // console.log('elementForHover new?', (elementForHover !== this));
@@ -653,57 +495,10 @@ function onEnterDynamicInput() {
     $("#dynamic-input").append('<div id="entered-text">' + " " + $("#dynamic-input").val() + " " + '</div>');
     let str = $("#medsyntax-target1").text();
 
-    // double quote check
-    let quotesCount = (str.match(new RegExp('(")', 'gi')) || []).length;
-    if (quotesCount % 2 !== 0) {
-        alert("number of \" error: please fix before pressing Enter");
-        $("#entered-text").remove();
-        return false;
-    }
-    // single quote check
-    quotesCount = (str.match(new RegExp('(\')', 'gi')) || []).length;
-    if (quotesCount % 2 !== 0) {
-        alert("number of \' error: please fix before pressing Enter");
-        $("#entered-text").remove();
-        return false;
-    }
-
-    // bracket warnings ( and ), without those inside quotes
-    const bracketText = withoutQuotedText(str);
-    const bracketOpenCount = (bracketText.match(new RegExp('(\\()', 'gi')) || []).length;
-    const bracketCloseCount = (bracketText.match(new RegExp('(\\))', 'gi')) || []).length;
-    if (bracketOpenCount > bracketCloseCount) {
-        alert("( or ) bracket error: please fix before pressing Enter");
-        $("#entered-text").remove();
-        return false;
-    }
-    if (bracketOpenCount < bracketCloseCount) {
-        alert("( or ) bracket error: please fix before pressing Enter");
-        $("#entered-text").remove();
-        return false;
-    }
-    const orderProblems = bracketOrderProblems(bracketText);
-    if (orderProblems.round) {
-        alert("( or ) bracket error: please fix before pressing Enter");
-        $("#entered-text").remove();
-        return false;
-    }
-
-    // bracket warnings [ and ]
-    const squareBracketOpenCount = (bracketText.match(new RegExp('(\\[)', 'gi')) || []).length;
-    const squareBracketCloseCount = (bracketText.match(new RegExp('(])', 'gi')) || []).length;
-    if (squareBracketOpenCount > squareBracketCloseCount) {
-        alert("[ or ] bracket error: please fix before pressing Enter");
-        $("#entered-text").remove();
-        return false;
-    }
-    if (squareBracketOpenCount < squareBracketCloseCount) {
-        alert("[ or ] bracket error: please fix before pressing Enter");
-        $("#entered-text").remove();
-        return false;
-    }
-    if (orderProblems.square) {
-        alert("[ or ] bracket error: please fix before pressing Enter");
+    // Only with the brackets and quotes right (core/rules/): the first that is wrong, in an alert
+    const [problem] = MedsyntaxRules.structureFindings(str);
+    if (problem) {
+        alert(scopeEditProblemMessage(problem));
         $("#entered-text").remove();
         return false;
     }
@@ -715,4 +510,14 @@ function onEnterDynamicInput() {
     $("#query-input1").val(str);
     syntaxCheck("query-input1", "medsyntax-target1", true);
     return true;
+}
+
+// The alert for a finding that keeps a scope edit from being accepted
+function scopeEditProblemMessage(finding) {
+    const problem = {
+        'quotes': () => 'number of ' + finding.quote + ' error',
+        'round-brackets': () => '( or ) bracket error',
+        'square-brackets': () => '[ or ] bracket error',
+    }[finding.rule]();
+    return problem + ': please fix before pressing Enter';
 }

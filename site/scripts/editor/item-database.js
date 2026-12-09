@@ -1,6 +1,6 @@
 // The database checks in an item: an EDITOR embedded in the WORKSPACE (?ws=<id>). The WORKSPACE chooses one database
 // for all its items and sends its id in itemState; the checks are in ../databases.js. Does nothing in an EDITOR that is
-// opened directly.
+// opened directly. The checks run through the rule list (core/rules/, kind 'database').
 
 // The id of the WORKSPACE's database, or null: no database, no checks (also before itemState arrives).
 let itemDatabase = null;
@@ -31,7 +31,7 @@ function databaseWarning({key, text, at, count}) {
 function drawDatabaseFindings() {
     const query = document.getElementById('query-input1').value;
     const references = findReferences(query, MedsyntaxDatabases.referencePrefix(itemDatabase));
-    const found = MedsyntaxDatabases.findings(query, itemDatabase, references);
+    const found = MedsyntaxRules.check({text: query, database: itemDatabase, references}, 'database');
     databaseWarnings.replaceChildren(...found.map(databaseWarning));
     databaseWarnings.hidden = found.length === 0;
 }
