@@ -27,7 +27,7 @@ for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const vi
             await openItemBox(page, 3);
         }
         // iframe-resizer has fitted every item
-        await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#myList iframe')].every((frame) =>
+        await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#item-list iframe')].every((frame) =>
             Math.abs((frame as HTMLIFrameElement).offsetHeight
                 - (frame as HTMLIFrameElement).contentDocument!.body.offsetHeight) < 3))).toBe(true);
         await page.evaluate(() => window.scrollTo(0, 0));

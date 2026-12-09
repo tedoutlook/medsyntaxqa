@@ -169,7 +169,7 @@ test.describe('EDITOR link after a pause', () => {
         await page.reload();
         await type(page, 'heart AND lung');
         // Not a click: that would leave the box, which writes the link too.
-        await page.evaluate(() => (window as any).copyLinkFunction());
+        await page.evaluate(() => (window as any).copyLinkToClipboard());
         const copied = await page.evaluate(() => (window as any).copied[0]);
         expect(copied).toBe(page.url());
         expect(await linkQuery(page)).toBe('heart AND lung');

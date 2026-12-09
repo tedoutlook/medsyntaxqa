@@ -371,7 +371,7 @@ function itemOf(element) {
 function placeItem(item, position) {
     const next = items[position];
     items.splice(position, 0, item);
-    document.getElementById('myList').insertBefore(item.element, next ? next.element : null);
+    document.getElementById('item-list').insertBefore(item.element, next ? next.element : null);
     if (!item.frame.iFrameResizer) {
         iframeResize({license: 'GPLv3', log: false, onResized: () => fitItem(item)}, item.frame);
     }
@@ -801,7 +801,7 @@ function moveItem(item, direction) {
     announce('Moved to position ' + (position + 1));
 }
 
-document.getElementById('myList').addEventListener('click', (event) => {
+document.getElementById('item-list').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) {
         return;

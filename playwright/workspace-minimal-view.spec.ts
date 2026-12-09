@@ -63,7 +63,7 @@ test.describe('the view switch', () => {
     test('switching reloads no item and keeps what was typed', async ({page}) => {
         await page.evaluate(() => {
             (window as any).itemLoads = 0;
-            document.querySelectorAll('#myList iframe').forEach((frame) => frame.addEventListener('load', () => {
+            document.querySelectorAll('#item-list iframe').forEach((frame) => frame.addEventListener('load', () => {
                 (window as any).itemLoads++;
             }));
         });

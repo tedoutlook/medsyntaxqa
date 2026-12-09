@@ -115,7 +115,7 @@ test.describe('EDITOR: a button during a scope edit', () => {
         await startEdit(page, '(kidney OR renal)');
         await page.getByRole('button', {name: 'menu'}).click();
         await answerUnfinishedEdit(page, 'Accept edit');
-        await expect(page.locator('#myDropdown')).toHaveClass(/show/);
+        await expect(page.locator('#menu-dropdown')).toHaveClass(/show/);
         await expect.poll(() => query_(page)).toBe('(kidney OR renal) AND lung');
     });
 });

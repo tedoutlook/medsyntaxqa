@@ -36,8 +36,8 @@
 <body>
 <!-- #region Menu -->
 <div class="dropdown-menu">
-    <button onclick="myFunction()" class="dropbtn">menu</button>
-    <div id="myDropdown" class="dropdown-content">
+    <button onclick="toggleMenu()" class="dropbtn">menu</button>
+    <div id="menu-dropdown" class="dropdown-content">
         <a href="mailto:m.verleg@mzh.nl" target="_blank">
             Contact us!
         </a>
@@ -56,9 +56,9 @@
         <a href="https://tedgrm.github.io/picomedsyntax/" target="_blank">
             PicoMedSyntax
         </a>
-        <form name="myForm" id="colors" class="grayscale">
-            <label><input type="radio" name="myRadios" value="1" checked="checked"/><i>color</i></label><br>
-            <label><input type="radio" name="myRadios" value="2"/><i>greyscale</i></label><br>
+        <form id="colors" class="grayscale">
+            <label><input type="radio" name="color-mode" value="1" checked="checked"/><i>color</i></label><br>
+            <label><input type="radio" name="color-mode" value="2"/><i>greyscale</i></label><br>
         </form>
     </div>
 </div>
@@ -77,7 +77,7 @@
        onfocusin="setEditMode(true);"
        onfocusout="setEditMode(false);"
        placeholder="Please input a title for your query here...">
-<button id="clear-button" onclick="clearButtonFunc()">
+<button id="clear-button" onclick="clearQuery()">
     Click here to clear query
 </button>
 <br>
@@ -104,7 +104,7 @@
 
 <div id="medsyntax" class="medsyntax">
     <h3 id="medsyntax-title" class="medsyntax-title">medsyntax:</h3>
-    <button id="demo-button" onclick="demoClickFunction()">demo button (click to demo)</button>
+    <button id="demo-button" onclick="showDemoQuery()">demo button (click to demo)</button>
     <p id="demo2" hidden="hidden">demo tekst uit variabele</p>
 
     <div id="medsyntax-target1" class="medsyntax-target"></div>
@@ -112,23 +112,23 @@
 <br class="iframe-hide">
 
 <!-- The button used to copy the query -->
-<label for="myQueryInput" hidden="hidden">myQueryInput</label>
-<input type="text" value="Hello World" id="myQueryInput" hidden="hidden">
+<label for="copy-query-text" hidden="hidden">Query to copy</label>
+<input type="text" value="Hello World" id="copy-query-text" hidden="hidden">
 
 <div class="tooltip">
-    <button id="copy-query-button" onclick="copyQueryFunction()" onmouseout="outQueryFunc()">
-        <span class="tooltiptext" id="myQueryTooltip">Copy query to clipboard</span>
+    <button id="copy-query-button" onclick="copyQueryToClipboard()" onmouseout="resetCopyQueryTooltip()">
+        <span class="tooltiptext" id="copy-query-tooltip">Copy query to clipboard</span>
         Copy query
     </button>
 </div>
 
 <!-- The button used to copy the link -->
-<label for="myLinkInput" hidden="hidden">myLinkInput</label>
-<input type="text" value="Hello World" id="myLinkInput" hidden="hidden">
+<label for="copy-link-text" hidden="hidden">Link to copy</label>
+<input type="text" value="Hello World" id="copy-link-text" hidden="hidden">
 
 <div class="tooltip">
-    <button id="copy-link-button" onclick="copyLinkFunction()" onmouseout="outLinkFunc()">
-        <span class="tooltiptext" id="myLinkTooltip">Copy link to clipboard</span>
+    <button id="copy-link-button" onclick="copyLinkToClipboard()" onmouseout="resetCopyLinkTooltip()">
+        <span class="tooltiptext" id="copy-link-tooltip">Copy link to clipboard</span>
         Copy link
     </button>
 </div>
@@ -145,7 +145,7 @@
 <div class="manual">
 
     <h3>How to use the scope driven editor?</h3>
-    <p>Example (click image to enlarge): <img id="myImg" src="medsyntax_demo_1.gif"
+    <p>Example (click image to enlarge): <img id="help-image" src="medsyntax_demo_1.gif"
                                               alt="Press the Enter key to confirm edits"
                                               style="width:100%;max-width:100px">
     </p>
@@ -161,10 +161,10 @@
 </div>
 
 <!-- The Modal -->
-<div id="myModal" class="modal">
+<div id="help-image-modal" class="modal">
     <span class="close">&times;</span>
-    <img class="modal-content" id="img01" alt="animated manual for scope based editor">
-    <div id="caption"></div>
+    <img class="modal-content" id="help-image-large" alt="animated manual for scope based editor">
+    <div id="help-image-caption"></div>
 </div>
 
 <!-- Asked before a button runs while a scope edit is open (unfinished-edit.js) -->

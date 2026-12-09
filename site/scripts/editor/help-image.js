@@ -1,23 +1,19 @@
-// Get the modal
-const modal = document.getElementById("myModal");
-
-// Get the image and insert it inside the modal - use its "alt" text as a caption
-const img = document.getElementById("myImg");
-const modalImg = document.getElementById("img01");
-const captionText = document.getElementById("caption");
-img.onclick = function () {
-    modal.style.display = "block";
-    modalImg.src = this.src;
-    captionText.innerHTML = this.alt;
+// The help image: clicking it shows it enlarged in a modal, with its "alt" text as a caption.
+const helpImageModal = document.getElementById("help-image-modal");
+const helpImage = document.getElementById("help-image");
+const helpImageLarge = document.getElementById("help-image-large");
+const helpImageCaption = document.getElementById("help-image-caption");
+helpImage.onclick = function () {
+    helpImageModal.style.display = "block";
+    helpImageLarge.src = this.src;
+    helpImageCaption.innerHTML = this.alt;
 }
 
-// Get the <span> element that closes the modal
-const span = document.getElementsByClassName("close")[0];
-
-// When the user clicks on <span> (x), close the modal
-span.onclick = function () {
-    modal.style.display = "none";
+// Clicking the close (x) or anywhere in the modal closes it.
+const helpImageClose = helpImageModal.getElementsByClassName("close")[0];
+helpImageClose.onclick = function () {
+    helpImageModal.style.display = "none";
 }
-modal.onclick = function () {
-    modal.style.display = "none";
+helpImageModal.onclick = function () {
+    helpImageModal.style.display = "none";
 }

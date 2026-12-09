@@ -7,7 +7,7 @@ import {enterQuery, expectWarnings, target} from './helpers';
 //
 // Bracket warnings:
 //
-// afterParseFunction shows a warning when brackets don't balance, and both
+// renderParsedQuery shows a warning when brackets don't balance, and both
 // warnings when they are in the wrong order (a closing bracket before the first
 // opening one). A missing closing bracket used to also trigger the order check,
 // showing both warnings instead of one.

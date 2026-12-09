@@ -174,7 +174,7 @@ test.describe('WORKSPACE', () => {
         // 3200px is what a 1920px window shows at 60% zoom. Only the 16px gutters stay free.
         await page.setViewportSize({width: 3200, height: 1800});
         const widths = () => page.evaluate(() => {
-            const item = document.querySelector('#myList > li')!;
+            const item = document.querySelector('#item-list > li')!;
             return {
                 page: document.documentElement.clientWidth,
                 item: item.getBoundingClientRect().width,
@@ -192,7 +192,7 @@ test.describe('WORKSPACE', () => {
 
     test('each item is sized to its content and grows with it', async ({page}) => {
         // iframe-resizer sets each iframe's height from its EDITOR's page height.
-        const sizes = () => page.evaluate(() => [...document.querySelectorAll('#myList iframe')].map((frame) => ({
+        const sizes = () => page.evaluate(() => [...document.querySelectorAll('#item-list iframe')].map((frame) => ({
             frame: (frame as HTMLIFrameElement).getBoundingClientRect().height,
             content: (frame as HTMLIFrameElement).contentDocument!.body.offsetHeight,
         })));

@@ -75,7 +75,7 @@ export async function expectWarnings(page: Page, ids: string[]) {
 // in an li.item. n is the position in the list, from 0 (not the item's id).
 
 /** The WORKSPACE's list items, in order. */
-export const workspaceItems = (page: Page) => page.locator('#myList li.item');
+export const workspaceItems = (page: Page) => page.locator('#item-list li.item');
 
 /** Item n in the list (its card). */
 export const workspaceItem = (page: Page, n: number) => workspaceItems(page).nth(n);
@@ -197,7 +197,7 @@ export async function stableMiddle(page: Page, locator: Locator): Promise<{x: nu
     let same = 0;
     await expect.poll(async () => {
         // An item that is loading (no body yet) does not fit yet.
-        const fits = await page.evaluate(() => [...document.querySelectorAll<HTMLIFrameElement>('#myList iframe')]
+        const fits = await page.evaluate(() => [...document.querySelectorAll<HTMLIFrameElement>('#item-list iframe')]
             .every((frame) => {
                 const body = frame.contentDocument && frame.contentDocument.body;
                 return !frame.offsetHeight

@@ -106,10 +106,10 @@ test.describe('EDITOR copy buttons', () => {
         await page.locator('#copy-query-button').click();
 
         expect(await copied(page)).toEqual(['heart AND lung']);
-        await expect(page.locator('#myQueryTooltip')).toHaveText('Copied: heart AND lung');
+        await expect(page.locator('#copy-query-tooltip')).toHaveText('Copied: heart AND lung');
 
         await titleBox(page).hover();
-        await expect(page.locator('#myQueryTooltip')).toHaveText('Copy query to clipboard');
+        await expect(page.locator('#copy-query-tooltip')).toHaveText('Copy query to clipboard');
     });
 
     test('"Copy link" copies the current link and confirms it in the tooltip', async ({page}) => {
@@ -117,10 +117,10 @@ test.describe('EDITOR copy buttons', () => {
 
         expect(await copied(page)).toEqual([page.url()]);
         expect(page.url()).toMatch(/[?&]query=./);
-        await expect(page.locator('#myLinkTooltip')).toHaveText(`Copied: ${page.url()}`);
+        await expect(page.locator('#copy-link-tooltip')).toHaveText(`Copied: ${page.url()}`);
 
         await titleBox(page).hover();
-        await expect(page.locator('#myLinkTooltip')).toHaveText('Copy link to clipboard');
+        await expect(page.locator('#copy-link-tooltip')).toHaveText('Copy link to clipboard');
     });
 });
 
@@ -130,7 +130,7 @@ test.describe('EDITOR menu', () => {
     });
 
     const menuButton = (page: Page) => page.getByRole('button', {name: 'menu'});
-    const dropdown = (page: Page) => page.locator('#myDropdown');
+    const dropdown = (page: Page) => page.locator('#menu-dropdown');
 
     test('the menu button opens and closes the menu', async ({page}) => {
         await expect(dropdown(page)).toBeHidden();
@@ -193,7 +193,7 @@ test.describe('EDITOR colour mode', () => {
 
     async function chooseMode(page: Page, value: '1' | '2') {
         await page.getByRole('button', {name: 'menu'}).click();
-        await page.locator(`input[name=myRadios][value="${value}"]`).check();
+        await page.locator(`input[name=color-mode][value="${value}"]`).check();
     }
 
     test('greyscale turns the visualisation grey and keeps it grey after re-rendering', async ({page}) => {
@@ -221,22 +221,22 @@ test.describe('EDITOR colour mode', () => {
 test.describe('EDITOR help image', () => {
     test.beforeEach(async ({page}) => {
         await page.goto('/index.html');
-        await page.locator('#myImg').click();
+        await page.locator('#help-image').click();
     });
 
     test('clicking the example image opens it enlarged with a caption', async ({page}) => {
-        await expect(page.locator('#myModal')).toBeVisible();
-        await expect(page.locator('#img01')).toHaveAttribute('src', /medsyntax_demo_1\.gif$/);
-        await expect(page.locator('#caption')).toHaveText('Press the Enter key to confirm edits');
+        await expect(page.locator('#help-image-modal')).toBeVisible();
+        await expect(page.locator('#help-image-large')).toHaveAttribute('src', /medsyntax_demo_1\.gif$/);
+        await expect(page.locator('#help-image-caption')).toHaveText('Press the Enter key to confirm edits');
     });
 
     test('the close button closes it', async ({page}) => {
-        await page.locator('#myModal .close').click();
-        await expect(page.locator('#myModal')).toBeHidden();
+        await page.locator('#help-image-modal .close').click();
+        await expect(page.locator('#help-image-modal')).toBeHidden();
     });
 
     test('a click on the enlarged image closes it', async ({page}) => {
-        await page.locator('#img01').click();
-        await expect(page.locator('#myModal')).toBeHidden();
+        await page.locator('#help-image-large').click();
+        await expect(page.locator('#help-image-modal')).toBeHidden();
     });
 });
