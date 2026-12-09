@@ -1,10 +1,8 @@
-// The WORKSPACE: a list of items, each an EDITOR (../index.html?ws=<id>) in an iframe.
+// The WORKSPACE: a list of items, each an EDITOR (../index.html?ws=<id>) in an iframe. This file is the view: the
+// items' elements and iframes, their buttons, the keys and the messages. The list as data (order, references that
+// follow their item, Undo) is in item-list.js, the link in ../infra/url-state.js.
 //
 // An item's id stays the same while the page is open; its position is its place in `items`.
-// The link holds each item as <position, 9 digits>iframequery=<compressed EDITOR query string>.
-
-const padLength = 9;
-const itemKeyPattern = new RegExp('^[0-9]{' + padLength + '}iframequery');
 
 // 9 item colours; they repeat after the last one, so the digit keys 1-9 each pick a different colour.
 // 1-4: the textarea borders of https://tedgrm.github.io/picomedsyntax/; then blue, orange, dark green, cyan and
@@ -43,29 +41,25 @@ const multilineExample = [
 
 let items = [];
 let nextItemId = 0;
-let removedItem = null; // the last removed item, while Undo is available
+const undo = MedsyntaxItemList.createUndo(); // the last removal, while Undo is available
 
 // --- The query string of an item
 
-function decompress(value) {
-    return (value && LZString.decompressFromEncodedURIComponent(value)) || '';
-}
-
 function storedTitle(item) {
-    return decompress(new URLSearchParams(item.queryString).get('querytitle'));
+    return MedsyntaxItemList.storedTitle(item.queryString);
 }
 
 function itemTitle(item) {
-    return storedTitle(item).trim();
+    return MedsyntaxItemList.title(item.queryString);
 }
 
 function itemQuery(item) {
-    return decompress(new URLSearchParams(item.queryString).get('query')).trim();
+    return MedsyntaxItemList.query(item.queryString);
 }
 
 // No title and no query.
 function isClear(item) {
-    return itemTitle(item) === '' && itemQuery(item) === '';
+    return MedsyntaxItemList.isClear(item.queryString);
 }
 
 // The newest state, including a change whose message has not arrived yet.
@@ -82,9 +76,7 @@ function setQueryString(item, queryString) {
     item.queryString = queryString;
     const title = part(item, 'title').value;
     if (storedTitle(item) !== title) {
-        const params = new URLSearchParams(queryString);
-        params.set('querytitle', LZString.compressToEncodedURIComponent(title));
-        item.queryString = params.toString();
+        item.queryString = MedsyntaxUrlState.withParam(queryString, 'querytitle', title);
     }
 }
 
@@ -97,15 +89,8 @@ function referencePrefix() {
 
 // from, to: the database before and after (ids or null), when the choice changes.
 function renumberedQueryString(queryString, mapping, from = chosenDatabaseId(), to = from) {
-    const params = new URLSearchParams(queryString);
-    const query = decompress(params.get('query'));
-    const renumbered = renumberText(query, mapping, [], MedsyntaxDatabases.referencePrefix(from),
-        MedsyntaxDatabases.referencePrefix(to)).text;
-    if (renumbered === query) {
-        return queryString;
-    }
-    params.set('query', LZString.compressToEncodedURIComponent(renumbered));
-    return params.toString();
+    return MedsyntaxItemList.renumberedQueryString(queryString, mapping, MedsyntaxDatabases.referencePrefix(from),
+        MedsyntaxDatabases.referencePrefix(to));
 }
 
 function renumberItem(item, mapping, willReload, from = chosenDatabaseId(), to = from) {
@@ -135,25 +120,11 @@ function renumberItem(item, mapping, willReload, from = chosenDatabaseId(), to =
 // Every change to the order or number of items goes through this: references follow their item. The numbers change
 // first, so that an iframe that loads because of the change has the new ones.
 //  - newItems: the items after the change; change() makes it
-//  - more: changes to the mapping; moved: the item whose iframe loads again; except: one that has the right numbers
-function changeItems(newItems, change, {more = {}, moved = null, except = null} = {}) {
+//  - options: see changeItems in item-list.js (more, moved: the item whose iframe loads again, except)
+function changeItems(newItems, change, options) {
     items.forEach(currentQueryString);
-    const mapping = {};
-    items.forEach((item, position) => {
-        const newPosition = newItems.indexOf(item);
-        if (newPosition !== position) {
-            mapping[position + 1] = newPosition === -1 ? (position + 1) + '?' : String(newPosition + 1);
-        }
-    });
-    Object.assign(mapping, more);
-    if (Object.keys(mapping).length) {
-        newItems.filter((item) => item !== except).forEach((item) => renumberItem(item, mapping, item === moved));
-    }
+    MedsyntaxItemList.changeItems(items, newItems, renumberItem, options);
     change();
-}
-
-function withItemAt(list, position, item) {
-    return [...list.slice(0, position), item, ...list.slice(position)];
 }
 
 function resolvedItems() {
@@ -192,46 +163,11 @@ function refreshReferences() {
 
 // --- The link
 
-function pad(num, size) {
-    return num.toString().padStart(size, '0');
-}
-
-let linkRetry = null;
+const writeLinkState = MedsyntaxUrlState.createLinkWriter(window);
 
 function writeLink() {
-    const queryParams = new URLSearchParams(window.location.search);
-    [...queryParams.keys()].filter((key) => key.includes('iframequery')).forEach((key) => queryParams.delete(key));
-    items.forEach((item, position) => {
-        queryParams.set(pad(position, padLength) + 'iframequery',
-            LZString.compressToEncodedURIComponent(item.queryString));
-    });
-    if (chosenDatabaseId()) {
-        queryParams.set('db', chosenDatabaseId());
-    } else {
-        queryParams.delete('db');
-    }
-    // Full, or any other value of view in the link: left out (view-mode.js).
-    if (viewMode === 'minimal') {
-        queryParams.set('view', 'minimal');
-    } else {
-        queryParams.delete('view');
-    }
-    queryParams.sort();
-    clearTimeout(linkRetry);
-    try {
-        history.replaceState(null, null, '?' + queryParams.toString());
-    } catch (error) {
-        // Safari allows 100 changes in 10 seconds.
-        linkRetry = setTimeout(writeLink, 1000);
-    }
-}
-
-// The query strings in the link, in order.
-function queryStringsFromLink() {
-    return [...new URLSearchParams(window.location.search).entries()]
-        .filter(([key]) => itemKeyPattern.test(key))
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([, value]) => decompress(value).replace(/^&/, ''));
+    writeLinkState({queryStrings: items.map((item) => item.queryString), database: chosenDatabaseId(),
+        view: viewMode});
 }
 
 // --- Building items
@@ -331,9 +267,7 @@ function keepTypedQuery(item, itemWindow) {
     if (typeof itemWindow.itemQueryString === 'string' || !box || box.value.trim() === '') {
         return;
     }
-    const params = new URLSearchParams(item.queryString);
-    params.set('query', LZString.compressToEncodedURIComponent(box.value));
-    item.queryString = params.toString();
+    item.queryString = MedsyntaxUrlState.withParam(item.queryString, 'query', box.value);
 }
 
 function setUpTitle(item) {
@@ -639,14 +573,14 @@ document.addEventListener('keydown', (event) => {
 // --- Actions
 
 function clearUndo() {
-    removedItem = null;
+    undo.clear();
     document.getElementById('undo-toast').hidden = true;
 }
 
 function addItem(position, queryString, message) {
     clearUndo();
     const item = createItem(queryString);
-    changeItems(withItemAt(items, position, item), () => placeItem(item, position));
+    changeItems(MedsyntaxItemList.withItemAt(items, position, item), () => placeItem(item, position));
     refreshList();
     focusPart(item, 'title');
     announce(message + ' ' + (position + 1));
@@ -662,9 +596,9 @@ function showExample(example) {
     [...items].forEach(takeItem);
     example.forEach(([title, query], position) => {
         placeItem(createItem(new URLSearchParams({
-            querytitle: LZString.compressToEncodedURIComponent(title),
+            querytitle: MedsyntaxUrlState.compress(title),
             // its references (#1) in the form of the chosen database
-            query: LZString.compressToEncodedURIComponent(renumberText(query, {}, [], '#', referencePrefix()).text),
+            query: MedsyntaxUrlState.compress(renumberText(query, {}, [], '#', referencePrefix()).text),
         }).toString()), position);
     });
     refreshList();
@@ -679,7 +613,7 @@ function duplicateItem(item) {
 
 // An item with a title or a query is only removed after a confirmation.
 function confirmRemoval(item) {
-    const query = decompress(new URLSearchParams(currentQueryString(item)).get('query')).trim();
+    const query = MedsyntaxItemList.query(currentQueryString(item));
     const title = itemTitle(item);
     if (title === '' && query === '') {
         return true;
@@ -690,15 +624,12 @@ function confirmRemoval(item) {
 function removeItem(item) {
     const position = items.indexOf(item);
     // Older missing references can't come back any more: Undo is for this removal only.
-    const olderMissing = {'*?': '?'};
-    removedItem = {queryString: renumberedQueryString(currentQueryString(item), olderMissing), position,
-        replacement: null};
+    const olderMissing = MedsyntaxItemList.removalMapping;
     // The list is never empty: one clear item takes the place of the only item.
-    if (items.length === 1) {
-        removedItem.replacement = createItem();
-    }
-    const {replacement} = removedItem;
-    changeItems(replacement ? [replacement] : items.filter((other) => other !== item), () => {
+    const replacement = items.length === 1 ? createItem() : null;
+    undo.remember({queryString: renumberedQueryString(currentQueryString(item), olderMissing), position,
+        replacement});
+    changeItems(replacement ? [replacement] : MedsyntaxItemList.without(items, item), () => {
         takeItem(item);
         if (replacement) {
             placeItem(replacement, 0);
@@ -708,8 +639,8 @@ function removeItem(item) {
     document.getElementById('undo-toast-text').textContent = 'Query ' + (position + 1) + ' removed';
     document.getElementById('undo-toast').hidden = false;
     announce('Query ' + (position + 1) + ' removed. Undo is available.');
-    if (removedItem.replacement) {
-        focusPart(removedItem.replacement, 'title');
+    if (replacement) {
+        focusPart(replacement, 'title');
     } else {
         // Not the neighbour's Remove button: a second Enter would remove that item too.
         focusPart(items[Math.min(position, items.length - 1)], 'collapse');
@@ -717,20 +648,20 @@ function removeItem(item) {
 }
 
 function undoRemove() {
-    const {queryString, position, replacement} = removedItem;
+    const {queryString, position, replacement} = undo.pending();
     clearUndo();
     const item = createItem(queryString);
     if (replacement) {
         currentQueryString(replacement);
     }
     const replaced = replacement && isClear(replacement);
-    const others = replaced ? items.filter((other) => other !== replacement) : items;
-    changeItems(withItemAt(others, position, item), () => {
+    const others = replaced ? MedsyntaxItemList.without(items, replacement) : items;
+    changeItems(MedsyntaxItemList.withItemAt(others, position, item), () => {
         if (replaced) {
             takeItem(replacement);
         }
         placeItem(item, position);
-    }, {more: {[(position + 1) + '?']: String(position + 1)}, except: item});
+    }, {more: MedsyntaxItemList.restoreMapping(position), except: item});
     refreshList();
     focusPart(item, 'collapse');
     announce('Query ' + (position + 1) + ' restored');
@@ -772,7 +703,7 @@ async function copyQuery(item) {
     const queryBox = item.loaded && item.frame.contentDocument.getElementById('query-input1');
     try {
         await navigator.clipboard.writeText(queryBox ? queryBox.value
-            : decompress(new URLSearchParams(item.queryString).get('query')));
+            : MedsyntaxUrlState.param(item.queryString, 'query'));
         showCopyResult(item, 'copy', 'Copied');
     } catch (error) {
         showCopyResult(item, 'copy', 'Not copied');
@@ -795,8 +726,7 @@ async function copyFullQuery(item) {
 
 function moveItem(item, direction) {
     clearUndo();
-    const position = items.indexOf(item) + (direction === 'up' ? -1 : 1);
-    const newItems = withItemAt(items.filter((other) => other !== item), position, item);
+    const {list: newItems, position} = MedsyntaxItemList.moved(items, item, direction);
     changeItems(newItems, () => {
         takeItem(item);
         // The iframe loads again in its new place.
@@ -908,7 +838,7 @@ function showDatabaseSub() {
 }
 
 MedsyntaxDatabases.databases.forEach((database) => databaseChoice.add(new Option(database.label, database.id)));
-databaseChoice.value = MedsyntaxDatabases.byId(new URLSearchParams(window.location.search).get('db'))?.id || '';
+databaseChoice.value = MedsyntaxDatabases.byId(MedsyntaxUrlState.linkParam(window.location.search, 'db'))?.id || '';
 showDatabaseSub();
 // The database whose form the references in the queries have (#1, Ovid 1, EBSCO S1).
 let databaseOfReferences = chosenDatabaseId();
@@ -1020,16 +950,8 @@ window.addEventListener('message', (event) => {
 
 // --- Start: the items in the link without the clear ones, but never an empty list
 
-const linkedItems = queryStringsFromLink().map((queryString) => ({queryString}));
-const keptItems = linkedItems.filter((item) => !isClear(item));
-const linkMapping = {};
-linkedItems.forEach((item, position) => {
-    const newPosition = keptItems.indexOf(item);
-    linkMapping[position + 1] = newPosition === -1 ? (position + 1) + '?' : String(newPosition + 1);
-});
-keptItems.forEach((item, position) => {
-    placeItem(createItem(renumberedQueryString(item.queryString, linkMapping)), position);
-});
+MedsyntaxItemList.keptOnLoad(MedsyntaxUrlState.queryStringsFromLink(window.location.search), referencePrefix())
+    .forEach((queryString, position) => placeItem(createItem(queryString), position));
 if (items.length === 0) {
     placeItem(createItem(), 0);
 }

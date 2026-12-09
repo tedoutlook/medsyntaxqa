@@ -1,6 +1,6 @@
 # Architecture plan: a cleaner structure for the JavaScript
 
-Status: **steps 1, 2 (protocol), 3 and 4 done** (December 2026).
+Status: **steps 1, 2 (protocol), 3, 4 and 5 done** (December 2026).
 
 A plan to give the code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/`) a layered structure, guided by the SOLID principles, using ES modules. The site stays static: no bundler, no framework, no new runtime dependencies.
 
@@ -64,6 +64,7 @@ Each step is its own small feature branch. The Playwright suite must pass after 
 4. **Turn the warnings into a rule list** (`core/rules/`), with the database findings in the same interface.
    *Done.* One file per rule (quotes, round and square brackets, double operators, ambiguous AND/OR, database syntax) and the list in `core/rules/index.js`, with its interface at the top: `{id, kind, check(query) → findings}`, plus `breaksStructure` (quotes, brackets: no ambiguity check, no scope edit) and `needsStructure` (ambiguous AND/OR). A finding's `key` names its warning element. The checks now run on the query text and the syntax tree instead of the rendered DOM; the ambiguous ANDs and ORs are marked through the renderer (`renderTree(tree, marks)`). Accepting a scope edit uses the same rules (`structureFindings`). The database rule wraps `MedsyntaxDatabases.findings` unchanged. Compared with the old checks on about 200,000 queries (the fixtures and random ones): the same warnings, marks and scope-edit switch. Left as it was: `hasUnbalancedSyntax` in `references.js`, a copy of the structure rules, because the WORKSPACE does not load the rules.
 5. **Split `workspace.js`** into an item-list model (order, Undo, `changeItems`), the link state (`url-state.js`) and the view.
+   *Done.* `workspace/item-list.js` (`MedsyntaxItemList`) is the list as data: order, the mapping of references when the order changes (`changeItems` takes a `renumber` callback), Undo, and an item's title and query, read from its query string. `infra/url-state.js` (`MedsyntaxUrlState`) reads and writes the link, with the retry after Safari's limit in `createLinkWriter(window)`. Both have no DOM and are unit-tested in Node (`unit/workspace-list.test.js`). `workspace.js` (about 960 lines, was 1,036) keeps the view: elements, iframes, buttons, keys and messages. The link format is unchanged. Left as it was: `items` is still a global array in `workspace.js`, and it still reads an item's newest state directly (`currentQueryString`, step 2).
 6. **Switch to ES modules** (`<script type="module">`), replacing inline `on…` handlers with `addEventListener`. Update the script-order rules in `CLAUDE.md`.
 
 Steps 1–5 can be done with the current classic scripts; step 6 then changes only how the files are loaded.
