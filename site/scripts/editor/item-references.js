@@ -68,10 +68,22 @@ function drawReferences() {
     const problems = Object.entries(knownReferences).filter(([, known]) => known.problem);
     const inQuery = new Set(findReferences(queryBoxElement.value, prefix).map((found) => referenceKey(found, prefix)));
     referencesWarning.textContent = problems.filter(([key]) => inQuery.has(key))
-        .map(([key, known]) => referenceText(key, prefix) + ': ' + known.problem + '.').concat(knownWarning || []).join(' ');
+        .map(([key, known]) => referenceText(key, prefix) + ': ' + known.problem + '.')
+        .concat(commaHint(prefix), knownWarning || []).join(' ');
     referencesWarning.hidden = referencesWarning.textContent === '';
     drawChips();
     drawMarker();
+}
+
+// #1, #2 is no syntax of any database, so a comma or semicolon after a reference makes it none (references.js).
+// [] or one hint, about the first.
+function commaHint(prefix) {
+    const [first] = referencesBeforeComma(queryBoxElement.value, prefix);
+    if (!first) {
+        return [];
+    }
+    const sign = first.endsWith(',') ? 'comma' : 'semicolon';
+    return [`${first} is no reference: a ${sign} doesn't combine queries. Write ${prefix}1 OR ${prefix}2 (or AND).`];
 }
 
 function drawChips() {

@@ -7,30 +7,56 @@
 // prefix: how the chosen database writes a reference (MedsyntaxDatabases.referencePrefix): '#' (#3), '' (Ovid: 3)
 // or 'S' (EBSCO: S3). #3 is a reference in every database, but where the database writes 3 or S3 it has a problem
 // (referenceKey) until it is rewritten: renumbering and a change of database write the database's form.
+//
+// In Ovid a bare number is a reference only if neither neighbour is a plain word (bareNumberFits): 1 OR 2,
+// (1 AND diabetes), limit 3 to english; not type 2 diabetes. A comma or semicolon right after a reference makes it
+// none, in every database: no database combines lines with #1, #2 (referencesBeforeComma gives a hint).
 
 const maximumFullQueryLength = 1000000;
 
-// a quoted part as in editor.js (quotedTermRe), or what is before a reference and the reference
+// a quoted part as in editor.js (quotedTermRe), or what is before a reference and the reference; with beforeComma,
+// a reference with a comma or semicolon right after it
 const referenceOrQuotesRes = {};
 
-function referenceOrQuotesRe(prefix) {
-    if (!referenceOrQuotesRes[prefix]) {
+function referenceOrQuotesRe(prefix, beforeComma = false) {
+    const cacheKey = prefix + (beforeComma ? ',' : '');
+    if (!referenceOrQuotesRes[cacheKey]) {
         const marker = prefix === '#' ? '#' : prefix === '' ? '#?' : '(?:#|' + prefix + ')';
-        referenceOrQuotesRes[prefix] = new RegExp('(["\'])(?:(?=(\\\\?))\\2.)*?\\1|(^|[\\s()])(' + marker
-            + ')([1-9][0-9]{0,5}\\??|\\?)(?=$|[\\s()])', 'g');
+        referenceOrQuotesRes[cacheKey] = new RegExp('(["\'])(?:(?=(\\\\?))\\2.)*?\\1|(^|[\\s()])(' + marker
+            + ')([1-9][0-9]{0,5}\\??|\\?)' + (beforeComma ? '(?=[,;])' : '(?=$|[\\s()])'), 'g');
     }
-    return referenceOrQuotesRes[prefix];
+    return referenceOrQuotesRes[cacheKey];
+}
+
+// Ovid's operators, around a bare number that is a reference (adj3, limit 3 to english)
+const operatorBeforeNumberRe = /^(and|or|not|adj[0-9]*|limit)$/i;
+const operatorAfterNumberRe = /^(and|or|not|adj[0-9]*|to)$/i;
+
+// A bare number from start to end is a reference in Ovid: on each side the start or end of the text, a bracket or
+// an operator, not a plain word. Without the side after it for one before a comma, which already makes it none.
+function bareNumberFits(text, start, end, checkAfter = true) {
+    const before = text.slice(0, start).trimEnd();
+    const after = text.slice(end).trimStart();
+    const fitsBefore = before === '' || /[()]$/.test(before) || operatorBeforeNumberRe.test(before.match(/[^\s()]+$/)[0]);
+    const fitsAfter = !checkAfter || after === '' || /^[()]/.test(after) || operatorAfterNumberRe.test(after.match(/^[^\s()]+/)[0]);
+    return fitsBefore && fitsAfter;
 }
 
 // [{key, marker, start, end}] with key '3', '3?' or '?' and marker '#', 'S' or ''; from start to end is the text
 // with its marker
-function findReferences(text, prefix = '#') {
-    return [...text.matchAll(referenceOrQuotesRe(prefix))]
+function findReferences(text, prefix = '#', beforeComma = false) {
+    return [...text.matchAll(referenceOrQuotesRe(prefix, beforeComma))]
         .filter((match) => match[5] !== undefined)
         .map((match) => {
             const start = match.index + match[3].length;
             return {key: match[5], marker: match[4], start, end: start + match[4].length + match[5].length};
-        });
+        })
+        .filter(({marker, start, end}) => marker !== '' || bareNumberFits(text, start, end, !beforeComma));
+}
+
+// What would be references but for the comma or semicolon after them, with it: ['#1,', '2;']
+function referencesBeforeComma(text, prefix = '#') {
+    return findReferences(text, prefix, true).map(({start, end}) => text.slice(start, end + 1));
 }
 
 // The key under which resolveQueries reports a reference: '#3' for a #3 in a database that writes 3 or S3, because
@@ -60,7 +86,9 @@ function renumberText(text, mapping, positions = [], prefix = '#', newPrefix = p
     let done = 0;
     const newPositions = [...positions];
     findReferences(text, prefix).forEach(({key, start, end}) => {
-        const newReference = newPrefix + renumberedKey(key, mapping);
+        // #1 between words stays #1 in Ovid, a reference with a problem, so it doesn't silently stop being one.
+        const marker = newPrefix === '' && !bareNumberFits(text, start, end) ? '#' : newPrefix;
+        const newReference = marker + renumberedKey(key, mapping);
         result += text.slice(done, start);
         const newStart = result.length;
         result += newReference;
