@@ -196,9 +196,13 @@ export async function stableMiddle(page: Page, locator: Locator): Promise<{x: nu
     let last = '';
     let same = 0;
     await expect.poll(async () => {
+        // An item that is loading (no body yet) does not fit yet.
         const fits = await page.evaluate(() => [...document.querySelectorAll<HTMLIFrameElement>('#myList iframe')]
-            .every((frame) => !frame.offsetHeight
-                || Math.abs(frame.offsetHeight - frame.contentDocument!.body.getBoundingClientRect().height) < 3));
+            .every((frame) => {
+                const body = frame.contentDocument && frame.contentDocument.body;
+                return !frame.offsetHeight
+                    || Boolean(body) && Math.abs(frame.offsetHeight - body!.getBoundingClientRect().height) < 3;
+            }));
         const box = JSON.stringify(await locator.boundingBox());
         same = fits && box === last ? same + 1 : 0;
         last = box;

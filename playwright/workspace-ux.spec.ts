@@ -360,7 +360,10 @@ test.describe('WORKSPACE title', () => {
         });
         await expect.poll(() => linkTitles(page)).toEqual(['New', 'New', 'B', 'C']);
         await enterItemTitle(page, 2, 'Gone');
-        await button(page, 'Remove query 3').click();
+        // Items 1 and 2 load again after Duplicate and Move down, and change height once they have: a click while
+        // they do can miss Remove. Click it once its place is final.
+        const remove = await stableMiddle(page, button(page, 'Remove query 3'));
+        await page.mouse.click(remove.x, remove.y);
         await button(page, 'Undo').click();
         await waitForItems(page, 4);
         await expect.poll(() => linkTitles(page)).toEqual(['New', 'New', 'Gone', 'C']);
