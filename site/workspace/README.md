@@ -1,8 +1,6 @@
-# medsyntaxexperimental
+# MedSyntaxMulti
 
-## Welcome to MedSyntaxMulti
-
-syntax assistant for (medical) search engines with a scope-driven editor
+Workspace for Medsyntax: a list of queries, each in its own Medsyntax editor.
 
 Page: https://tedgrm.github.io/medsyntaxexperimental/workspace
 Version: 0.1
