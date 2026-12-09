@@ -1,8 +1,8 @@
 # Architecture plan: a cleaner structure for the JavaScript
 
-Status: **steps 1, 2 (protocol), 3, 4 and 5 done** (December 2026).
+Status: **steps 1, 2 (protocol), 3, 4 and 5 done; step 6 dropped** (December 2026).
 
-A plan to give the code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/`) a layered structure, guided by the SOLID principles, using ES modules. The site stays static: no bundler, no framework, no new runtime dependencies.
+A plan to give the code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/`) a layered structure, guided by the SOLID principles. It planned ES modules too (step 6), which were dropped. The site stays static: no bundler, no framework, no new runtime dependencies.
 
 ## Where it stands
 
@@ -66,10 +66,11 @@ Each step is its own small feature branch. The Playwright suite must pass after 
 5. **Split `workspace.js`** into an item-list model (order, Undo, `changeItems`), the link state (`url-state.js`) and the view.
    *Done.* `workspace/item-list.js` (`MedsyntaxItemList`) is the list as data: order, the mapping of references when the order changes (`changeItems` takes a `renumber` callback), Undo, and an item's title and query, read from its query string. `infra/url-state.js` (`MedsyntaxUrlState`) reads and writes the link, with the retry after Safari's limit in `createLinkWriter(window)`. Both have no DOM and are unit-tested in Node (`unit/workspace-list.test.js`). `workspace.js` (about 960 lines, was 1,036) keeps the view: elements, iframes, buttons, keys and messages. The link format is unchanged. Left as it was: `items` is still a global array in `workspace.js`, and it still reads an item's newest state directly (`currentQueryString`, step 2).
 6. **Switch to ES modules** (`<script type="module">`), replacing inline `on…` handlers with `addEventListener`. Update the script-order rules in `CLAUDE.md`.
+   *Dropped* (December 2026). Steps 1–5 already gave the layers; this step would mostly change how the files are loaded, and it would stop the EDITOR from opening from disk (see below). In a check with Chromium, Firefox and WebKit, the EDITOR opened from `file://` worked in all three (query, visualisation, link), so that is a working use that modules would end. The WORKSPACE did not work from `file://` in any of them (origin `null` blocks its messages and its calls into items, and Chromium blocks the icons), with or without modules. The scripts stay classic, with one global namespace per file where they have one.
 
-Steps 1–5 can be done with the current classic scripts; step 6 then changes only how the files are loaded.
+Steps 1–5 can be done with the current classic scripts; step 6 would only have changed how the files are loaded.
 
-## ES modules: consequences
+## ES modules: consequences (why step 6 was dropped)
 
 - **A server is needed.** Browsers refuse module scripts from `file://` pages (origin `null`), so the EDITOR no longer opens by double-clicking. The WORKSPACE already needs a server. `npm start` (`server.js`) and GitHub Pages are unaffected.
 - **Any static host works** (GitHub Pages, Netlify, Cloudflare Pages, Apache, nginx, S3), as long as it serves `.js` as `text/javascript`. Keep the `.js` extension rather than `.mjs`.
