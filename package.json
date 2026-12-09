@@ -11,6 +11,7 @@
     "pw-test": "playwright test",
     "pw-test-ui": "playwright test --headed",
     "pw-test-gui": "playwright test --ui",
-    "pw-codegen": "playwright codegen"
+    "pw-codegen": "playwright codegen",
+    "unit-test": "node --test \"unit/**/*.test.js\""
   }
 }

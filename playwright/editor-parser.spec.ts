@@ -2,7 +2,7 @@
 import {test, expect} from './base-test';
 import {enterQuery, expectWarnings, queryBox, target} from './helpers';
 
-// EDITOR (site/index.html): how syntaxParser turns a query into visualisation
+// EDITOR (site/index.html): how the parser (core/) and render-tree.js turn a query into visualisation
 // elements, and how syntaxCheck cleans up the input first.
 
 test.describe('EDITOR parser output', () => {

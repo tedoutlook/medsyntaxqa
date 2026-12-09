@@ -1,6 +1,6 @@
 # Architecture plan: a cleaner structure for the JavaScript
 
-Status: **plan, not started** (December 2026).
+Status: **step 1 done** (December 2026).
 
 A plan to give the code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/`) a layered structure, guided by the SOLID principles, using ES modules. The site stays static: no bundler, no framework, no new runtime dependencies.
 
@@ -56,6 +56,7 @@ site/scripts/
 Each step is its own small feature branch. The Playwright suite must pass after each one, and existing links must keep loading.
 
 1. **Pull the parser out.** `core/tokenizer.js` and `core/parser.js` return a syntax tree; `ui/render-tree.js` renders the same DOM as today. Add fast unit tests for the tree with Node's built-in test runner (`node --test`, no new dependency).
+   *Done.* Compared with the old regex parser on about 245,000 queries (the tests' strings, the Embase fixture and random ones): the same DOM, except where the old one wrote broken HTML (square brackets paired across a quote or a round bracket, or text after a field or bracket at the end of a quote that runs on outside it). Text is now rendered as text: HTML in a query no longer runs, and `___` and entities are shown unchanged.
 2. **Add `infra/protocol.js`**, shared by both pages: the message types and payload formats. Replace the WORKSPACE's direct calls into items with messages.
 3. **Add the host interface** (`hosts/standalone-host.js`, `hosts/workspace-host.js`) and replace the `if (ws)` branches.
 4. **Turn the warnings into a rule list** (`core/rules/`), with the database findings in the same interface.
