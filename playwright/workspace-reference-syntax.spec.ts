@@ -115,6 +115,33 @@ test.describe('references in EBSCO: S1', () => {
     });
 });
 
+test.describe('numbers in proximity operators', () => {
+    // Each database's own proximity syntax, with one real reference (item 1) at the end
+    for (const [database, query, reference] of [
+        ['pubmed', '"hand hygiene"[tiab:~3] OR #1', '#1'],
+        ['embase', 'hand NEAR/3 hygiene OR hand NEXT/2 washing OR #1', '#1'],
+        ['ovid', '(hand adj3 hygiene).ti,ab. OR hand adj hygiene OR 1', '1'],
+        ['psycovid', 'social adj3 anxiety OR 1', '1'],
+        ['ebsco', 'hand N3 hygiene OR hand W3 washing OR S1', 'S1'],
+        ['medlineebsco', 'hand N3 hygiene OR S1', 'S1'],
+        ['psycebsco', 'social N3 anxiety OR S1', 'S1'],
+        ['cochrane', 'hand NEAR/3 hygiene OR hand NEXT washing OR #1', '#1'],
+        ['wos', 'TS=(hand NEAR/3 hygiene) OR #1', '#1'],
+        ['scopus', 'hand W/3 hygiene OR hand PRE/2 washing OR #1', '#1'],
+        ['europepmc', 'TITLE_ABS:"hand hygiene"~3 OR #1', '#1'],
+    ]) {
+        test(`are no references: ${database}`, async ({page}) => {
+            await openWithDatabase(page, [{query: 'aa'}, {query}], database);
+            await expect(chips(page, 1)).toHaveText([reference]);
+            await expect(problemChips(page, 1)).toHaveCount(0);
+            await expect(warning(page, 1)).toBeHidden();
+            // Nothing is rewritten, and only the reference is replaced in the full query.
+            await expectQueries(page, ['aa', query]);
+            expect(await copiedFullQuery(page, 1)).toBe(query.slice(0, -reference.length) + '(aa)');
+        });
+    }
+});
+
 test.describe('choosing another database', () => {
     test('rewrites the references of every item in its form, and back', async ({page}) => {
         await openWorkspace(page, [{query: 'aa 1'}, {query: 'bb'}, {query: '#1 OR (#2 AND #1)'}, {query: '#3 NOT S2'}]);
