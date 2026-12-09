@@ -1,6 +1,6 @@
 # Architecture plan: a cleaner structure for the JavaScript
 
-Status: **steps 1, 2 (protocol) and 3 done** (December 2026).
+Status: **steps 1, 2 (protocol), 3 and 4 done** (December 2026).
 
 A plan to give the code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/`) a layered structure, guided by the SOLID principles, using ES modules. The site stays static: no bundler, no framework, no new runtime dependencies.
 
@@ -62,6 +62,7 @@ Each step is its own small feature branch. The Playwright suite must pass after 
 3. **Add the host interface** (`hosts/standalone-host.js`, `hosts/workspace-host.js`) and replace the `if (ws)` branches.
    *Done.* Both hosts have the same interface (listed at the top of `standalone-host.js`), and `editor.js` chooses one, once, as `editorHost`. The link writing of the EDITOR opened directly (the pause, Back and Forward) and the item's link, messages and look moved into them. The item scripts run their set-up through `editorHost.setUpItem`, `editor/unfinished-edit.js` through `setUpStandalone`. The hosts get their window and protocol passed in, so they are unit-tested with fake windows. Left as it was: the inline script in the head of the EDITOR (the item's look before anything shows, before any other script), and the synchronous calls of step 2, now behind `otherScopeEditIsOpen` and `askBeforeScopeEdit` of the workspace host.
 4. **Turn the warnings into a rule list** (`core/rules/`), with the database findings in the same interface.
+   *Done.* One file per rule (quotes, round and square brackets, double operators, ambiguous AND/OR, database syntax) and the list in `core/rules/index.js`, with its interface at the top: `{id, kind, check(query) → findings}`, plus `breaksStructure` (quotes, brackets: no ambiguity check, no scope edit) and `needsStructure` (ambiguous AND/OR). A finding's `key` names its warning element. The checks now run on the query text and the syntax tree instead of the rendered DOM; the ambiguous ANDs and ORs are marked through the renderer (`renderTree(tree, marks)`). Accepting a scope edit uses the same rules (`structureFindings`). The database rule wraps `MedsyntaxDatabases.findings` unchanged. Compared with the old checks on about 200,000 queries (the fixtures and random ones): the same warnings, marks and scope-edit switch. Left as it was: `hasUnbalancedSyntax` in `references.js`, a copy of the structure rules, because the WORKSPACE does not load the rules.
 5. **Split `workspace.js`** into an item-list model (order, Undo, `changeItems`), the link state (`url-state.js`) and the view.
 6. **Switch to ES modules** (`<script type="module">`), replacing inline `on…` handlers with `addEventListener`. Update the script-order rules in `CLAUDE.md`.
 

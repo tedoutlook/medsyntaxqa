@@ -107,17 +107,12 @@ export async function waitForItems(page: Page, count: number) {
 export const emptyItemInput = (page: Page, n: number) =>
     itemFrame(page, n).locator('#dynamic-input.empty-query-input');
 
-/** Whether Enter accepts this query in a scope edit: no unbalanced quotes or brackets (onEnterDynamicInput). */
+/** Whether Enter accepts this query in a scope edit: no unbalanced quotes or brackets (onEnterDynamicInput, core/rules/). */
 async function scopeEditAccepts(page: Page, n: number, query: string) {
     return itemFrame(page, n).locator('body').evaluate((_, text) => {
-        const win = window as any;
-        if ((text.split('"').length - 1) % 2 || (text.split('\'').length - 1) % 2) {
-            return false;
-        }
-        const rest = win.withoutQuotedText(text);
-        const count = (char: string) => rest.split(char).length - 1;
-        const order = win.bracketOrderProblems(rest);
-        return count('(') === count(')') && count('[') === count(']') && !order.round && !order.square;
+        // A top-level const of a classic script: a global name, but not a property of window
+        // @ts-ignore
+        return MedsyntaxRules.structureFindings(text).length === 0;
     }, query);
 }
 
