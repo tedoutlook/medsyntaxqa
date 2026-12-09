@@ -1,6 +1,6 @@
 # Architecture plan: a cleaner structure for the JavaScript
 
-Status: **steps 1 and 2 (protocol) done** (December 2026).
+Status: **steps 1, 2 (protocol) and 3 done** (December 2026).
 
 A plan to give the code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/`) a layered structure, guided by the SOLID principles, using ES modules. The site stays static: no bundler, no framework, no new runtime dependencies.
 
@@ -60,6 +60,7 @@ Each step is its own small feature branch. The Playwright suite must pass after 
 2. **Add `infra/protocol.js`**, shared by both pages: the message types and payload formats. Replace the WORKSPACE's direct calls into items with messages.
    *Protocol done:* every message and payload is defined in `infra/protocol.js`, and all `postMessage` calls and checks go through it; the wire format is unchanged. *Direct calls not replaced (yet):* they need an answer at once, which a message can't give. The WORKSPACE reads an item's newest query string before its message arrives (Undo, the link), renumbers inside `changeItems` so no message carries old numbers, and its click guard must decide synchronously whether an item has a scope edit open; an item asks `otherScopeEditIsOpen` before it starts one. Making these asynchronous risks races (fast Undo, WebKit). Options for later: one small, documented item interface for the synchronous reads, or items that push their state to the WORKSPACE.
 3. **Add the host interface** (`hosts/standalone-host.js`, `hosts/workspace-host.js`) and replace the `if (ws)` branches.
+   *Done.* Both hosts have the same interface (listed at the top of `standalone-host.js`), and `editor.js` chooses one, once, as `editorHost`. The link writing of the EDITOR opened directly (the pause, Back and Forward) and the item's link, messages and look moved into them. The item scripts run their set-up through `editorHost.setUpItem`, `editor/unfinished-edit.js` through `setUpStandalone`. The hosts get their window and protocol passed in, so they are unit-tested with fake windows. Left as it was: the inline script in the head of the EDITOR (the item's look before anything shows, before any other script), and the synchronous calls of step 2, now behind `otherScopeEditIsOpen` and `askBeforeScopeEdit` of the workspace host.
 4. **Turn the warnings into a rule list** (`core/rules/`), with the database findings in the same interface.
 5. **Split `workspace.js`** into an item-list model (order, Undo, `changeItems`), the link state (`url-state.js`) and the view.
 6. **Switch to ES modules** (`<script type="module">`), replacing inline `on…` handlers with `addEventListener`. Update the script-order rules in `CLAUDE.md`.

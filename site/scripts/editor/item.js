@@ -1,14 +1,6 @@
 // An EDITOR embedded in the WORKSPACE (?ws=<id>), called an item: what it shows, and its messages.
 // Does nothing in an EDITOR that is opened directly.
 
-// Send a message to the WORKSPACE (not to ourselves, when the item is opened outside of it). The messages and
-// their payloads: infra/protocol.js.
-function sendToWorkspace(type, payload) {
-    if (ws && window.parent !== window) {
-        MedsyntaxProtocol.post(window.parent, window.location.origin, type, payload);
-    }
-}
-
 // The query box shows only while it has the focus, and when there is nothing to visualise.
 const queryBoxElement = document.getElementById('query-input1');
 let queryBoxFocused = false;
@@ -73,7 +65,8 @@ function itemLabel() {
     return document.getElementById('query-title1').value.trim() || 'Query ' + itemNumber;
 }
 
-if (ws) {
+// Only in an item (hosts/workspace-host.js)
+editorHost.setUpItem(() => {
     document.addEventListener('medsyntax:rendered', updateQueryView);
     $(document).ready(updateQueryView);
 
@@ -85,14 +78,14 @@ if (ws) {
     queryBoxElement.addEventListener('focusout', () => {
         queryBoxFocused = false;
         // Hiding the box moves what is below it, in the whole WORKSPACE. So the WORKSPACE says when.
-        sendToWorkspace('queryBoxLeft', null);
+        editorHost.send('queryBoxLeft', null);
     });
 
-    new ResizeObserver(() => sendToWorkspace('itemResized', null)).observe(document.body, {box: 'border-box'});
+    new ResizeObserver(() => editorHost.send('itemResized', null)).observe(document.body, {box: 'border-box'});
 
-    document.addEventListener('pointerdown', () => sendToWorkspace('pointerState', true), true);
-    document.addEventListener('pointerup', () => sendToWorkspace('pointerState', false), true);
-    document.addEventListener('pointercancel', () => sendToWorkspace('pointerState', false), true);
+    document.addEventListener('pointerdown', () => editorHost.send('pointerState', true), true);
+    document.addEventListener('pointerup', () => editorHost.send('pointerState', false), true);
+    document.addEventListener('pointercancel', () => editorHost.send('pointerState', false), true);
 
     // Messages from the WORKSPACE (only from the parent, and our own origin: protocol.js)
     const onMessage = (type, handler) => MedsyntaxProtocol.onWorkspaceMessage(window, type, handler);
@@ -123,4 +116,4 @@ if (ws) {
             updateQueryView();
         }
     });
-}
+});

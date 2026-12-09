@@ -97,7 +97,7 @@ test('the types in the sources are known', () => {
     const files = fs.readdirSync(scripts, {recursive: true})
         .filter((file) => file.endsWith('.js') && !file.startsWith('third-party'));
     const patterns = [
-        /sendToWorkspace\(\s*'(\w+)'/g,                       // item → WORKSPACE
+        /editorHost\.send\(\s*'(\w+)'/g,                     // item → WORKSPACE (hosts/workspace-host.js)
         /sendToItem\(\s*\w+\s*,\s*'(\w+)'/g,                  // WORKSPACE → item
         /focusItem\(\s*\w+\s*,\s*'(\w+)'/g,                   // focusItem(item, 'editQuery')
         /\bpost\([^,]+,[^,]+,\s*'(\w+)'/g,                     // MedsyntaxProtocol.post(target, origin, type)

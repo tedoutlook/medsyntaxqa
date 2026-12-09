@@ -179,7 +179,7 @@ function selectNode(path) {
 // With the keyboard: the WORKSPACE also centers the item. Not after a click: the page must not move then.
 function selectTopNode() {
     selectNode([]);
-    sendToWorkspace('centerItem', null);
+    editorHost.send('centerItem', null);
 }
 
 function selectNodeOrTopNode(path) {
@@ -276,7 +276,7 @@ function onTopNodeKey(key) {
     } else if (key === 'Enter') {
         openQueryBox();
     } else if (key.toLowerCase() === 't') {
-        sendToWorkspace('focusTitle', null);
+        editorHost.send('focusTitle', null);
     } else if (/^Arrow(Down|Right|Left)$/.test(key) && scope && scope.children.length) {
         // It has no neighbours: Right goes into it from the start, Left from the end.
         selectNode([key === 'ArrowLeft' ? scope.children.length - 1 : 0]);
@@ -308,7 +308,7 @@ function onTreeKey(event) {
     if (event.altKey) {
         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
             event.preventDefault();
-            sendToWorkspace('moveFocus', event.key === 'ArrowUp' ? -1 : 1);
+            editorHost.send('moveFocus', event.key === 'ArrowUp' ? -1 : 1);
         }
         return;
     }
@@ -367,29 +367,23 @@ let keyboardScopeEdit = false;
 // {nodes, path, trim}, or {emptyInput: true}: the edit that waits
 let pendingScopeEdit = null;
 
-function otherScopeEditIsOpen() {
-    const workspace = window.parent;
-    return Boolean(ws) && workspace !== window && typeof workspace.otherScopeEditIsOpen === 'function'
-        && workspace.otherScopeEditIsOpen(window);
-}
-
-// startScopeEdit (editor.js) asks this first. Without ws it always may.
+// startScopeEdit (editor.js) asks this first. Opened directly it always may (hosts/standalone-host.js).
 function scopeEditMayStart(scope) {
-    if (!otherScopeEditIsOpen()) {
+    if (!editorHost.otherScopeEditIsOpen()) {
         return true;
     }
     pendingScopeEdit = {nodes: $(scope).toArray(), path: editedPath, trim: keyboardScopeEdit};
-    window.parent.askBeforeScopeEdit(window);
+    editorHost.askBeforeScopeEdit();
     return false;
 }
 
 // Focusing the input of an empty item (item.js) starts an edit too.
 function emptyInputMayFocus() {
-    if (!otherScopeEditIsOpen()) {
+    if (!editorHost.otherScopeEditIsOpen()) {
         return true;
     }
     pendingScopeEdit = {emptyInput: true};
-    window.parent.askBeforeScopeEdit(window);
+    editorHost.askBeforeScopeEdit();
     return false;
 }
 
@@ -446,7 +440,8 @@ function onScopeEditKey(event) {
     }
 }
 
-if (ws) {
+// Only in an item (hosts/workspace-host.js)
+editorHost.setUpItem(() => {
     treeElement.id = 'item-tree';
     treeElement.setAttribute('role', 'tree');
     document.body.prepend(treeElement);
@@ -495,7 +490,7 @@ if (ws) {
         if (inTree) {
             event.preventDefault();
         }
-        sendToWorkspace('selectNumber', {digit: event.key, inTree});
+        editorHost.send('selectNumber', {digit: event.key, inTree});
     });
 
     // Clicking an item or scope makes it the current node. On a scope this starts its edit, as before.
@@ -513,4 +508,4 @@ if (ws) {
             selectNode([]);
         }
     });
-}
+});
