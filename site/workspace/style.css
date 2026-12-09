@@ -54,7 +54,7 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .btn.danger { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger-ink); }
 .btn.danger:hover:enabled { background: var(--danger-bg); border-color: var(--danger-ink); color: var(--danger-ink); }
 
-#myList { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
+#item-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
 .item { --item-line: var(--item-color); --card-line: var(--item-color); min-width: 0; }
 /* A thick border in the full item colour (in dark mode too, like the number badge), stronger than the faded border
    around the visualisation inside it (../iframe.css). */

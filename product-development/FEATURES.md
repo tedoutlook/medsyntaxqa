@@ -88,9 +88,9 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - [x] EDITOR scrolled sideways on narrow screens (375px): the title box (`size="100"`) and the hidden 400px copy tooltips were wider than the screen, and without a viewport tag phones zoomed out a 980px layout. Fixed with `max-width` on `.query-title` and `.tooltiptext` and a viewport meta tag (tests: `editor-layout.spec.ts` "no horizontal page scroll at 375px wide")
 - [x] WORKSPACE dropped new empty items on reload. First fixed by restoring every item; since the new WORKSPACE UX, clear items are dropped on purpose (ITEM-10 in `product-development/workspace-ux.md`)
 - [x] Alerts were blocked in WORKSPACE items (the iframes' `sandbox` lacked `allow-modals`), so an invalid scope edit gave no message
-- [x] Clear button: hide syntax warnings, and reset `stringLatestString` so re-entering the same query renders it again (`clearButtonFunc` in `site/index.html`; tests in `editor-controls.spec.ts`)
+- [x] Clear button: hide syntax warnings, and reset `stringLatestString` so re-entering the same query renders it again (`clearQuery` in `site/scripts/editor/editor.js`; tests in `editor-controls.spec.ts`)
 - [x] Firefox: Discard edit, asked when the input of an empty item got the focus, opened the dialog again and kept the edit. Closing the dialog puts the focus back in that input, which asked again before the answer was handled. The WORKSPACE now ignores a repeat ask from the item that already waits (`askBeforeScopeEdit` in `site/scripts/workspace/unfinished-edit.js`; test: `workspace-one-scope-edit.spec.ts` "the input of an empty item asks first")
-- [ ] Verify the `savedLatestInputTime !== latestInputTime` check in `afterParseFunction` actually works (`site/index.html` TODO)
+- [ ] Verify the `savedLatestInputTime !== latestInputTime` check in `renderParsedQuery` actually works (`site/scripts/editor/editor.js` TODO)
 - [x] `site/scripts/key-commands.js` was a stub (only `console.log`s): removed; the keys are in `site/scripts/editor/item-keyboard.js`
 - [x] Typing in the query box during a scope edit did not update the visualisation; it now renders the query and cancels the edit (`syntaxCheck` in `site/index.html`; tests: `editor-edge-cases.spec.ts` "during a scope edit")
 - [ ] EDITOR bugs with a `test.fail` test in `playwright/editor-edge-cases.spec.ts` (remove that line when fixed):
@@ -138,7 +138,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 
 ### Code quality
 - [x] Move inline `<script>` blocks from `site/index.html` into separate JS files
-- [ ] Give generic functions clearer names (e.g. `myFunction`, `myForm`, `myRadios`)
+- [x] Give generic functions and ids clearer names (`myFunction` → `toggleMenu`, `myForm`/`myRadios` → `#colors` with `color-mode` radios, `myList` → `#item-list`, the copy, demo, clear and help-image ids and handlers, and the parser's `…Function` helpers → `…ToElement`)
 - [x] Add an SRI hash to the CDN `<script>`s
 - [ ] Remove or reduce commented-out `console.log` calls
 

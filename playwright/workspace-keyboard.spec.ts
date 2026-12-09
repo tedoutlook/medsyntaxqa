@@ -24,7 +24,7 @@ async function currentNode(page: Page): Promise<string> {
         if (!focused || focused.getAttribute('role') !== 'treeitem') {
             return '';
         }
-        const position = [...document.querySelectorAll('#myList iframe')].indexOf(frame);
+        const position = [...document.querySelectorAll('#item-list iframe')].indexOf(frame);
         return position + ': ' + focused.getAttribute('aria-label')!.replace(/\s+/g, ' ').replace(/ \)/g, ')').replace(/\( /g, '(');
     });
 }
@@ -289,7 +289,7 @@ test.describe('WORKSPACE Escape and Safari full screen', () => {
             if (!isNew) {
                 return; // already listening
             }
-            const frames = [...document.querySelectorAll<HTMLIFrameElement>('#myList iframe')];
+            const frames = [...document.querySelectorAll<HTMLIFrameElement>('#item-list iframe')];
             [window, ...frames.map((frame) => frame.contentWindow!)].forEach((target) => {
                 target.addEventListener('keydown', (event) => {
                     if (event.key === 'Escape') {

@@ -112,7 +112,7 @@ test.describe('choosing a database', () => {
 
     test('does not reload the items', async ({page}) => {
         await openWorkspace(page, [{title: 'A', query: 'a'}, {title: 'B', query: 'b'}]);
-        const frames = page.locator('#myList iframe');
+        const frames = page.locator('#item-list iframe');
         await frames.evaluateAll((elements) => elements.forEach((frame) => {
             ((frame as HTMLIFrameElement).contentWindow as any).notReloaded = true;
         }));

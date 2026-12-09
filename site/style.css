@@ -377,13 +377,13 @@ p {
     opacity: 1;
 }
 
-#myImg {
+#help-image {
     border-radius: 5px;
     cursor: pointer;
     transition: 0.2s;
 }
 
-#myImg:hover {
+#help-image:hover {
     opacity: 0.7;
 }
 
@@ -420,7 +420,7 @@ p {
 }
 
 /* Caption of Modal Image */
-#caption {
+#help-image-caption {
     margin: auto;
     display: block;
     width: 80%;
@@ -433,7 +433,7 @@ p {
 
 /* Add Animation */
 .modal-content,
-#caption {
+#help-image-caption {
     -webkit-animation-name: zoom;
     -webkit-animation-duration: 0.6s;
     animation-name: zoom;

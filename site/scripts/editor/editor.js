@@ -109,24 +109,24 @@ function bracketAncestorCount(element) {
     return nodes.length;
 }
 
-function copyQueryFunction() {
-    const copyText = document.getElementById("myQueryInput");
+function copyQueryToClipboard() {
+    const copyText = document.getElementById("copy-query-text");
     copyText.value = "test";
     copyText.value = document.getElementById("query-input1").value;
     copyText.select();
     copyText.setSelectionRange(0, 99999);
     navigator.clipboard.writeText(copyText.value);
 
-    const tooltip = document.getElementById("myQueryTooltip");
+    const tooltip = document.getElementById("copy-query-tooltip");
     tooltip.innerHTML = "Copied: " + copyText.value;
 }
 
-function outQueryFunc() {
-    const tooltip = document.getElementById("myQueryTooltip");
+function resetCopyQueryTooltip() {
+    const tooltip = document.getElementById("copy-query-tooltip");
     tooltip.innerHTML = "Copy query to clipboard";
 }
 
-function clearButtonFunc() {
+function clearQuery() {
     document.getElementById('query-input1').value = null;
     // syntaxCheck("query-input1", "medsyntax-target1");
     updateUrl('query', '');
@@ -142,21 +142,21 @@ function clearButtonFunc() {
 }
 
 
-function copyLinkFunction() {
+function copyLinkToClipboard() {
     flushEditorLink();
-    const copyText = document.getElementById("myLinkInput");
+    const copyText = document.getElementById("copy-link-text");
     copyText.value = "test";
     copyText.value = window.location.href;
     copyText.select();
     copyText.setSelectionRange(0, 99999);
     navigator.clipboard.writeText(copyText.value);
 
-    const tooltip = document.getElementById("myLinkTooltip");
+    const tooltip = document.getElementById("copy-link-tooltip");
     tooltip.innerHTML = "Copied: " + copyText.value;
 }
 
-function outLinkFunc() {
-    const tooltip = document.getElementById("myLinkTooltip");
+function resetCopyLinkTooltip() {
+    const tooltip = document.getElementById("copy-link-tooltip");
     tooltip.innerHTML = "Copy link to clipboard";
 }
 
@@ -287,7 +287,7 @@ function restoreFromLink() {
         $("#query-title1").val(title);
         document.title = 'MedSyntax: ' + title;
         if (query === '') {
-            clearButtonFunc();
+            clearQuery();
         } else {
             document.getElementById('query-input1').value = query;
             stringLatestString = ''; // render it, also if it was shown before
@@ -334,7 +334,7 @@ function setEditMode(trueFalse) {
     window.parent.postMessage(messageData);
 }
 
-function demoClickFunction() {
+function showDemoQuery() {
     $("#query-input1").val($("#demo2").text());
     syntaxCheck("query-input1", "medsyntax-target1", true);
 }
@@ -442,7 +442,7 @@ function syntaxCheck(sourceElementId, targetElementId, force) {
         document.getElementById(warningQuotesElementId).hidden = false;
         hasError = true;
     }
-    afterParseFunction(syntaxParser(str), targetElementId, hasError, savedLatestInputTime);
+    renderParsedQuery(syntaxParser(str), targetElementId, hasError, savedLatestInputTime);
     if (grayscale) {
         $("#search-string").css("filter", "grayscale(100%)");
     }
@@ -477,15 +477,15 @@ const embaseRe = new RegExp('(([\/][A-Za-z])\\w+|([\:][A-Za-z])\\w+|([,][A-Za-z]
 const bracketPairRe = new RegExp('[(][^()]*?[^()\\[]*[)]', 'gm');
 const squareBracketPairRe = new RegExp('[\\[][^\\[\\]]*?[^\\[\\]]*[\\]]', 'gm');
 
-const specialColon = str_Random();
-const specialSlash = str_Random();
-const specialBracketOpen = str_Random();
-const specialBracketClose = str_Random();
-const specialSquareBracketOpen = str_Random();
-const specialSquareBracketClose = str_Random();
+const specialColon = randomMarker();
+const specialSlash = randomMarker();
+const specialBracketOpen = randomMarker();
+const specialBracketClose = randomMarker();
+const specialSquareBracketOpen = randomMarker();
+const specialSquareBracketClose = randomMarker();
 const special = "___";
 
-function str_Random() {
+function randomMarker() {
     const length = 10;
     let result = '';
     const characters = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -500,47 +500,47 @@ function str_Random() {
     return result;
 }
 
-function nearOpFunction(x) {
+function nearOpToElement(x) {
     x = "<div class=near>" + x + " " + "</div>";
     x = x.replace(new RegExp('/', 'gi'), specialSlash);
     return x;
 }
 
-function embaseFunction(x) {
+function embaseToElement(x) {
     x = "<div class=embase>" + x + "</div>";
     return x;
 }
 
-function booleanAndFunction(x) {
+function booleanAndToElement(x) {
     x = "<div class=\"boolean and\">" + x + "</div>";
     return x;
 }
 
-function booleanOrFunction(x) {
+function booleanOrToElement(x) {
     x = "<div class=\"boolean or\">" + x + "</div>";
     return x;
 }
 
-function doubleBooleanAndFunction(x) {
+function doubleBooleanAndToElement(x) {
     x = x.replace(new RegExp(' ', 'gi'), special);
     x = "<div class=\"double-boolean-and\">" + x + "</div>";
     document.getElementById(warningDoubleAndElementId).hidden = false;
     return x;
 }
 
-function doubleBooleanOrFunction(x) {
+function doubleBooleanOrToElement(x) {
     x = x.replace(new RegExp(' ', 'gi'), special);
     x = "<div class=\"double-boolean-or\">" + x + "</div>";
     document.getElementById(warningDoubleOrElementId).hidden = false;
     return x;
 }
 
-function booleanNotFunction(x) {
+function booleanNotToElement(x) {
     x = "<div class=\"boolean not\">" + x + "</div>";
     return x;
 }
 
-function bracketPairFunction(x) {
+function bracketPairToElement(x) {
     x = x.replace("(", "<div class=\"brackets\"><div class=\"bracket-open\">(</div>");
     x = x.replace(")", "<div class=\"bracket-close\">)</div></div>");
     x = x.replace('(', specialBracketOpen);
@@ -548,7 +548,7 @@ function bracketPairFunction(x) {
     return x;
 }
 
-function squareBracketPairFunction(x) {
+function squareBracketPairToElement(x) {
     x = x.replace("[", "<div class=\"square-brackets\">[");
     x = x.replace("]", "]</div>");
     x = x.replace('[', specialSquareBracketOpen);
@@ -566,7 +566,7 @@ function quotedTermToElement(x) {
     return x;
 }
 
-function termReFunction(x) {
+function termToElement(x) {
     x = x.replace("<div", "</div><div");
     x = x.replace("/div>", "/div><div class=\"term\">");
     return x;
@@ -580,31 +580,31 @@ function syntaxParser(str) {
     });
 
     str = str.replace(embaseRe, function (x) {
-        return embaseFunction(x);
+        return embaseToElement(x);
     });
 
     str = str.replace(nearOpRe, function (x) {
-        return nearOpFunction(x);
+        return nearOpToElement(x);
     });
 
     str = str.replace(doubleAndRe, function (x) {
-        return doubleBooleanAndFunction(x);
+        return doubleBooleanAndToElement(x);
     });
 
     str = str.replace(doubleOrRe, function (x) {
-        return doubleBooleanOrFunction(x);
+        return doubleBooleanOrToElement(x);
     });
 
     str = str.replace(andRe, function (x) {
-        return booleanAndFunction(x);
+        return booleanAndToElement(x);
     });
 
     str = str.replace(orRe, function (x) {
-        return booleanOrFunction(x);
+        return booleanOrToElement(x);
     });
 
     str = str.replace(notRe, function (x) {
-        return booleanNotFunction(x);
+        return booleanNotToElement(x);
     });
 
     // brackets
@@ -613,11 +613,11 @@ function syntaxParser(str) {
         strPreBrackets = str;
 
         str = str.replaceAll(bracketPairRe, function (x) {
-            return bracketPairFunction(x);
+            return bracketPairToElement(x);
         });
 
         str = str.replaceAll(squareBracketPairRe, function (x) {
-            return squareBracketPairFunction(x);
+            return squareBracketPairToElement(x);
         });
     }
 
@@ -644,31 +644,31 @@ function syntaxParser(str) {
     while (str !== strOld) {
         strOld = str;
         str = str.replace(termRe, function (x) {
-            return termReFunction(x);
+            return termToElement(x);
         }); //make stray words elements
 
         str = str.replace(termStrayRe, function (x) {
-            return termReFunction(x);
+            return termToElement(x);
         }); //make stray words elements
 
         str = str.replace(termStrayExtraRe, function (x) {
-            return termReFunction(x);
+            return termToElement(x);
         }); //make stray words elements
 
         str = str.replace(termStrayNumberRe, function (x) {
-            return termReFunction(x);
+            return termToElement(x);
         }); //make stray words elements
 
         str = str.replace(termStraySpaceNumberRe, function (x) {
-            return termReFunction(x);
+            return termToElement(x);
         }); //make stray words elements
 
         str = str.replace(termStraySpaceNumberSpaceRe, function (x) {
-            return termReFunction(x);
+            return termToElement(x);
         }); //make stray words elements
 
         str = str.replace(termStrayNumberSpaceRe, function (x) {
-            return termReFunction(x);
+            return termToElement(x);
         }); //make stray words elements
     }
 
@@ -677,7 +677,7 @@ function syntaxParser(str) {
         return '</div><div class="term">' + term + '</div>';
     });
 
-    console.log(str_Random() + ' syntaxParser duration: ' + (Date.now() - time) + 'ms');
+    console.log(randomMarker() + ' syntaxParser duration: ' + (Date.now() - time) + 'ms');
     return str;
 }
 
@@ -708,7 +708,7 @@ function bracketOrderProblems(text) {
     return problems;
 }
 
-function afterParseFunction(str, targetElementId, hasError, savedLatestInputTime) {
+function renderParsedQuery(str, targetElementId, hasError, savedLatestInputTime) {
     document.getElementById(targetElementId).innerHTML = str;
     // The query as text, for the bracket checks
     const bracketText = withoutQuotedText(document.getElementById(targetElementId).textContent);
@@ -857,7 +857,7 @@ function afterParseFunction(str, targetElementId, hasError, savedLatestInputTime
         });
     }
 
-    console.log(str_Random() + ' afterParseFunction duration: ' + (Date.now() - time) + 'ms');
+    console.log(randomMarker() + ' renderParsedQuery duration: ' + (Date.now() - time) + 'ms');
 }
 
 // Determine edit scope

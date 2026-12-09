@@ -120,7 +120,7 @@ if (ws) {
         }
         if (event.data.type === 'clearQuery') {
             $(() => {
-                clearButtonFunc();
+                clearQuery();
                 // It may have removed an open scope edit, whose focusout may not fire.
                 setEditMode(false);
             });

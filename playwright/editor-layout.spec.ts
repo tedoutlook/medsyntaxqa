@@ -36,8 +36,8 @@ test.describe('EDITOR layout: structure', () => {
     });
 
     test('hidden-by-default parts stay hidden on load', async ({page}) => {
-        await expect(page.locator('#myDropdown')).toBeHidden();
-        await expect(page.locator('#myModal')).toBeHidden();
+        await expect(page.locator('#menu-dropdown')).toBeHidden();
+        await expect(page.locator('#help-image-modal')).toBeHidden();
         await expect(page.locator('.warning-medsyntax:visible')).toHaveCount(0);
     });
 
@@ -96,7 +96,7 @@ test.describe('EDITOR layout: visual', () => {
     // The demo GIF in the manual animates, so mask it out of every screenshot.
     const screenshotOptions = (page) => ({
         fullPage: true,
-        mask: [page.locator('#myImg')],
+        mask: [page.locator('#help-image')],
         maxDiffPixelRatio: 0,
     });
 

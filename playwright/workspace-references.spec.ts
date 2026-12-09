@@ -27,7 +27,7 @@ const titles = (page: Page) => workspaceItems(page).locator('.item-title')
 
 /** Click a card's button at once, without waiting for anything. n is a position, from 0. */
 const clickNow = (page: Page, n: number, name: string) => page.evaluate(([position, part]) =>
-    (document.querySelectorAll('#myList li.item')[position as number].querySelector(`[data-part="${part}"]`) as HTMLElement).click(),
+    (document.querySelectorAll('#item-list li.item')[position as number].querySelector(`[data-part="${part}"]`) as HTMLElement).click(),
 [n, name] as const);
 
 async function fakeClipboard(page: Page) {
@@ -46,7 +46,7 @@ async function fakeClipboard(page: Page) {
 /** What Copy full query copies of item n; the text of Copy query for an item without references; '' if it can't. */
 async function fullQuery(page: Page, n: number): Promise<string> {
     return page.evaluate(async (position) => {
-        const item = document.querySelectorAll('#myList li.item')[position];
+        const item = document.querySelectorAll('#item-list li.item')[position];
         const full = item.querySelector('[data-part="copy-full"]') as HTMLButtonElement;
         const copy = full.hidden ? item.querySelector('[data-part="copy"]') as HTMLButtonElement : full;
         (window as any).copied = [];
@@ -350,7 +350,7 @@ test.describe('References: moving items', () => {
     test('M8. move fast, all in one go, up and down', async ({page}) => {
         await openWorkspace(page, base);
         await page.evaluate(() => {
-            const click = (n: number, part: string) => (document.querySelectorAll('#myList li.item')[n]
+            const click = (n: number, part: string) => (document.querySelectorAll('#item-list li.item')[n]
                 .querySelector(`[data-part="${part}"]`) as HTMLElement).click();
             click(0, 'down'); // b a C D
             click(1, 'down'); // b C a D
@@ -802,7 +802,7 @@ test.describe('References: typing in the query box (R1, R3)', () => {
             // Its messages arrive after all the moves.
             box.value += ' OR xx';
             (window as any).eval("syntaxCheck('query-input1', 'medsyntax-target1')");
-            const click = (n: number, part: string) => (window.parent.document.querySelectorAll('#myList li.item')[n]
+            const click = (n: number, part: string) => (window.parent.document.querySelectorAll('#item-list li.item')[n]
                 .querySelector(`[data-part="${part}"]`) as HTMLElement).click();
             click(0, 'down');
             box.value += ' OR yy';
