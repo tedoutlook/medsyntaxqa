@@ -3,19 +3,31 @@
 //
 // A reference is a word of its own, outside quotes. A missing one has a question mark: #3? was item 3 until it was
 // removed (Undo makes it #3 again), #? was removed before that.
-
-// a quoted part as in editor.js (quotedTermRe), or what is before a reference and the reference
-const referenceOrQuotesRe = /(["'])(?:(?=(\\?))\2.)*?\1|(^|[\s()])#([1-9][0-9]{0,5}\??|\?)(?=$|[\s()])/g;
+//
+// prefix: how the chosen database writes a reference (MedsyntaxDatabases.referencePrefix): '#' (#3), '' (Ovid: 3)
+// or 'S' (EBSCO: S3). #3 is a reference in every database; the WORKSPACE writes it in the database's form.
 
 const maximumFullQueryLength = 1000000;
 
-// [{key, start, end}] with key '3', '3?' or '?'; from start to end is the text with its #
-function findReferences(text) {
-    return [...text.matchAll(referenceOrQuotesRe)]
-        .filter((match) => match[4] !== undefined)
+// a quoted part as in editor.js (quotedTermRe), or what is before a reference and the reference
+const referenceOrQuotesRes = {};
+
+function referenceOrQuotesRe(prefix) {
+    if (!referenceOrQuotesRes[prefix]) {
+        const marker = prefix === '#' ? '#' : prefix === '' ? '#?' : '(?:#|' + prefix + ')';
+        referenceOrQuotesRes[prefix] = new RegExp('(["\'])(?:(?=(\\\\?))\\2.)*?\\1|(^|[\\s()])(' + marker
+            + ')([1-9][0-9]{0,5}\\??|\\?)(?=$|[\\s()])', 'g');
+    }
+    return referenceOrQuotesRes[prefix];
+}
+
+// [{key, start, end}] with key '3', '3?' or '?'; from start to end is the text with its # (or S, or nothing)
+function findReferences(text, prefix = '#') {
+    return [...text.matchAll(referenceOrQuotesRe(prefix))]
+        .filter((match) => match[5] !== undefined)
         .map((match) => {
             const start = match.index + match[3].length;
-            return {key: match[4], start, end: start + 1 + match[4].length};
+            return {key: match[5], start, end: start + match[4].length + match[5].length};
         });
 }
 
@@ -28,13 +40,14 @@ function renumberedKey(key, mapping) {
 }
 
 // All references at once, so #1 to #2 and #2 to #1 don't run into each other. positions are places in the text,
-// such as the cursor; the result has their new places.
-function renumberText(text, mapping, positions = []) {
+// such as the cursor; the result has their new places. The references are found with prefix and written with
+// newPrefix, so #3 becomes 3 in Ovid.
+function renumberText(text, mapping, positions = [], prefix = '#', newPrefix = prefix) {
     let result = '';
     let done = 0;
     const newPositions = [...positions];
-    findReferences(text).forEach(({key, start, end}) => {
-        const newReference = '#' + renumberedKey(key, mapping);
+    findReferences(text, prefix).forEach(({key, start, end}) => {
+        const newReference = newPrefix + renumberedKey(key, mapping);
         result += text.slice(done, start);
         const newStart = result.length;
         result += newReference;
@@ -84,8 +97,8 @@ function inBrackets(query) {
 //  - references: {key: problem or ''} of its own references
 //  - full: the query with the full queries of its references in it ('' if there is a problem)
 //  - problem: why it can't be used, or ''
-function resolveQueries(queries) {
-    const own = queries.map((query) => [...new Set(findReferences(query).map(({key}) => key))]);
+function resolveQueries(queries, prefix = '#') {
+    const own = queries.map((query) => [...new Set(findReferences(query, prefix).map(({key}) => key))]);
     const targets = own.map((keys) => keys.map((key) => key.endsWith('?') ? -1 : key - 1)
         .filter((target) => target >= 0 && target < queries.length));
 
@@ -154,7 +167,7 @@ function resolveQueries(queries) {
     };
     // '' if it is too long
     const fullQuery = (query) => {
-        const found = findReferences(query);
+        const found = findReferences(query, prefix);
         const length = found.reduce((sum, {key}) => sum + results[key - 1].full.length + 2, query.length);
         if (length > maximumFullQueryLength) {
             return '';

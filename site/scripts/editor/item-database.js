@@ -30,9 +30,22 @@ function databaseWarning({key, text, at, count}) {
 
 function drawDatabaseFindings() {
     const query = document.getElementById('query-input1').value;
-    const found = MedsyntaxDatabases.findings(query, itemDatabase, findReferences(query));
+    const references = findReferences(query, MedsyntaxDatabases.referencePrefix(itemDatabase));
+    const found = MedsyntaxDatabases.findings(query, itemDatabase, references);
     databaseWarnings.replaceChildren(...found.map(databaseWarning));
     databaseWarnings.hidden = found.length === 0;
+}
+
+// A database (id or null) from the WORKSPACE: in itemState, or at once when it renumbers this item's references
+// (renumberItemReferences). Which words are references can change with it (Ovid: 1, EBSCO: S1).
+function setItemDatabase(database) {
+    if (database === itemDatabase) {
+        return;
+    }
+    itemDatabase = database;
+    databaseWarnings.dataset.database = database || '';
+    drawDatabaseFindings();
+    drawReferences();
 }
 
 if (ws) {
@@ -45,12 +58,7 @@ if (ws) {
         // Only the WORKSPACE, from our own origin. A missing database is no database.
         if (event.origin === window.location.origin && event.source === window.parent && event.data
             && event.data.type === 'itemState') {
-            const database = event.data.payload.database || null;
-            if (database !== itemDatabase) {
-                itemDatabase = database;
-                databaseWarnings.dataset.database = database || '';
-                drawDatabaseFindings();
-            }
+            setItemDatabase(event.data.payload.database || null);
         }
     });
 }

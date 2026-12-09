@@ -90,10 +90,17 @@ function setQueryString(item, queryString) {
 
 // --- References to other items (#3) in queries: ../references.js
 
-function renumberedQueryString(queryString, mapping) {
+// How the chosen database writes a reference: '#' (#3), '' (Ovid: 3) or 'S' (EBSCO: S3).
+function referencePrefix() {
+    return MedsyntaxDatabases.referencePrefix(chosenDatabaseId());
+}
+
+// from, to: the database before and after (ids or null), when the choice changes.
+function renumberedQueryString(queryString, mapping, from = chosenDatabaseId(), to = from) {
     const params = new URLSearchParams(queryString);
     const query = decompress(params.get('query'));
-    const renumbered = renumberText(query, mapping).text;
+    const renumbered = renumberText(query, mapping, [], MedsyntaxDatabases.referencePrefix(from),
+        MedsyntaxDatabases.referencePrefix(to)).text;
     if (renumbered === query) {
         return queryString;
     }
@@ -101,15 +108,15 @@ function renumberedQueryString(queryString, mapping) {
     return params.toString();
 }
 
-function renumberItem(item, mapping, willReload) {
+function renumberItem(item, mapping, willReload, from = chosenDatabaseId(), to = from) {
     const itemWindow = item.frame.contentWindow;
     if (!willReload && itemWindow && itemWindow.itemIsReady) {
         // Also for a query without these references: an open scope edit can have them.
-        itemWindow.renumberItemReferences(mapping);
+        itemWindow.renumberItemReferences(mapping, from, to);
         currentQueryString(item);
         return;
     }
-    const queryString = renumberedQueryString(item.queryString, mapping);
+    const queryString = renumberedQueryString(item.queryString, mapping, from, to);
     if (queryString === item.queryString) {
         return;
     }
@@ -150,7 +157,7 @@ function withItemAt(list, position, item) {
 }
 
 function resolvedItems() {
-    return resolveQueries(items.map(itemQuery));
+    return resolveQueries(items.map(itemQuery), referencePrefix());
 }
 
 // Tells each item about its references, and shows what can be copied.
@@ -656,7 +663,8 @@ function showExample(example) {
     example.forEach(([title, query], position) => {
         placeItem(createItem(new URLSearchParams({
             querytitle: LZString.compressToEncodedURIComponent(title),
-            query: LZString.compressToEncodedURIComponent(query),
+            // its references (#1) in the form of the chosen database
+            query: LZString.compressToEncodedURIComponent(renumberText(query, {}, [], '#', referencePrefix()).text),
         }).toString()), position);
     });
     refreshList();
@@ -902,8 +910,20 @@ function showDatabaseSub() {
 MedsyntaxDatabases.databases.forEach((database) => databaseChoice.add(new Option(database.label, database.id)));
 databaseChoice.value = MedsyntaxDatabases.byId(new URLSearchParams(window.location.search).get('db'))?.id || '';
 showDatabaseSub();
+// The database whose form the references in the queries have (#1, Ovid 1, EBSCO S1).
+let databaseOfReferences = chosenDatabaseId();
 databaseChoice.addEventListener('change', () => {
     showDatabaseSub();
+    const from = databaseOfReferences;
+    const to = chosenDatabaseId();
+    databaseOfReferences = to;
+    if (MedsyntaxDatabases.referencePrefix(from) !== MedsyntaxDatabases.referencePrefix(to)) {
+        // The references in every query in the new form. Undo would bring back a query in the old one.
+        clearUndo();
+        items.forEach(currentQueryString);
+        items.forEach((item) => renumberItem(item, {}, false, from, to));
+        refreshReferences();
+    }
     items.forEach(sendItemState);
     writeLink();
 });
