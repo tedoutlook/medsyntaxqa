@@ -5,7 +5,8 @@ import {
 } from './helpers';
 
 // References between items in the syntax of the WORKSPACE's database: Ovid numbers its search lines 1, EBSCO S1,
-// the others #1 (refPrefix in site/scripts/databases.js, references.js). #1 is a reference in every database.
+// the others #1 (refPrefix in site/scripts/databases.js, references.js). A typed #1 in Ovid or EBSCO is a reference
+// with a problem until something rewrites it (renumbering, opening a link, another database).
 
 const databaseChoice = (page: Page) => page.getByLabel('Database', {exact: true});
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true});
@@ -126,13 +127,35 @@ test.describe('choosing another database', () => {
         await expectQueries(page, ['aa', '#1 OR 1']);
     });
 
-    test('a query typed after the switch keeps what was typed', async ({page}) => {
-        await openWorkspace(page, [{query: 'aa'}, {query: 'bb'}]);
+    test('a typed #1 stays as typed, as a reference with a problem', async ({page}) => {
+        await openWorkspace(page, [{query: 'aa'}, {query: 'bb'}, {query: 'cc'}]);
         await databaseChoice(page).selectOption({label: 'Ovid'});
         await expect(itemFrame(page, 1).locator('#warnings-database')).toHaveAttribute('data-database', 'ovid');
         await enterItemQuery(page, 1, '#1 OR 1');
+        await enterItemQuery(page, 2, '2');
         await expect(chips(page, 1)).toHaveText(['#1', '1']);
-        await expect(workspaceItem(page, 1).locator('[data-part="copy-full"]')).toBeEnabled();
-        await expectQueries(page, ['aa', '#1 OR 1']);
+        await expect(problemChips(page, 1)).toHaveText(['#1']);
+        await expect(problemChips(page, 1)).toHaveAttribute('title', '#1: Ovid writes a reference as 1');
+        await expect(warning(page, 1)).toHaveText('#1: Ovid writes a reference as 1.');
+        await expect(workspaceItem(page, 1).locator('[data-part="copy-full"]')).toBeDisabled();
+        // An item that refers to it has a problem too.
+        await expect(problemChips(page, 2)).toHaveText(['2']);
+        await expectQueries(page, ['aa', '#1 OR 1', '2']);
+
+        // Renumbering rewrites it, and the problem is gone.
+        await button(page, 'Duplicate query 1').click();
+        await waitForItems(page, 4);
+        await expectQueries(page, ['aa', 'aa', '1 OR 1', '3']);
+        await expect(problemChips(page, 2)).toHaveCount(0);
+        await expect(warning(page, 2)).toBeHidden();
+        await expect(workspaceItem(page, 2).locator('[data-part="copy-full"]')).toBeEnabled();
+        await expect(problemChips(page, 3)).toHaveCount(0);
+    });
+
+    test('in EBSCO, a typed #1 has a problem too', async ({page}) => {
+        await openWithDatabase(page, [{query: 'aa'}, {query: 'bb'}], 'ebsco');
+        await enterItemQuery(page, 1, 'S1 OR #1');
+        await expect(problemChips(page, 1)).toHaveText(['#1']);
+        await expect(warning(page, 1)).toHaveText('#1: EBSCO writes a reference as S1.');
     });
 });
