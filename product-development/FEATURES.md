@@ -118,7 +118,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [ ] A chip's tooltip can't be reached with the keyboard, and only its number and colour link it to its card. Not tested with a real screen reader
 - [ ] Apostrophes count as quotes (intended, see Syntax checks): `Crohn's` makes a referenced query "unbalanced", and text between two apostrophes is quoted, so a `#1` in it is no reference
 - [ ] After over 100 changes in 10 seconds in Safari the link lags behind; a reload in that time gives an older, but consistent, list
-- [ ] WebKit can stop loading an item's scripts during quick changes (already so before references). The item then loads again after about 1.5 seconds, at most three times; what was typed in it in that time can be lost
+- [x] WebKit can stop loading an item's scripts during quick changes (already so before references). The item loaded again after about 1.5 seconds, and what was typed in it in that time could be lost. It now loads again at once (at most three times), with what was typed in its query box. That WebKit stops the loads is not fixed
 
 ### Testing
 - [x] Add EDITOR edge-case tests: `playwright/editor-edge-cases.spec.ts`

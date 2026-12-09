@@ -283,7 +283,8 @@ function createItem(queryString) {
     frame.addEventListener('load', () => {
         item.loaded = true;
         item.sentReferences = null;
-        setTimeout(() => repairItem(item), repairTime);
+        // After the item's own ready handlers (jQuery runs them in a timeout of the item), which set itemIsReady.
+        frame.contentWindow.setTimeout(() => repairItem(item), 0);
         frame.contentWindow.addEventListener('wheel', stopCentering, {passive: true});
         sendItemState(item);
         sendToItem(item, 'setTitle', part(item, 'title').value);
@@ -301,14 +302,31 @@ function createItem(queryString) {
     return item;
 }
 
-// During quick changes, WebKit can stop loading an item's scripts. Then it loads again, at most three times.
-const repairTime = 1500;
+// During quick changes, WebKit can stop loading an item's scripts. Then it loads again at once, at most three times,
+// with what was typed in it while it loaded.
+const maxRepairs = 3;
 
 function repairItem(item) {
-    if (items.includes(item) && item.loaded && !item.frame.contentWindow.itemIsReady && item.repairs < 3) {
-        item.repairs++;
-        setFrameSource(item);
+    const itemWindow = item.frame.contentWindow;
+    if (!items.includes(item) || !item.loaded || !itemWindow || itemWindow.itemIsReady || item.repairs >= maxRepairs) {
+        return;
     }
+    item.repairs++;
+    currentQueryString(item);
+    keepTypedQuery(item, itemWindow);
+    setFrameSource(item);
+    writeLink();
+}
+
+// Without editor.js the item has no state of its own, but its query box is there and takes text.
+function keepTypedQuery(item, itemWindow) {
+    const box = itemWindow.document.getElementById('query-input1');
+    if (typeof itemWindow.itemQueryString === 'string' || !box || box.value.trim() === '') {
+        return;
+    }
+    const params = new URLSearchParams(item.queryString);
+    params.set('query', LZString.compressToEncodedURIComponent(box.value));
+    item.queryString = params.toString();
 }
 
 function setUpTitle(item) {
