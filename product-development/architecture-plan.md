@@ -1,0 +1,78 @@
+# Architecture plan: a cleaner structure for the JavaScript
+
+Status: **plan, not started** (December 2026).
+
+A plan to give the code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/`) a layered structure, guided by the SOLID principles, using ES modules. The site stays static: no bundler, no framework, no new runtime dependencies.
+
+## Where it stands
+
+- **Two large files.** `editor/editor.js` and `workspace/workspace.js` are about 1,035 lines each. Each mixes parsing, DOM rendering, URL state, clipboard, messaging and UI state.
+- **The parser produces HTML, not a structure.** `syntaxParser` runs regexes over a string and swaps in `<div>` markup, with placeholders (`specialColon`, `specialSlash`, ...) and fix-ups (`str.replace('class=embase', ...)`). A query can't be checked, tested or rendered without doing the other two.
+- **Shared globals.** The scripts share variables (`time`, `stringLatestString`, ...), depend on load order and are wired through inline `on…` handlers. The WORKSPACE calls item functions directly (`settleScopeEdit`, `renumberItemReferences`).
+- **The message protocol is spread out.** There are several `message` listeners and strings like `"<id>%index%<query>"`, with no shared definition between the two pages.
+- **Many `if (ws)` branches.** The EDITOR keeps checking whether it is embedded instead of being given its context.
+- **Some parts are already in good shape.** `databases.js` and `references.js` have no DOM, keep to one namespace and are driven by data: adding a database is adding data (Open/Closed). They are the model for the rest.
+
+## Target structure
+
+SOLID comes from class-based OO. In plain JS it works best as a pure core with a thin layer that touches the DOM: small modules with plain functions, not classes everywhere.
+
+```
+site/scripts/
+  core/          no DOM, pure functions; unit-testable in Node
+    tokenizer.js     text → tokens
+    parser.js        tokens → syntax tree (terms, operators, groups, fields)
+    rules/           one file per check: brackets.js, double-operator.js, quotes.js, ...
+    rules/index.js   the rule list: [{id, check(tree, database) → findings}]
+    references.js    (already like this)
+    databases.js     (already like this)
+  ui/
+    render-tree.js   syntax tree → DOM nodes
+    scope-editor.js  a small state machine: idle → hovering → editing → confirm / cancel
+    warnings-view.js findings → warning elements
+  infra/
+    url-state.js     LZString read/write, compatibility with existing links
+    clipboard.js
+    protocol.js      message types and payload builders/parsers, shared by both pages
+  hosts/
+    standalone-host.js   the EDITOR opened directly
+    workspace-host.js    the EDITOR as an item (postMessage)
+  editor-app.js      wiring only
+  workspace-app.js   wiring only
+```
+
+`third-party/` stays as it is: jQuery and the other vendored libraries keep their classic `<script>` tags, and modules use their globals.
+
+### How the principles apply
+
+- **S — Single Responsibility:** parsing, checking, rendering, persistence and messaging each live in their own module. The app files only wire them together.
+- **O — Open/Closed:** every warning is a rule object in a list. A new check means a new file in `core/rules/`, not another branch in `syntaxCheck`. The database findings (`databases.js`) move to the same rule interface.
+- **L — Liskov Substitution:** `standalone-host.js` and `workspace-host.js` implement the same interface (`saveState`, `reportEditMode`, `askBeforeScopeEdit`, ...), and the EDITOR works with either. This replaces the `if (ws)` branches.
+- **I — Interface Segregation:** all traffic between the WORKSPACE and its items goes through the messages defined in `protocol.js`; the WORKSPACE no longer calls item functions directly. That message list is the one, narrow contract between the two pages.
+- **D — Dependency Inversion:** the core depends on nothing. The UI gets its host, URL state and clipboard passed in (`createEditor({host, urlState, clipboard})`) instead of calling `window.parent.postMessage` or `history.replaceState` itself. This also makes the core testable without Playwright.
+
+## Steps
+
+Each step is its own small feature branch. The Playwright suite must pass after each one, and existing links must keep loading.
+
+1. **Pull the parser out.** `core/tokenizer.js` and `core/parser.js` return a syntax tree; `ui/render-tree.js` renders the same DOM as today. Add fast unit tests for the tree with Node's built-in test runner (`node --test`, no new dependency).
+2. **Add `infra/protocol.js`**, shared by both pages: the message types and payload formats. Replace the WORKSPACE's direct calls into items with messages.
+3. **Add the host interface** (`hosts/standalone-host.js`, `hosts/workspace-host.js`) and replace the `if (ws)` branches.
+4. **Turn the warnings into a rule list** (`core/rules/`), with the database findings in the same interface.
+5. **Split `workspace.js`** into an item-list model (order, Undo, `changeItems`), the link state (`url-state.js`) and the view.
+6. **Switch to ES modules** (`<script type="module">`), replacing inline `on…` handlers with `addEventListener`. Update the script-order rules in `CLAUDE.md`.
+
+Steps 1–5 can be done with the current classic scripts; step 6 then changes only how the files are loaded.
+
+## ES modules: consequences
+
+- **A server is needed.** Browsers refuse module scripts from `file://` pages (origin `null`), so the EDITOR no longer opens by double-clicking. The WORKSPACE already needs a server. `npm start` (`server.js`) and GitHub Pages are unaffected.
+- **Any static host works** (GitHub Pages, Netlify, Cloudflare Pages, Apache, nginx, S3), as long as it serves `.js` as `text/javascript`. Keep the `.js` extension rather than `.mjs`.
+- **Relative imports with the extension** (`import {parse} from './core/parser.js'`), so the pages keep working under a sub-path. No bare names.
+- **Modules are deferred and not global.** The rule that `<script>` tags must stay below the elements they need no longer applies, and inline `on…` handlers can't reach module functions.
+- **One request per module.** On HTTP/2 a few dozen small files are no problem.
+- **Browser support:** every current browser has supported modules since about 2018.
+
+## What to avoid
+
+Classes everywhere, a framework, or dependency-injection plumbing. Small modules with plain functions, plus one interface for hosts and one for rules, give most of the benefit.
