@@ -9,6 +9,11 @@ let knownWarning = '';
 const chipsElement = document.createElement('div');
 const referencesWarning = document.createElement('p');
 
+// How the WORKSPACE's database writes a reference: '#', '' (Ovid) or 'S' (EBSCO). itemDatabase: item-database.js.
+function itemReferencePrefix() {
+    return MedsyntaxDatabases.referencePrefix(itemDatabase);
+}
+
 function visualisationElement() {
     return document.getElementById('search-string');
 }
@@ -27,7 +32,7 @@ function visibleReferences() {
         texts.push({node: walker.currentNode, from: length, to: length + walker.currentNode.length});
         length += walker.currentNode.length;
     }
-    return findReferences(texts.map(({node}) => node.data).join('')).flatMap(({key, start, end}) => {
+    return findReferences(texts.map(({node}) => node.data).join(''), itemReferencePrefix()).flatMap(({key, start, end}) => {
         const text = texts.find(({from, to}) => start >= from && end <= to);
         return text ? [{key, node: text.node, start: start - text.from, end: end - text.from}] : [];
     });
@@ -50,7 +55,7 @@ function drawReferences() {
         const chip = document.createElement('span');
         chip.className = known.problem ? 'item-ref has-problem' : 'item-ref';
         chip.dataset.key = key;
-        chip.title = known.problem ? '#' + key + ': ' + known.problem : known.title;
+        chip.title = known.problem ? node.data.slice(start, end) + ': ' + known.problem : known.title;
         const range = document.createRange();
         range.setStart(node, start);
         range.setEnd(node, end);
@@ -58,9 +63,10 @@ function drawReferences() {
     });
 
     const problems = Object.entries(knownReferences).filter(([, known]) => known.problem);
-    const inQuery = new Set(findReferences(queryBoxElement.value).map(({key}) => key));
+    const prefix = itemReferencePrefix();
+    const inQuery = new Set(findReferences(queryBoxElement.value, prefix).map(({key}) => key));
     referencesWarning.textContent = problems.filter(([key]) => inQuery.has(key))
-        .map(([key, known]) => '#' + key + ': ' + known.problem + '.').concat(knownWarning || []).join(' ');
+        .map(([key, known]) => prefix + key + ': ' + known.problem + '.').concat(knownWarning || []).join(' ');
     referencesWarning.hidden = referencesWarning.textContent === '';
     drawChips();
     drawMarker();
@@ -88,25 +94,29 @@ function drawChips() {
     }));
 }
 
-// The WORKSPACE calls this, at once, when item numbers change: its link and the item then never differ.
-function renumberItemReferences(mapping) {
+// The WORKSPACE calls this, at once, when item numbers change: its link and the item then never differ. Also when
+// its database changes (from, to: database ids or null), which can change how references are written (#1, 1, S1).
+function renumberItemReferences(mapping, from = itemDatabase, to = from) {
+    const prefix = MedsyntaxDatabases.referencePrefix(from);
+    const newPrefix = MedsyntaxDatabases.referencePrefix(to);
     const box = queryBoxElement;
-    const renumbered = renumberText(box.value, mapping, [box.selectionStart, box.selectionEnd]);
+    const renumbered = renumberText(box.value, mapping, [box.selectionStart, box.selectionEnd], prefix, newPrefix);
     const input = document.getElementById('dynamic-input');
     if (input) {
-        renumberScopeEdit(input, mapping);
+        renumberScopeEdit(input, mapping, prefix, newPrefix);
     }
-    if (renumbered.text === box.value) {
+    const changed = renumbered.text !== box.value;
+    const hadFocus = document.activeElement === box;
+    box.value = renumbered.text;
+    setItemDatabase(to);
+    if (!changed) {
         return;
     }
-    const hadFocus = document.activeElement === box;
     if (input) {
-        box.value = renumbered.text;
         stringLatestString = box.value; // already shown: rendering it would close the edit
         updateUrl('query', LZString.compressToEncodedURIComponent(box.value));
         return;
     }
-    box.value = renumbered.text;
     syntaxCheck('query-input1', 'medsyntax-target1');
     if (hadFocus) {
         box.setSelectionRange(...renumbered.positions);
@@ -114,15 +124,15 @@ function renumberItemReferences(mapping) {
 }
 
 // The text in the edit, and around it
-function renumberScopeEdit(input, mapping) {
+function renumberScopeEdit(input, mapping, prefix, newPrefix) {
     [...visibleReferences()].reverse().forEach(({key, node, start, end}) => {
         const newKey = renumberedKey(key, mapping);
-        node.replaceData(start, end - start, '#' + newKey);
+        node.replaceData(start, end - start, newPrefix + newKey);
         if (node.parentElement.classList.contains('item-ref')) {
             node.parentElement.dataset.key = newKey;
         }
     });
-    const renumbered = renumberText(input.value, mapping, [input.selectionStart, input.selectionEnd]);
+    const renumbered = renumberText(input.value, mapping, [input.selectionStart, input.selectionEnd], prefix, newPrefix);
     if (renumbered.text !== input.value) {
         input.value = renumbered.text;
         if (document.activeElement === input) {
@@ -144,7 +154,7 @@ if (ws) {
         window.itemIsReady = document.body.classList.contains('ws-iframe-body')
             && typeof LZString === 'object' && typeof grayscale === 'boolean' && typeof openQueryBox === 'function'
             && typeof drawMarker === 'function' && typeof renumberText === 'function'
-            && typeof drawDatabaseFindings === 'function';
+            && typeof setItemDatabase === 'function';
     });
     chipsElement.id = 'item-refs';
     chipsElement.setAttribute('aria-hidden', 'true'); // the visualisation has the text

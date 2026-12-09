@@ -11,6 +11,7 @@
 const MedsyntaxDatabases = (() => {
     // Each database: how its syntax looks, which syntax families it accepts, its field codes,
     // and an example of how to write each kind of search there (used in the warnings).
+    // refPrefix: how it writes a reference to an earlier search line (references.js): Ovid 1, EBSCO S1; # without it.
     // Families: see syntaxSpans(). Kinds: field, subject, prox, limit.
     const databases = [
         {
@@ -33,7 +34,7 @@ const MedsyntaxDatabases = (() => {
             }
         },
         {
-            id: 'ovid', label: 'Ovid', sub: 'MEDLINE or Embase via Ovid', notOp: 'NOT',
+            id: 'ovid', refPrefix: '', label: 'Ovid', sub: 'MEDLINE or Embase via Ovid', notOp: 'NOT',
             accepts: ['ovid-field', 'ovid-heading', 'ovid-mp', 'adj'], wild: ['*', '$', '#', '?'],
             codes: new Set('ab af an au ax bt by ca cm cp cr ct cy dc dd di dj dm dp dq ds dt dv ec ed ep fs fx gs hw id in ip is jc jn jw jx kf kw la lg mp mf mh ms nm no ot pa pg ph pm ps pt px rd rn rs rw rx sh so st su sy ti tm tn tw tx ui up vo xs yr'.split(' ')),
             how: {
@@ -44,7 +45,7 @@ const MedsyntaxDatabases = (() => {
         // CINAHL and MEDLINE on EBSCOhost share the syntax, but not the thesaurus: CINAHL Subject Headings
         // or MeSH, both written as (MH "Term+").
         {
-            id: 'ebsco', label: 'CINAHL (EBSCO)', sub: 'CINAHL via EBSCOhost', notOp: 'NOT',
+            id: 'ebsco', refPrefix: 'S', label: 'CINAHL (EBSCO)', sub: 'CINAHL via EBSCOhost', notOp: 'NOT',
             accepts: ['ebsco-field', 'ebsco-prox'], wild: ['*', '?', '#'],
             how: {
                 field: 'write TI diabet* OR AB diabet*', subject: 'write (MH "Diabetes Mellitus+")', prox: 'write hand N3 hygiene',
@@ -52,7 +53,7 @@ const MedsyntaxDatabases = (() => {
             }
         },
         {
-            id: 'medlineebsco', label: 'MEDLINE (EBSCO)', sub: 'MEDLINE via EBSCOhost, with MeSH headings', notOp: 'NOT',
+            id: 'medlineebsco', refPrefix: 'S', label: 'MEDLINE (EBSCO)', sub: 'MEDLINE via EBSCOhost, with MeSH headings', notOp: 'NOT',
             accepts: ['ebsco-field', 'ebsco-prox'], wild: ['*', '?', '#'],
             how: {
                 field: 'write TI diabet* OR AB diabet*', subject: 'write (MH "Diabetes Mellitus+") with a MeSH term', prox: 'write hand N3 hygiene',
@@ -62,7 +63,7 @@ const MedsyntaxDatabases = (() => {
         // APA PsycInfo: the same platforms as above, but with APA Thesaurus headings and PsycINFO fields
         // such as id (key concepts), tm (tests & measures), ag (age group), po (population), md (methodology).
         {
-            id: 'psycovid', label: 'PsycINFO (Ovid)', sub: 'APA PsycInfo via Ovid', notOp: 'NOT',
+            id: 'psycovid', refPrefix: '', label: 'PsycINFO (Ovid)', sub: 'APA PsycInfo via Ovid', notOp: 'NOT',
             accepts: ['ovid-field', 'ovid-heading', 'ovid-mp', 'adj'], wild: ['*', '$', '#', '?'],
             codes: new Set(('ab af ag an au bt by ca cc cm cp cq cr ct cy dc dd di dm dp ds dt ec ed fm fs hw id in ip is jn jw jx kw la lg lo md mh mp ' +
                 'no ot pg ph po ps pt pu rd rf sh so st su tc ti tm tn tw tx ug ui up vo xs yr').split(' ')),
@@ -72,7 +73,7 @@ const MedsyntaxDatabases = (() => {
             }
         },
         {
-            id: 'psycebsco', label: 'PsycINFO (EBSCO)', sub: 'APA PsycInfo via EBSCOhost', notOp: 'NOT',
+            id: 'psycebsco', refPrefix: 'S', label: 'PsycINFO (EBSCO)', sub: 'APA PsycInfo via EBSCOhost', notOp: 'NOT',
             accepts: ['ebsco-field', 'ebsco-prox'], wild: ['*', '?', '#'],
             // PsycInfo has no MH/MM (those are CINAHL and MEDLINE): its subject headings are DE, major ones MJ.
             codes: new Set('ti ab su tx kw au so pt de mj zu zt af la jn an is ib'.split(' ')),
@@ -138,6 +139,9 @@ const MedsyntaxDatabases = (() => {
 
     // The database with this id, or null: no database (also for an id that is not in the list).
     const byId = (id) => databases.find((database) => database.id === id) || null;
+
+    // What a reference to another item starts with in this database: '#' (#1), '' (Ovid: 1) or 'S' (EBSCO: S1).
+    const referencePrefix = (id) => byId(id)?.refPrefix ?? '#';
 
     // Who uses a syntax family, for "this is ... syntax" in the warning.
     const familyOwner = {
@@ -430,5 +434,5 @@ const MedsyntaxDatabases = (() => {
         return [...found.values()];
     }
 
-    return {databases, byId, findings};
+    return {databases, byId, referencePrefix, findings};
 })();
