@@ -5,7 +5,8 @@
 // removed (Undo makes it #3 again), #? was removed before that.
 //
 // prefix: how the chosen database writes a reference (MedsyntaxDatabases.referencePrefix): '#' (#3), '' (Ovid: 3)
-// or 'S' (EBSCO: S3). #3 is a reference in every database; the WORKSPACE writes it in the database's form.
+// or 'S' (EBSCO: S3). #3 is a reference in every database, but where the database writes 3 or S3 it has a problem
+// (referenceKey) until it is rewritten: renumbering and a change of database write the database's form.
 
 const maximumFullQueryLength = 1000000;
 
@@ -21,14 +22,26 @@ function referenceOrQuotesRe(prefix) {
     return referenceOrQuotesRes[prefix];
 }
 
-// [{key, start, end}] with key '3', '3?' or '?'; from start to end is the text with its # (or S, or nothing)
+// [{key, marker, start, end}] with key '3', '3?' or '?' and marker '#', 'S' or ''; from start to end is the text
+// with its marker
 function findReferences(text, prefix = '#') {
     return [...text.matchAll(referenceOrQuotesRe(prefix))]
         .filter((match) => match[5] !== undefined)
         .map((match) => {
             const start = match.index + match[3].length;
-            return {key: match[5], start, end: start + match[4].length + match[5].length};
+            return {key: match[5], marker: match[4], start, end: start + match[4].length + match[5].length};
         });
+}
+
+// The key under which resolveQueries reports a reference: '#3' for a #3 in a database that writes 3 or S3, because
+// it has a problem that 3 itself doesn't have.
+function referenceKey({key, marker}, prefix) {
+    return marker === '#' && prefix !== '#' ? '#' + key : key;
+}
+
+// How a reported key is written in a message: #3, 3 or S3.
+function referenceText(key, prefix) {
+    return key.startsWith('#') ? key : prefix + key;
 }
 
 // The new key of a reference. mapping: {'3': '2', '5': '5?', '5?': '5'}; '*?' is for every missing one.
@@ -98,8 +111,9 @@ function inBrackets(query) {
 //  - full: the query with the full queries of its references in it ('' if there is a problem)
 //  - problem: why it can't be used, or ''
 function resolveQueries(queries, prefix = '#') {
-    const own = queries.map((query) => [...new Set(findReferences(query, prefix).map(({key}) => key))]);
-    const targets = own.map((keys) => keys.map((key) => key.endsWith('?') ? -1 : key - 1)
+    const own = queries.map((query) => [...new Set(findReferences(query, prefix).map((found) => referenceKey(found, prefix)))]);
+    // #3 in Ovid (a problem) leads nowhere.
+    const targets = own.map((keys) => keys.map((key) => key.endsWith('?') || key.startsWith('#') ? -1 : key - 1)
         .filter((target) => target >= 0 && target < queries.length));
 
     // What each query leads to, through others too
@@ -154,6 +168,9 @@ function resolveQueries(queries, prefix = '#') {
     };
     const referenceProblem = (index, key) => {
         const target = key - 1;
+        if (key.startsWith('#')) {
+            return (prefix === '' ? 'Ovid' : 'EBSCO') + ' writes a reference as ' + prefix + key.slice(1);
+        }
         if (key.endsWith('?')) {
             return 'this query was removed';
         }

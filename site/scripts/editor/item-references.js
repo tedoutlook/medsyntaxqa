@@ -32,9 +32,9 @@ function visibleReferences() {
         texts.push({node: walker.currentNode, from: length, to: length + walker.currentNode.length});
         length += walker.currentNode.length;
     }
-    return findReferences(texts.map(({node}) => node.data).join(''), itemReferencePrefix()).flatMap(({key, start, end}) => {
+    return findReferences(texts.map(({node}) => node.data).join(''), itemReferencePrefix()).flatMap(({key, marker, start, end}) => {
         const text = texts.find(({from, to}) => start >= from && end <= to);
-        return text ? [{key, node: text.node, start: start - text.from, end: end - text.from}] : [];
+        return text ? [{key, marker, node: text.node, start: start - text.from, end: end - text.from}] : [];
     });
 }
 
@@ -45,9 +45,12 @@ function drawReferences() {
         chip.replaceWith(...chip.childNodes);
         parent.normalize();
     });
+    const prefix = itemReferencePrefix();
     const references = visibleReferences();
     // From the end, so that the places before it in the same text stay right.
-    [...references].reverse().forEach(({key, node, start, end}) => {
+    [...references].reverse().forEach((reference) => {
+        const {node, start, end} = reference;
+        const key = referenceKey(reference, prefix); // #1 in Ovid has a problem that 1 doesn't have
         const known = knownReferences[key];
         if (!known || !node.parentElement.classList.contains('term')) {
             return;
@@ -63,10 +66,9 @@ function drawReferences() {
     });
 
     const problems = Object.entries(knownReferences).filter(([, known]) => known.problem);
-    const prefix = itemReferencePrefix();
-    const inQuery = new Set(findReferences(queryBoxElement.value, prefix).map(({key}) => key));
+    const inQuery = new Set(findReferences(queryBoxElement.value, prefix).map((found) => referenceKey(found, prefix)));
     referencesWarning.textContent = problems.filter(([key]) => inQuery.has(key))
-        .map(([key, known]) => prefix + key + ': ' + known.problem + '.').concat(knownWarning || []).join(' ');
+        .map(([key, known]) => referenceText(key, prefix) + ': ' + known.problem + '.').concat(knownWarning || []).join(' ');
     referencesWarning.hidden = referencesWarning.textContent === '';
     drawChips();
     drawMarker();
