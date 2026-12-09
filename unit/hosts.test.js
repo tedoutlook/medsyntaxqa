@@ -1,0 +1,237 @@
+// Unit tests for the hosts of the EDITOR (site/scripts/hosts/), without a browser: npm run unit-test.
+// Each host gets a fake window, so these show what it does with the page around the EDITOR.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const context = vm.createContext({URLSearchParams});
+for (const file of ['infra/protocol.js', 'hosts/standalone-host.js', 'hosts/workspace-host.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../site/scripts', file), 'utf8'), context, {filename: file});
+}
+const [MedsyntaxProtocol, MedsyntaxStandaloneHost, MedsyntaxWorkspaceHost] = vm.runInContext(
+    '[MedsyntaxProtocol, MedsyntaxStandaloneHost, MedsyntaxWorkspaceHost]', context);
+
+const origin = 'http://127.0.0.1:8080';
+const interfaceNames = ['linkParams', 'saveLink', 'flushLink', 'replaceStartLink', 'dropPendingLink',
+    'onHistoryChange', 'reportEditMode', 'send', 'otherScopeEditIsOpen', 'askBeforeScopeEdit', 'startUp',
+    'setUpItem', 'setUpStandalone'];
+
+// An element of the fake document
+function fakeElement(tag) {
+    const classes = new Set();
+    return {tag, children: [], classList: {add: (name) => classes.add(name), contains: (name) => classes.has(name)},
+        appendChild(child) { this.children.push(child); }};
+}
+
+// A window with timers you run by hand, a history that records its changes, and a document with listeners
+function fakeWindow({search = '', parent} = {}) {
+    const listeners = (target) => (type, listener) => (target.listeners[type] ||= []).push(listener);
+    const head = fakeElement('head');
+    const document = {visibilityState: 'visible', listeners: {}, head, body: fakeElement('body'),
+        getElementById: (id) => head.children.find((child) => child.id === id) || null,
+        createElement: fakeElement};
+    document.addEventListener = listeners(document);
+    const win = {listeners: {}, timers: new Map(), nextTimer: 1, posted: [], history: [], document,
+        location: {origin, search},
+        setTimeout(fn, delay) { this.timers.set(this.nextTimer, {fn, delay}); return this.nextTimer++; },
+        clearTimeout(id) { this.timers.delete(id); },
+        runTimers() {
+            const timers = [...this.timers.values()];
+            this.timers.clear();
+            timers.forEach(({fn}) => fn());
+        },
+        postMessage(data, targetOrigin) { this.posted.push({data, targetOrigin}); },
+        fire(type) { (this.listeners[type] || []).forEach((listener) => listener()); }};
+    win.addEventListener = listeners(win);
+    win.history = {entries: [],
+        pushState(state, title, url) { this.entries.push({push: url}); win.location.search = url; },
+        replaceState(state, title, url) { this.entries.push({replace: url}); win.location.search = url; }};
+    win.parent = parent || win;
+    return win;
+}
+
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test('both hosts have the same interface', () => {
+    const standalone = MedsyntaxStandaloneHost.create(fakeWindow());
+    const item = MedsyntaxWorkspaceHost.create(fakeWindow({parent: fakeWindow()}), '3', MedsyntaxProtocol);
+    for (const host of [standalone, item]) {
+        assert.deepEqual(Object.keys(host).sort(), [...interfaceNames].sort());
+        interfaceNames.forEach((name) => assert.equal(typeof host[name], 'function', name));
+    }
+});
+
+test('standalone: the link is written after a pause, as one history entry', () => {
+    const win = fakeWindow({search: '?query=a'});
+    const host = MedsyntaxStandaloneHost.create(win);
+    host.saveLink(new URLSearchParams('query=ab'));
+    host.saveLink(new URLSearchParams('query=abc'));
+    assert.deepEqual(win.history.entries, []);
+    assert.deepEqual([...win.timers.values()].map(({delay}) => delay), [MedsyntaxStandaloneHost.linkPause]);
+    win.runTimers();
+    assert.deepEqual(win.history.entries, [{push: '?query=abc'}]);
+});
+
+test('standalone: flushLink writes at once, and only a changed link', () => {
+    const win = fakeWindow({search: '?query=a'});
+    const host = MedsyntaxStandaloneHost.create(win);
+    host.flushLink();
+    host.saveLink(new URLSearchParams('query=a'));
+    host.flushLink();
+    host.saveLink(new URLSearchParams('query=b'));
+    host.flushLink();
+    assert.deepEqual(win.history.entries, [{push: '?query=b'}]);
+    assert.equal(win.timers.size, 0);
+});
+
+test('standalone: a refused link is tried again', () => {
+    const win = fakeWindow();
+    const host = MedsyntaxStandaloneHost.create(win);
+    let refuse = true;
+    const pushState = win.history.pushState;
+    win.history.pushState = function (...args) {
+        if (refuse) {
+            throw new Error('SecurityError');
+        }
+        pushState.apply(this, args);
+    };
+    host.saveLink(new URLSearchParams('query=x'));
+    host.flushLink();
+    assert.deepEqual([...win.timers.values()].map(({delay}) => delay), [1000]);
+    refuse = false;
+    win.runTimers();
+    assert.deepEqual(win.history.entries, [{push: '?query=x'}]);
+});
+
+test('standalone: the start-up link replaces the opened one; a dropped link is never written', () => {
+    const win = fakeWindow({search: '?query=a'});
+    const host = MedsyntaxStandaloneHost.create(win);
+    host.saveLink(new URLSearchParams('query=a&querytitle=t'));
+    host.replaceStartLink();
+    assert.deepEqual(win.history.entries, [{replace: '?query=a&querytitle=t'}]);
+    host.saveLink(new URLSearchParams('query=b'));
+    host.dropPendingLink();
+    win.runTimers();
+    host.flushLink();
+    assert.equal(win.history.entries.length, 1);
+});
+
+test('standalone: starts from the last state, writes before the page is left or hidden', () => {
+    const win = fakeWindow({search: '?query=a'});
+    const host = MedsyntaxStandaloneHost.create(win);
+    assert.equal(host.linkParams(null).toString(), 'query=a');
+    assert.equal(host.linkParams(new URLSearchParams('query=b')).toString(), 'query=b');
+    host.saveLink(new URLSearchParams('query=c'));
+    win.fire('pagehide');
+    host.saveLink(new URLSearchParams('query=d'));
+    win.document.visibilityState = 'hidden';
+    win.document.listeners.visibilitychange.forEach((listener) => listener());
+    assert.deepEqual(win.history.entries, [{push: '?query=c'}, {push: '?query=d'}]);
+});
+
+test('standalone: Back and Forward, no messages, no other scope edits, only standalone set-up', () => {
+    const win = fakeWindow();
+    const host = MedsyntaxStandaloneHost.create(win);
+    let restored = 0;
+    host.onHistoryChange(() => restored++);
+    win.fire('popstate');
+    assert.equal(restored, 1);
+    host.reportEditMode(true);
+    host.send('moveFocus', 1);
+    host.startUp();
+    assert.deepEqual(win.posted, []);
+    assert.equal(host.otherScopeEditIsOpen(), false);
+    const ran = [];
+    host.setUpItem(() => ran.push('item'));
+    host.setUpStandalone(() => ran.push('standalone'));
+    assert.deepEqual(ran, ['standalone']);
+});
+
+test('item: the state goes to the WORKSPACE at once, without ws, and only replaces the link', () => {
+    const workspace = fakeWindow();
+    const win = fakeWindow({search: '?ws=7&query=a', parent: workspace});
+    const host = MedsyntaxWorkspaceHost.create(win, '7', MedsyntaxProtocol);
+    const params = host.linkParams(new URLSearchParams('query=ignored'));
+    assert.equal(params.toString(), 'ws=7&query=a');
+    params.set('query', 'b');
+    host.saveLink(params);
+    assert.equal(win.itemQueryString, 'query=b');
+    assert.deepEqual(win.history.entries, [{replace: '?ws=7&query=b'}]);
+    assert.deepEqual(plain(workspace.posted), [{targetOrigin: origin,
+        data: {status: 'success', type: 'updateUrl', payload: '7%index%query=b'}}]);
+    // From now on it starts from its own newest state, also if the link is behind.
+    win.location.search = '?ws=7&query=old';
+    assert.equal(host.linkParams(null).toString(), 'query=b');
+    // Nothing waits, and Back and Forward are the WORKSPACE's.
+    let restored = 0;
+    host.onHistoryChange(() => restored++);
+    win.fire('popstate');
+    host.flushLink();
+    host.replaceStartLink();
+    assert.equal(restored, 0);
+    assert.equal(win.history.entries.length, 1);
+    assert.equal(win.timers.size, 0);
+});
+
+test('item: a refused link change keeps the state for the WORKSPACE', () => {
+    const workspace = fakeWindow();
+    const win = fakeWindow({parent: workspace});
+    win.history.replaceState = () => { throw new Error('SecurityError'); };
+    const host = MedsyntaxWorkspaceHost.create(win, '2', MedsyntaxProtocol);
+    host.saveLink(new URLSearchParams('query=x'));
+    assert.equal(win.itemQueryString, 'query=x');
+    assert.equal(workspace.posted.length, 1);
+});
+
+test('item: messages, and opened outside the WORKSPACE only its link to itself', () => {
+    const workspace = fakeWindow();
+    const host = MedsyntaxWorkspaceHost.create(fakeWindow({parent: workspace}), '1', MedsyntaxProtocol);
+    host.reportEditMode(true);
+    host.send('moveFocus', -1);
+    assert.deepEqual(plain(workspace.posted.map(({data}) => [data.type, data.payload])),
+        [['setEditMode', true], ['moveFocus', -1]]);
+
+    const alone = fakeWindow();
+    const aloneHost = MedsyntaxWorkspaceHost.create(alone, '1', MedsyntaxProtocol);
+    aloneHost.send('moveFocus', 1);
+    aloneHost.saveLink(new URLSearchParams('query=a'));
+    aloneHost.reportEditMode(false);
+    assert.deepEqual(plain(alone.posted.map(({data}) => data.type)), ['updateUrl', 'setEditMode']);
+});
+
+test('item: asks the WORKSPACE about other scope edits', () => {
+    const asked = [];
+    const workspace = fakeWindow();
+    const win = fakeWindow({parent: workspace});
+    const host = MedsyntaxWorkspaceHost.create(win, '1', MedsyntaxProtocol);
+    // A WORKSPACE without the function (still loading): no other edit.
+    assert.equal(host.otherScopeEditIsOpen(), false);
+    workspace.otherScopeEditIsOpen = (item) => item === win;
+    workspace.askBeforeScopeEdit = (item) => asked.push(item);
+    assert.equal(host.otherScopeEditIsOpen(), true);
+    host.askBeforeScopeEdit();
+    assert.deepEqual(asked, [win]);
+    // Opened outside the WORKSPACE: never.
+    const alone = fakeWindow();
+    alone.otherScopeEditIsOpen = () => true;
+    assert.equal(MedsyntaxWorkspaceHost.create(alone, '1', MedsyntaxProtocol).otherScopeEditIsOpen(), false);
+});
+
+test('item: start-up adds the look of an item once, and reports no scope edit', () => {
+    const workspace = fakeWindow();
+    const win = fakeWindow({parent: workspace});
+    const host = MedsyntaxWorkspaceHost.create(win, '1', MedsyntaxProtocol);
+    host.startUp();
+    host.startUp();
+    assert.ok(win.document.body.classList.contains('ws-iframe-body'));
+    assert.deepEqual(win.document.head.children.map(({id, href}) => [id, href]), [['iframeCss', './iframe.css']]);
+    assert.deepEqual(plain(workspace.posted.map(({data}) => [data.type, data.payload])),
+        [['setEditMode', false], ['setEditMode', false]]);
+    const ran = [];
+    host.setUpItem(() => ran.push('item'));
+    host.setUpStandalone(() => ran.push('standalone'));
+    assert.deepEqual(ran, ['item']);
+});

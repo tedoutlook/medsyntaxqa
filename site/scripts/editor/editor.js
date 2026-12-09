@@ -5,8 +5,13 @@ let queryParamsLatestParams;
 let restoringFromHistory = false;
 let time = Date.now();
 let latestInputTime = Date.now();
-// the item's id when embedded in the WORKSPACE, otherwise null
-const ws = new URLSearchParams(window.location.search).get('ws');
+// The page the EDITOR runs in (hosts/): opened directly, or an item of the WORKSPACE (?ws=<id>). The EDITOR asks
+// its host, instead of checking where it runs.
+const editorHost = (() => {
+    const itemId = new URLSearchParams(window.location.search).get('ws');
+    return itemId ? MedsyntaxWorkspaceHost.create(window, itemId, MedsyntaxProtocol)
+        : MedsyntaxStandaloneHost.create(window);
+})();
 
 $(document).ready(function () {
     $(document).click(function (event) {
@@ -50,33 +55,11 @@ $(document).ready(function () {
     const input = document.getElementById("query-input1");
     textAreaAdjust(input);
 
-    // indien workspace (iframe)
-    if (ws) {
-        // console.log('ws: ' + ws);
-
-        // load iframe css
-        $("body").addClass("ws-iframe-body");
-        const cssId = 'iframeCss';
-        if (!document.getElementById(cssId)) {
-            const head = document.getElementsByTagName('head')[0];
-            const link = document.createElement('link');
-            link.id = cssId;
-            link.rel = 'stylesheet';
-            link.type = 'text/css';
-            link.href = './iframe.css';
-            link.media = 'all';
-            head.appendChild(link);
-        }
-
-        // if (ws !== '0') {
-        //     $('#demo-button').hide();
-        // }
-
-        setEditMode(false);
-    }
+    // In the WORKSPACE: the look of an item (hosts/workspace-host.js)
+    editorHost.startUp();
 
     // The link of the opened page, as the start-up has made it: in place of the current entry, not as a Back step.
-    replaceEditorLink();
+    editorHost.replaceStartLink();
 });
 
 function textAreaAdjust(element, updateHeight, targetWidth) {
@@ -138,12 +121,12 @@ function clearQuery() {
     // (syntaxCheck skips input equal to stringLatestString).
     stringLatestString = "";
     announceRendered();
-    flushEditorLink();
+    editorHost.flushLink();
 }
 
 
 function copyLinkToClipboard() {
-    flushEditorLink();
+    editorHost.flushLink();
     const copyText = document.getElementById("copy-link-text");
     copyText.value = "test";
     copyText.value = window.location.href;
@@ -168,12 +151,8 @@ function updateTitle(titleId) {
 }
 
 function updateUrl(name, value) {
-    // Construct URLSearchParams object instance from current URL querystring. Opened directly, the link can be
-    // behind (see writeEditorLink): start from the last state.
-    let queryParams = new URLSearchParams(!ws && queryParamsLatestParams ? queryParamsLatestParams : window.location.search);
-    if (ws && typeof window.itemQueryString === 'string') {
-        queryParams = new URLSearchParams(window.itemQueryString);
-    }
+    // The link can be behind the last state: the host knows where to start from.
+    const queryParams = editorHost.linkParams(queryParamsLatestParams);
     // console.log('queryParams:', queryParams.toString());
 
     // Set new or modify existing page value
@@ -189,90 +168,15 @@ function updateUrl(name, value) {
         return false;
     }
 
-
-    // send to parent window if iframe
-    if (ws) {
-        // remove ws parameters from querystring
-        while (queryParams.get('ws') != null) {
-            queryParams.delete('ws');
-        }
-
-        // Only replace: an item must not add to the browser history of the WORKSPACE.
-        window.itemQueryString = queryParams.toString();
-        try {
-            history.replaceState(null, null, "?ws=" + encodeURIComponent(ws) + "&" + window.itemQueryString);
-        } catch (error) {
-            // Safari allows 100 changes in 10 seconds; the WORKSPACE keeps the state.
-        }
-
-        // console.log('queryParams without ws:', queryParams.toString());
-
-        // Also to ourselves when opened with ws outside the WORKSPACE (editor-embedded.spec.ts records them).
-        MedsyntaxProtocol.post(window.parent, window.location.origin, 'updateUrl',
-            MedsyntaxProtocol.updateUrlPayload(ws, queryParams.toString()));
-    } else {
-        // Not on every key: Safari allows 100 history changes in 10 seconds, and each step would be a Back step.
-        pendingEditorLink = "?" + queryParams.toString();
-        clearTimeout(editorLinkTimer);
-        editorLinkTimer = setTimeout(writeEditorLink, editorLinkPause);
-    }
+    // To the link, or to the WORKSPACE (hosts/)
+    editorHost.saveLink(queryParams);
 }
 
-// The EDITOR opened directly writes its link after a pause in typing, as one history entry: one Back step.
-const editorLinkPause = 200;
-let pendingEditorLink = null;
-let editorLinkTimer = null;
-
-function writeEditorLink() {
-    clearTimeout(editorLinkTimer);
-    if (pendingEditorLink === null) {
-        return;
-    }
-    if (pendingEditorLink === window.location.search) {
-        pendingEditorLink = null;
-        return;
-    }
-    try {
-        history.pushState(null, null, pendingEditorLink);
-        pendingEditorLink = null;
-    } catch (error) {
-        // The browser refused (too many changes): try again; the rendering goes on.
-        editorLinkTimer = setTimeout(writeEditorLink, 1000);
-    }
-}
-
-// At once, without the pause: after a finished action, and before the link is used or the page is left.
-function flushEditorLink() {
-    if (!ws) {
-        writeEditorLink();
-    }
-}
-
-function replaceEditorLink() {
-    clearTimeout(editorLinkTimer);
-    if (!ws && pendingEditorLink !== null) {
-        try {
-            history.replaceState(null, null, pendingEditorLink);
-        } catch (error) {
-            // refused: the link stays as it was opened
-        }
-        pendingEditorLink = null;
-    }
-}
-
-// Back and Forward: a link that wasn't written yet must not undo the step.
-function dropEditorLink() {
-    clearTimeout(editorLinkTimer);
-    pendingEditorLink = null;
-}
 
 // Back and Forward change the link: show its query and title again. Without changing the link, so the history stays.
-// Not in the WORKSPACE, whose items never add to the history.
+// Not in the WORKSPACE, whose items never add to the history (its host never calls this).
 function restoreFromLink() {
-    if (ws) {
-        return;
-    }
-    dropEditorLink();
+    editorHost.dropPendingLink();
     const decompress = (name) => LZString.decompressFromEncodedURIComponent(getParameterByName(name) || '') || '';
     const query = decompress('query');
     const title = decompress('querytitle');
@@ -293,16 +197,10 @@ function restoreFromLink() {
     }
 }
 
-window.addEventListener('popstate', restoreFromLink);
-window.addEventListener('pagehide', flushEditorLink);
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-        flushEditorLink();
-    }
-});
+editorHost.onHistoryChange(restoreFromLink);
 document.addEventListener('focusout', (event) => {
     if (event.target.id === 'query-title1') {
-        flushEditorLink();
+        editorHost.flushLink();
     }
 });
 
@@ -313,11 +211,7 @@ function announceRendered() {
 
 function setEditMode(trueFalse) {
     console.log('setEditMode' + ' ' + trueFalse);
-    if (!ws) {
-        return;
-    }
-
-    MedsyntaxProtocol.post(window.parent, window.location.origin, 'setEditMode', trueFalse);
+    editorHost.reportEditMode(trueFalse);
 }
 
 function showDemoQuery() {
@@ -437,7 +331,7 @@ function syntaxCheck(sourceElementId, targetElementId, force) {
     announceRendered();
     if (force) {
         // A finished action: leaving the box, a scope edit, the demo. Typing waits for a pause.
-        flushEditorLink();
+        editorHost.flushLink();
     }
 }
 

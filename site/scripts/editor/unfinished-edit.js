@@ -1,11 +1,9 @@
 // An EDITOR opened directly: no button runs while a scope edit is open. The click waits, and a dialog asks
 // what to do with the edit: accept it (as Enter), discard it (as a click outside), or keep editing. After
-// accept or discard the button runs. In the WORKSPACE (ws) the WORKSPACE asks, for all its items.
+// accept or discard the button runs. In the WORKSPACE the WORKSPACE asks, for all its items, so only opened
+// directly (hosts/standalone-host.js).
 
-(function () {
-    if (ws) {
-        return;
-    }
+editorHost.setUpStandalone(() => {
     const dialog = document.getElementById('unfinished-edit');
     let waitingButton = null;
     let replayedButton = null;
@@ -52,4 +50,4 @@
             runButton(button);
         }
     });
-})();
+});

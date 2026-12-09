@@ -155,7 +155,8 @@ function renumberScopeEdit(input, mapping, prefix, newPrefix) {
     }
 }
 
-if (ws) {
+// Only in an item (hosts/workspace-host.js)
+editorHost.setUpItem(() => {
     referencesWarning.id = 'warning-references';
     referencesWarning.className = 'warning-medsyntax';
     referencesWarning.hidden = true;
@@ -187,4 +188,4 @@ if (ws) {
         knownWarning = warning;
         drawReferences();
     });
-}
+});

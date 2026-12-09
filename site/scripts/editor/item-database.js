@@ -48,7 +48,8 @@ function setItemDatabase(database) {
     drawReferences();
 }
 
-if (ws) {
+// Only in an item (hosts/workspace-host.js)
+editorHost.setUpItem(() => {
     databaseWarnings.id = 'warnings-database';
     databaseWarnings.dataset.database = ''; // the database it checks against
     databaseWarnings.hidden = true;
@@ -56,4 +57,4 @@ if (ws) {
     document.addEventListener('medsyntax:rendered', drawDatabaseFindings);
     // From the WORKSPACE (protocol.js). A missing database is no database.
     MedsyntaxProtocol.onWorkspaceMessage(window, 'itemState', (state) => setItemDatabase(state.database || null));
-}
+});
