@@ -132,6 +132,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [x] Add tests for copy buttons, clear button and greyscale mode: `editor-controls.spec.ts`
 - [x] Add tests for cancelling an edit (click outside the dynamic input): `playwright/editor-scope.spec.ts`
 - [x] Add tests for the WORKSPACE: `playwright/workspace.spec.ts`
+- [x] Test the database checks of every database and every kind of finding, including proximity without a number (`prox-number`), and the list of databases: `workspace-database.spec.ts`
 - [ ] Run Playwright tests in GitHub Actions
 - [x] Enable all browsers again: the `chromium` and `firefox` projects in `playwright.config.js` run next to `webkit`
 - [x] Refresh `editor-with-warning-chromium-darwin.png` and `editor-with-warning-firefox-darwin.png` (they showed the old double bracket warning)
