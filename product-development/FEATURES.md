@@ -88,9 +88,8 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 ### Bugs / code questions
 - [ ] Verify the `savedLatestInputTime !== latestInputTime` check in `renderParsedQuery` actually works (`site/scripts/editor/editor.js` TODO)
 - [ ] EDITOR bugs with a `test.fail` test in `playwright/editor-edge-cases.spec.ts` (remove that line when fixed):
-  - [ ] **Security (XSS):** HTML in a query, also from a shared link, runs as code (`innerHTML`, unescaped)
   - [ ] Misplaced operators give no warning (`AND heart`, `heart AND`, `heart AND OR lung`, `heart NOT NOT lung`)
-  - [ ] HTML, entities and `___` are changed in the visualisation, and can be lost when a scope edit is confirmed
+  - [ ] HTML is lost when a scope edit is confirmed (the visualisation shows HTML, entities and `___` unchanged since the parser was pulled out; HTML in a query no longer runs)
   - [ ] Emptying the query box by hand does not bring back the demo button
 
 ### Known risks: # references
@@ -110,7 +109,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 
 ### Code quality
 - [ ] Remove or reduce commented-out `console.log` calls
-- [ ] Restructure the JavaScript in layers (core, ui, infra, hosts) with ES modules: see `architecture-plan.md`
+- [ ] Restructure the JavaScript in layers (core, ui, infra, hosts) with ES modules: see `architecture-plan.md`. Step 1 (the parser) done
 
 ### Docs / housekeeping
 - [ ] Change the issue link in the WORKSPACE's work-in-progress warning (now `tedoutlook/medsyntaxqa/issues`, temporary) to the final issue page, like the header's "Report an issue" link

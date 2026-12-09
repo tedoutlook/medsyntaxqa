@@ -442,7 +442,7 @@ function syntaxCheck(sourceElementId, targetElementId, force) {
         document.getElementById(warningQuotesElementId).hidden = false;
         hasError = true;
     }
-    renderParsedQuery(syntaxParser(str), targetElementId, hasError, savedLatestInputTime);
+    renderParsedQuery(parseQuery(str), targetElementId, hasError, savedLatestInputTime);
     if (grayscale) {
         $("#search-string").css("filter", "grayscale(100%)");
     }
@@ -455,235 +455,38 @@ function syntaxCheck(sourceElementId, targetElementId, force) {
     }
 }
 
-//*** Syntax 'parser' code ***//
+//*** Syntax parser: core/tokenizer.js, core/parser.js; rendering: ui/render-tree.js ***//
 
-const quotedTermRe = new RegExp('([\"\'])(?:(?=(\\\\?))\\2.)*?\\1', 'gi');
-const termRe = new RegExp('(\\\/div>([A-Z].{1,}?)<div)|(\\\/div>( +[A-Z].{1,}?)<div)', 'gi');
-const termStrayRe = new RegExp('(\\/div>([0-9]{1,}?)\\w+<div)', 'gi');
-const termStrayExtraRe = new RegExp('(\\/div>([0-9]{1,}?)(.{1,}?)<div)', 'gi');
-const termStrayNumberRe = new RegExp('(\\/div>([0-9]{1,}?)<div)', 'gi');
-const termStraySpaceNumberRe = new RegExp('(\\/div>[ ]([0-9]{1,}?)<div)', 'gi');
-const termStraySpaceNumberSpaceRe = new RegExp('(\\/div>[ ]([0-9]{1,}?)[ ]<div)', 'gi');
-const termStrayNumberSpaceRe = new RegExp('(\\/div>([0-9]{1,}?)[ ]<div)', 'gi');
-// any other text between two elements, such as D, #1 or écart (not spaces alone)
-const termRestRe = new RegExp('<\\/div>(\\s*[^<\\s][^<]*)(?=<div)', 'g');
-const andRe = new RegExp('( AND | and )', 'gi');
-const doubleAndRe = new RegExp('( AND AND | AND and | and AND | and and )', 'gi');
-const orRe = new RegExp('( OR | or )', 'gi');
-const doubleOrRe = new RegExp('( OR OR | OR or | or OR | or or )', 'gi');
-const notRe = new RegExp('( NOT | not )', 'gi');
-const nearOpRe = new RegExp('(( \\w+[A-Za-z][\/][0-9]+)|( [A-Za-z][\/][0-9]+))', 'gi');
-const embaseRe = new RegExp('(([\/][A-Za-z])\\w+|([\:][A-Za-z])\\w+|([,][A-Za-z])\\w+|([.][A-Za-z])\\w+)', 'gi');
-const bracketPairRe = new RegExp('[(][^()]*?[^()\\[]*[)]', 'gm');
-const squareBracketPairRe = new RegExp('[\\[][^\\[\\]]*?[^\\[\\]]*[\\]]', 'gm');
+// The syntax tree of the query. Shows the warnings for the same operator twice (AND AND, OR OR).
+function parseQuery(str) {
+    time = Date.now();
+    const tree = MedsyntaxParser.parse(str);
+    const doubleOperator = (operator) => MedsyntaxParser.findNodes(tree,
+        (node) => node.type === 'double-operator' && node.operator === operator).length > 0;
+    if (doubleOperator('AND')) {
+        document.getElementById(warningDoubleAndElementId).hidden = false;
+    }
+    if (doubleOperator('OR')) {
+        document.getElementById(warningDoubleOrElementId).hidden = false;
+    }
+    console.log(randomMarker() + ' parseQuery duration: ' + (Date.now() - time) + 'ms');
+    return tree;
+}
 
-const specialColon = randomMarker();
-const specialSlash = randomMarker();
-const specialBracketOpen = randomMarker();
-const specialBracketClose = randomMarker();
-const specialSquareBracketOpen = randomMarker();
-const specialSquareBracketClose = randomMarker();
-const special = "___";
-
+// A random marker for the timing logs
 function randomMarker() {
     const length = 10;
     let result = '';
     const characters = 'abcdefghijklmnopqrstuvwxyz0123456789';
-
-    // Loop to generate characters for the specified length
     for (let i = 0; i < length; i++) {
-        const randomInd = Math.floor(Math.random() * characters.length);
-        result += characters.charAt(randomInd);
+        result += characters.charAt(Math.floor(Math.random() * characters.length));
     }
-
-    result = '@' + result + '@';
-    return result;
-}
-
-function nearOpToElement(x) {
-    x = "<div class=near>" + x + " " + "</div>";
-    x = x.replace(new RegExp('/', 'gi'), specialSlash);
-    return x;
-}
-
-function embaseToElement(x) {
-    x = "<div class=embase>" + x + "</div>";
-    return x;
-}
-
-function booleanAndToElement(x) {
-    x = "<div class=\"boolean and\">" + x + "</div>";
-    return x;
-}
-
-function booleanOrToElement(x) {
-    x = "<div class=\"boolean or\">" + x + "</div>";
-    return x;
-}
-
-function doubleBooleanAndToElement(x) {
-    x = x.replace(new RegExp(' ', 'gi'), special);
-    x = "<div class=\"double-boolean-and\">" + x + "</div>";
-    document.getElementById(warningDoubleAndElementId).hidden = false;
-    return x;
-}
-
-function doubleBooleanOrToElement(x) {
-    x = x.replace(new RegExp(' ', 'gi'), special);
-    x = "<div class=\"double-boolean-or\">" + x + "</div>";
-    document.getElementById(warningDoubleOrElementId).hidden = false;
-    return x;
-}
-
-function booleanNotToElement(x) {
-    x = "<div class=\"boolean not\">" + x + "</div>";
-    return x;
-}
-
-function bracketPairToElement(x) {
-    x = x.replace("(", "<div class=\"brackets\"><div class=\"bracket-open\">(</div>");
-    x = x.replace(")", "<div class=\"bracket-close\">)</div></div>");
-    x = x.replace('(', specialBracketOpen);
-    x = x.replace(')', specialBracketClose);
-    return x;
-}
-
-function squareBracketPairToElement(x) {
-    x = x.replace("[", "<div class=\"square-brackets\">[");
-    x = x.replace("]", "]</div>");
-    x = x.replace('[', specialSquareBracketOpen);
-    x = x.replace(']', specialSquareBracketClose);
-    return x;
-}
-
-function quotedTermToElement(x) {
-    x = x.replace(new RegExp(' ', 'gi'), special);
-    x = "<div class=quote-term>" + x + "</div>";
-    x = x.replace(new RegExp('/', 'gi'), specialSlash);
-    x = x.replace(new RegExp(':', 'gi'), specialColon);
-    x = x.replace(new RegExp('[(]', 'gi'), specialBracketOpen);
-    x = x.replace(new RegExp('[)]', 'gi'), specialBracketClose);
-    return x;
-}
-
-function termToElement(x) {
-    x = x.replace("<div", "</div><div");
-    x = x.replace("/div>", "/div><div class=\"term\">");
-    return x;
-}
-
-function syntaxParser(str) {
-    time = Date.now();
-
-    str = str.replace(quotedTermRe, function (x) {
-        return quotedTermToElement(x);
-    });
-
-    str = str.replace(embaseRe, function (x) {
-        return embaseToElement(x);
-    });
-
-    str = str.replace(nearOpRe, function (x) {
-        return nearOpToElement(x);
-    });
-
-    str = str.replace(doubleAndRe, function (x) {
-        return doubleBooleanAndToElement(x);
-    });
-
-    str = str.replace(doubleOrRe, function (x) {
-        return doubleBooleanOrToElement(x);
-    });
-
-    str = str.replace(andRe, function (x) {
-        return booleanAndToElement(x);
-    });
-
-    str = str.replace(orRe, function (x) {
-        return booleanOrToElement(x);
-    });
-
-    str = str.replace(notRe, function (x) {
-        return booleanNotToElement(x);
-    });
-
-    // brackets
-    let strPreBrackets = "";
-    while (str !== strPreBrackets) {
-        strPreBrackets = str;
-
-        str = str.replaceAll(bracketPairRe, function (x) {
-            return bracketPairToElement(x);
-        });
-
-        str = str.replaceAll(squareBracketPairRe, function (x) {
-            return squareBracketPairToElement(x);
-        });
-    }
-
-    // lonely brackets
-    str = str.replaceAll("(", "<div class=\"lonely-bracket-open\">(</div>");
-    str = str.replaceAll(")", "<div class=\"lonely-bracket-close\">)</div>");
-    str = str.replaceAll("[", "<div class=\"lonely-square-bracket-open\">[</div>");
-    str = str.replaceAll("]", "<div class=\"lonely-square-bracket-close\">]</div>");
-
-    str = str.replace(new RegExp(specialSlash, 'gi'), '/'); //un-special-fy
-    str = str.replace(new RegExp(specialColon, 'gi'), ':'); //un-special-fy
-    str = str.replace(new RegExp(special, 'gi'), ' '); //un-special-fy
-    str = str.replace('class=embase', 'class=\"embase\"'); //un-special-fy embase
-    str = str.replace('</div>.', '</div><div class="embase">.</div>'); //embas "." cleanup
-    str = str.replace('class=quote-term', 'class=\"quote-term\"'); //un-special-fy quote
-    str = str.replace(new RegExp(specialBracketOpen, 'gi'), '('); //un-special-fy
-    str = str.replace(new RegExp(specialBracketClose, 'gi'), ')'); //un-special-fy
-    str = str.replace(new RegExp(specialSquareBracketOpen, 'gi'), '['); //un-special-fy
-    str = str.replace(new RegExp(specialSquareBracketClose, 'gi'), ']'); //un-special-fy
-
-    // make stray words elements
-    str = "<div id=\"search-string\" class=\"search-string\"><div class=\"dummy\"></div>" + str + "<div class=\"dummy\"></div></div>"
-    let strOld = "";
-    while (str !== strOld) {
-        strOld = str;
-        str = str.replace(termRe, function (x) {
-            return termToElement(x);
-        }); //make stray words elements
-
-        str = str.replace(termStrayRe, function (x) {
-            return termToElement(x);
-        }); //make stray words elements
-
-        str = str.replace(termStrayExtraRe, function (x) {
-            return termToElement(x);
-        }); //make stray words elements
-
-        str = str.replace(termStrayNumberRe, function (x) {
-            return termToElement(x);
-        }); //make stray words elements
-
-        str = str.replace(termStraySpaceNumberRe, function (x) {
-            return termToElement(x);
-        }); //make stray words elements
-
-        str = str.replace(termStraySpaceNumberSpaceRe, function (x) {
-            return termToElement(x);
-        }); //make stray words elements
-
-        str = str.replace(termStrayNumberSpaceRe, function (x) {
-            return termToElement(x);
-        }); //make stray words elements
-    }
-
-    // The patterns above need an ASCII letter or digit first; make what they missed elements too.
-    str = str.replace(termRestRe, function (x, term) {
-        return '</div><div class="term">' + term + '</div>';
-    });
-
-    console.log(randomMarker() + ' syntaxParser duration: ' + (Date.now() - time) + 'ms');
-    return str;
+    return '@' + result + '@';
 }
 
 // Brackets inside quotes are text, not brackets: blank out the quoted parts before counting them.
 function withoutQuotedText(text) {
-    return text.replace(quotedTermRe, (quoted) => ' '.repeat(quoted.length));
+    return text.replace(MedsyntaxTokenizer.quotedTermRe, (quoted) => ' '.repeat(quoted.length));
 }
 
 // Brackets in the wrong order: a closing bracket without an open one before it, or one that closes the other kind
@@ -708,8 +511,8 @@ function bracketOrderProblems(text) {
     return problems;
 }
 
-function renderParsedQuery(str, targetElementId, hasError, savedLatestInputTime) {
-    document.getElementById(targetElementId).innerHTML = str;
+function renderParsedQuery(tree, targetElementId, hasError, savedLatestInputTime) {
+    document.getElementById(targetElementId).replaceChildren(MedsyntaxRenderTree.renderTree(tree));
     // The query as text, for the bracket checks
     const bracketText = withoutQuotedText(document.getElementById(targetElementId).textContent);
 

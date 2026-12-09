@@ -168,7 +168,8 @@ if (ws) {
         window.itemIsReady = document.body.classList.contains('ws-iframe-body')
             && typeof LZString === 'object' && typeof grayscale === 'boolean' && typeof openQueryBox === 'function'
             && typeof drawMarker === 'function' && typeof renumberText === 'function'
-            && typeof setItemDatabase === 'function';
+            && typeof setItemDatabase === 'function' && typeof MedsyntaxTokenizer === 'object'
+            && typeof MedsyntaxParser === 'object' && typeof MedsyntaxRenderTree === 'object';
     });
     chipsElement.id = 'item-refs';
     chipsElement.setAttribute('aria-hidden', 'true'); // the visualisation has the text

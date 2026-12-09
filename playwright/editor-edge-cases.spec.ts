@@ -35,13 +35,11 @@ test.describe('EDITOR edge cases', () => {
         }
 
         test('HTML typed in the query does not run', async ({page}) => {
-            knownBug('the query is put in innerHTML unescaped (XSS)');
             await enterQuery(page, html);
             await expectNotRun(page);
         });
 
         test('HTML in a shared link does not run', async ({page}) => {
-            knownBug('the query is put in innerHTML unescaped (XSS)');
             const link = await page.evaluate((query) =>
                 `/index.html?query=${(window as any).LZString.compressToEncodedURIComponent(query)}`, html);
             await page.goto(link);
@@ -50,7 +48,6 @@ test.describe('EDITOR edge cases', () => {
 
         for (const query of ['<b>bold</b> AND heart', 'heart &amp; lung', 'heart___lung']) {
             test(`the visualisation shows ${JSON.stringify(query)} unchanged`, async ({page}) => {
-                knownBug('HTML, entities and ___ in a query are changed in the visualisation');
                 await enterQuery(page, query);
                 await expect(queryBox(page)).toHaveValue(query);
                 expect(await target(page).textContent()).toBe(query);
