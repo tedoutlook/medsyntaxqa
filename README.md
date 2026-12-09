@@ -72,7 +72,7 @@ The layout tests compare screenshots with baselines. After an intended layout ch
 - `playwright/`: the end-to-end tests
 - `product-development/`: research, requirements, the feature list (`FEATURES.md`) and other product documents; not part of the site
 
-See `CLAUDE.md` for more detail on how the editor and the workspace work together.
+See `site/workspace/README.md` for how the workspace relates to the editor (items, messages, links), and `CLAUDE.md` for the full detail.
 
 ### Deployment
 

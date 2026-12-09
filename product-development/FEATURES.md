@@ -144,7 +144,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 
 ### Docs / housekeeping
 - [x] Update `README.md` (still said "medsyntaxexperimental"): now with usage of the EDITOR and the WORKSPACE, setup, the dev server, tests, project layout, deployment and licence; `site/workspace/README.md` lost the old heading too (its page link still points to `tedgrm.github.io/medsyntaxexperimental/workspace`)
-- [ ] Document how `site/workspace/` (MedSyntaxMulti) relates to the main app
+- [x] Document how `site/workspace/` (MedSyntaxMulti) relates to the main app: a section in `site/workspace/README.md` (items as EDITORs in iframes, messages, what only the WORKSPACE has, links, serving, tests), linked from `README.md`
 - [ ] Change the issue link in the WORKSPACE's work-in-progress warning (now `tedoutlook/medsyntaxqa/issues`, temporary) to the final issue page, like the header's "Report an issue" link
 
 ### Ideas
