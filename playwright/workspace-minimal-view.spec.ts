@@ -174,10 +174,14 @@ test.describe('the view switch', () => {
 
     test('keyboard navigation works in minimal', async ({page}) => {
         await viewRadio(page, 'Minimal').check();
+        // The iframe has the focus at once, its tree only after the WORKSPACE's focusItem message; Alt+Down is
+        // handled on the tree (onTreeKey, item-keyboard.js), so wait for that.
         await page.keyboard.press('2');
         await expect(workspaceItem(page, 1).locator('iframe')).toBeFocused();
+        await expect(itemFrame(page, 1).locator('[role=treeitem][aria-level="1"]')).toBeFocused();
         await page.keyboard.press('Alt+ArrowDown');
         await expect(workspaceItem(page, 2).locator('iframe')).toBeFocused();
+        await expect(itemFrame(page, 2).locator('[role=treeitem][aria-level="1"]')).toBeFocused();
     });
 
     test('nothing scrolls sideways at 375px, in either view', async ({page}) => {
