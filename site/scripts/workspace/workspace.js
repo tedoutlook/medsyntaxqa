@@ -518,11 +518,11 @@ function announce(text) {
     document.getElementById('workspace-status').textContent = text;
 }
 
-// --- Messages to the items
+// --- Messages to the items (the messages and their payloads: ../infra/protocol.js)
 
 function sendToItem(item, type, payload) {
     if (item.loaded) {
-        item.frame.contentWindow.postMessage({status: 'success', type, payload}, window.location.origin);
+        MedsyntaxProtocol.post(item.frame.contentWindow, window.location.origin, type, payload);
     }
 }
 
@@ -952,7 +952,7 @@ document.querySelectorAll('input[name="view-mode"]').forEach((radio) => {
     radio.addEventListener('change', () => setView(radio.value, radio));
 });
 
-// --- Messages from the items
+// --- Messages from the items (../infra/protocol.js)
 
 window.addEventListener('message', (event) => {
     // Only our own items, from our own origin.
@@ -961,7 +961,7 @@ window.addEventListener('message', (event) => {
         return;
     }
     const item = items.find((candidate) => candidate.frame.contentWindow === event.source);
-    if (!item || !event.data) {
+    if (!item || !MedsyntaxProtocol.isMessage(event, window, event.source, MedsyntaxProtocol.toWorkspace)) {
         return;
     }
 
@@ -970,9 +970,9 @@ window.addEventListener('message', (event) => {
             editMode = event.data.payload;
             break;
         case 'updateUrl': {
-            // payload: <id>%index%<EDITOR query string without ws>. The numbers in it can be old by now, so it
-            // is only a sign: what the item holds is always the newest.
-            const [id] = event.data.payload.split('%index%');
+            // The numbers in its query string can be old by now, so it is only a sign: what the item holds is
+            // always the newest.
+            const {id} = MedsyntaxProtocol.parseUpdateUrlPayload(event.data.payload);
             if (id === String(item.id)) {
                 currentQueryString(item);
                 refreshItem(item);

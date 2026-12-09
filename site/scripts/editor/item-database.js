@@ -54,11 +54,6 @@ if (ws) {
     databaseWarnings.hidden = true;
     document.getElementById(warningAmbiguousAndElementId).after(databaseWarnings);
     document.addEventListener('medsyntax:rendered', drawDatabaseFindings);
-    window.addEventListener('message', (event) => {
-        // Only the WORKSPACE, from our own origin. A missing database is no database.
-        if (event.origin === window.location.origin && event.source === window.parent && event.data
-            && event.data.type === 'itemState') {
-            setItemDatabase(event.data.payload.database || null);
-        }
-    });
+    // From the WORKSPACE (protocol.js). A missing database is no database.
+    MedsyntaxProtocol.onWorkspaceMessage(window, 'itemState', (state) => setItemDatabase(state.database || null));
 }

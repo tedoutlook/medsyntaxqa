@@ -207,15 +207,9 @@ function updateUrl(name, value) {
 
         // console.log('queryParams without ws:', queryParams.toString());
 
-        const messageData = {
-            status: "success",
-            type: "updateUrl",
-            payload: ws + "%index%" + queryParams.toString()
-        };
-
-        // console.log('Sending updateUrl message:', messageData);
-        // Use postMessage to send data to the parent window
-        window.parent.postMessage(messageData);
+        // Also to ourselves when opened with ws outside the WORKSPACE (editor-embedded.spec.ts records them).
+        MedsyntaxProtocol.post(window.parent, window.location.origin, 'updateUrl',
+            MedsyntaxProtocol.updateUrlPayload(ws, queryParams.toString()));
     } else {
         // Not on every key: Safari allows 100 history changes in 10 seconds, and each step would be a Back step.
         pendingEditorLink = "?" + queryParams.toString();
@@ -323,15 +317,7 @@ function setEditMode(trueFalse) {
         return;
     }
 
-    const messageData = {
-        status: "success",
-        type: "setEditMode",
-        payload: trueFalse
-    };
-
-    // console.log('Sending updateUrl message:', messageData);
-    // Use postMessage to send data to the parent window
-    window.parent.postMessage(messageData);
+    MedsyntaxProtocol.post(window.parent, window.location.origin, 'setEditMode', trueFalse);
 }
 
 function showDemoQuery() {

@@ -169,7 +169,8 @@ if (ws) {
             && typeof LZString === 'object' && typeof grayscale === 'boolean' && typeof openQueryBox === 'function'
             && typeof drawMarker === 'function' && typeof renumberText === 'function'
             && typeof setItemDatabase === 'function' && typeof MedsyntaxTokenizer === 'object'
-            && typeof MedsyntaxParser === 'object' && typeof MedsyntaxRenderTree === 'object';
+            && typeof MedsyntaxParser === 'object' && typeof MedsyntaxRenderTree === 'object'
+            && typeof MedsyntaxProtocol === 'object';
     });
     chipsElement.id = 'item-refs';
     chipsElement.setAttribute('aria-hidden', 'true'); // the visualisation has the text
@@ -180,13 +181,10 @@ if (ws) {
     // A scope edit that starts or grows
     new MutationObserver(drawChips).observe(visualisation,
         {childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'rows', 'cols']});
-    window.addEventListener('message', (event) => {
-        // Only the WORKSPACE, from our own origin.
-        if (event.origin === window.location.origin && event.source === window.parent && event.data
-            && event.data.type === 'references') {
-            knownReferences = event.data.payload.references;
-            knownWarning = event.data.payload.warning;
-            drawReferences();
-        }
+    // From the WORKSPACE (protocol.js)
+    MedsyntaxProtocol.onWorkspaceMessage(window, 'references', ({references, warning}) => {
+        knownReferences = references;
+        knownWarning = warning;
+        drawReferences();
     });
 }

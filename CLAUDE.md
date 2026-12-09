@@ -21,6 +21,7 @@ See `product-development/FEATURES.md` for the feature list and the TODO list. Ke
     - `tokenizer.js` (`MedsyntaxTokenizer`): query text → tokens, with the same patterns and order as the regex parser it replaced, so queries are split as before. Also `quotedTermRe`.
     - `parser.js` (`MedsyntaxParser`): tokens → syntax tree (`parse`, `treeText`, `findNodes`). The tree's types are listed at the top of the file.
   - `ui/render-tree.js` (`MedsyntaxRenderTree`): syntax tree → the DOM of the visualisation (`.term`, `.boolean.and`, `.brackets`, ...), text as text, never as HTML. Loaded by the EDITOR before `editor.js`.
+  - `infra/protocol.js` (`MedsyntaxProtocol`): every message between the WORKSPACE and its items, with its payload (listed at the top of the file): `post`, `updateUrlPayload`/`parseUpdateUrlPayload`, `isMessage` (origin, sender and a known type), `onWorkspaceMessage` (in an item). `post` logs an unknown type and sends nothing, so the sender keeps running; `unit/protocol.test.js` checks every type written in the sources. All `postMessage` calls go through it. Loaded by both pages: before `editor.js` and before `workspace.js`. No DOM; unit-tested in `unit/`.
   - `references.js`: references between items (`#1`; Ovid `1`, EBSCO `S1`: the prefix comes from `MedsyntaxDatabases.referencePrefix`): finding, renumbering, full queries. No DOM; loaded by both pages.
     - `editor/item-references.js`: their chips and warnings in an item (`ws`). The WORKSPACE calls its `renumberItemReferences` directly, only once `itemIsReady` is true: all its scripts are there and `editor.js` has finished its start-up. Add a script that items need to that check. Every change to the order or number of items goes through `changeItems` in `workspace.js`.
   - `databases.js`: the databases of the WORKSPACE's database choice and the syntax checks per database, in one global `MedsyntaxDatabases` (`databases`, `byId`, `referencePrefix`, `findings`). Ported from the MedSyntax Framework (`Medsyntax-Framework` branch of mrgtverleg-lgtm/MedsyntaxQA, GPLv3). No DOM; loaded by both pages.
@@ -74,7 +75,7 @@ If the user just says "index.html", ask which one they mean, unless the context 
 
 **How they work together:**
 - The workspace builds each list item as `<iframe id="page_is_fresh_<id>" src="../index.html?ws=<id>&...">` (`createItem`), sized with iframe-resizer. An item's id stays the same while the page is open; its position in the list gives its number, its colour and its place in the link. Actions must not reload the iframes of other items.
-- The app detects workspace mode from the `ws` URL parameter. In that mode it adds the `ws-embedded` class to `<html>` (in the head, before anything shows) and `ws-iframe-body` to `<body>`, and sends messages to the parent with `window.parent.postMessage`:
+- The app detects workspace mode from the `ws` URL parameter. In that mode it adds the `ws-embedded` class to `<html>` (in the head, before anything shows) and `ws-iframe-body` to `<body>`, and sends messages to the parent through `infra/protocol.js`, which defines every type and payload below:
   - `updateUrl`: payload `"<id>%index%<app query string without ws>"`. The workspace then reads the item's state itself (`itemQueryString`), because a payload can hold old reference numbers, and stores it in its own URL as `<position padded to 9 digits>iframequery`, compressed with LZString.
   - `setEditMode`: payload `true`/`false`. The workspace stores it in its global `editMode`.
   - `moveFocus` (-1/1): Alt+Up/Alt+Down. `centerItem`: the keyboard selected the item's top node. `selectNumber` (`{digit, inTree}`): a digit outside a text field; the workspace handles digits on its own page itself. `focusTitle`: T on an item. The title field is in the WORKSPACE's card header, which decides about the title in an item's query string; the EDITOR's own field is hidden in items. `queryBoxLeft` and `pointerState` (true/false): the workspace answers with `hideQueryBox` once the pointer is up, so a click never misses its target.
@@ -88,7 +89,8 @@ If the user just says "index.html", ask which one they mean, unless the context 
 **When editing:**
 - An EDITOR opened directly must not change in look or behaviour because of the WORKSPACE: keep item styles under `.ws-embedded` in `site/iframe.css`, and item code in `item.js`/`item-keyboard.js`.
 - A change to `site/index.html` or `site/scripts/editor/` affects both the stand-alone app and every workspace item. Test both.
-- If you change the message types or payload formats, update both files together.
+- If you change the message types or payload formats, change `infra/protocol.js` (its list and `unit/protocol.test.js`) and both pages together. The wire format (`{status: 'success', type, payload}`, `<id>%index%<query string>`) is checked by `editor-embedded.spec.ts`.
+- The WORKSPACE still calls some item functions and reads item state directly (`settleScopeEdit`, `resumeScopeEdit`, `cancelPendingScopeEdit`, `renumberItemReferences`, `itemQueryString`, `itemIsReady`, `#dynamic-input`), and items call `otherScopeEditIsOpen` and `askBeforeScopeEdit` on it. These need an answer at once, which a message can't give; see step 2 of `product-development/architecture-plan.md`.
 - When opened without `ws`, the app must keep working on its own.
 
 ## Commands
