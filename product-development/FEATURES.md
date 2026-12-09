@@ -143,7 +143,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [ ] Remove or reduce commented-out `console.log` calls
 
 ### Docs / housekeeping
-- [ ] Update `README.md` (still says "medsyntaxexperimental"; add usage and dev instructions)
+- [x] Update `README.md` (still said "medsyntaxexperimental"): now with usage of the EDITOR and the WORKSPACE, setup, the dev server, tests, project layout, deployment and licence; `site/workspace/README.md` lost the old heading too (its page link still points to `tedgrm.github.io/medsyntaxexperimental/workspace`)
 - [ ] Document how `site/workspace/` (MedSyntaxMulti) relates to the main app
 - [ ] Change the issue link in the WORKSPACE's work-in-progress warning (now `tedoutlook/medsyntaxqa/issues`, temporary) to the final issue page, like the header's "Report an issue" link
 
