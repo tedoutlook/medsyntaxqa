@@ -136,6 +136,25 @@ test.describe('the checks per database', () => {
         {database: 'Web of Science', id: 'wos', query: 'TS=(diabet* OR insulin)', findings: []},
         {database: 'Ovid', id: 'ovid', query: 'wom?n OR colo$r', findings: []},
         {database: 'Cochrane Library', id: 'cochrane', query: 'colo$r', findings: ['wildcard']},
+        // Every database at least once, and the syntax of one database in another.
+        {database: 'Ovid', id: 'ovid', query: 'anxiet*.ti,ab,ag.', findings: ['field-tag']},
+        {database: 'Ovid', id: 'ovid', query: 'hand NEAR/ hygiene', findings: ['prox-number']},
+        {database: 'Embase', id: 'embase', query: 'hand NEAR/ hygiene', findings: ['prox-number']},
+        {database: 'Embase', id: 'embase', query: 'hand NEAR/3 hygiene', findings: []},
+        {database: 'CINAHL (EBSCO)', id: 'ebsco', query: 'TI diabet* OR AB diabet*', findings: []},
+        {database: 'CINAHL (EBSCO)', id: 'ebsco', query: 'hand N3 hygiene', findings: []},
+        {database: 'CINAHL (EBSCO)', id: 'ebsco', query: 'diabet*:ti,ab', findings: ['wrong-db']},
+        {database: 'MEDLINE (EBSCO)', id: 'medlineebsco', query: '(MH "Diabetes Mellitus+") AND insulin', findings: []},
+        {database: 'MEDLINE (EBSCO)', id: 'medlineebsco', query: 'hand adj3 hygiene', findings: ['wrong-db']},
+        {database: 'PsycINFO (Ovid)', id: 'psycovid', query: 'anxiet*.ti,ab,ag.', findings: []},
+        {database: 'PsycINFO (EBSCO)', id: 'psycebsco', query: 'DE "Anxiety"', findings: []},
+        {database: 'PsycINFO (EBSCO)', id: 'psycebsco', query: 'MH "Anxiety"', findings: ['field-tag']},
+        {database: 'Europe PMC', id: 'europepmc', query: 'TITLE_ABS:diabet* AND PUB_YEAR:[2020 TO 2026]', findings: []},
+        {database: 'Europe PMC', id: 'europepmc', query: '"hand hygiene"~3', findings: []},
+        {database: 'Europe PMC', id: 'europepmc', query: 'TITLE_AB:diabet*', findings: ['field-tag']},
+        {database: 'PubMed', id: 'pubmed', query: '"hand hygiene"~3', findings: ['wrong-db']},
+        {database: 'PubMed', id: 'pubmed', query: '"hand hygiene"[tiab:~3]', findings: []},
+        {database: 'PubMed', id: 'pubmed', query: '"hand hygiene"[mh:~3]', findings: ['field-tag']},
     ];
     for (const {database, id, query, findings} of cases) {
         test(`${database}: ${query}`, async ({page}) => {
@@ -152,6 +171,22 @@ test.describe('the checks per database', () => {
         await expect(warning).toContainText('“[tiab]” is PubMed syntax. In Embase, write diabet*:ti,ab,kw.');
         await expect(warning.locator('mark')).toHaveText('[tiab]');
         await expect(warning).toContainText('(2 times)');
+    });
+
+    test('proximity without a number names the way of the chosen database', async ({page}) => {
+        await openWorkspaceWith(page, [{title: 'A', query: 'hand NEAR/ hygiene'}], 'db=embase');
+        await expect(databaseWarnings(page, 0)).toContainText('NEAR/ needs the number of words between the terms, for example hand NEAR/3 hygiene.');
+        await chooseDatabase(page, 'Ovid');
+        await expectFindings(page, 0, ['prox-number']);
+        await expect(databaseWarnings(page, 0)).toContainText('Ovid does not use NEAR/n: write hand adj3 hygiene.');
+    });
+
+    test('offers every database, after No database', async ({page}) => {
+        await openWorkspace(page, [{title: 'A', query: 'heart'}]);
+        await expect(databaseChoice(page).locator('option')).toHaveText([
+            'No database', 'PubMed', 'Embase', 'Ovid', 'CINAHL (EBSCO)', 'MEDLINE (EBSCO)', 'PsycINFO (Ovid)',
+            'PsycINFO (EBSCO)', 'Cochrane Library', 'Web of Science', 'Scopus', 'Europe PMC',
+        ]);
     });
 
     test('references to other items are not database syntax', async ({page}) => {
