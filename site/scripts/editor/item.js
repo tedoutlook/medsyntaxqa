@@ -1,10 +1,11 @@
 // An EDITOR embedded in the WORKSPACE (?ws=<id>), called an item: what it shows, and its messages.
 // Does nothing in an EDITOR that is opened directly.
 
-// Send a message to the WORKSPACE (not to ourselves, when the item is opened outside of it).
+// Send a message to the WORKSPACE (not to ourselves, when the item is opened outside of it). The messages and
+// their payloads: infra/protocol.js.
 function sendToWorkspace(type, payload) {
     if (ws && window.parent !== window) {
-        window.parent.postMessage({status: 'success', type, payload}, window.location.origin);
+        MedsyntaxProtocol.post(window.parent, window.location.origin, type, payload);
     }
 }
 
@@ -93,39 +94,31 @@ if (ws) {
     document.addEventListener('pointerup', () => sendToWorkspace('pointerState', false), true);
     document.addEventListener('pointercancel', () => sendToWorkspace('pointerState', false), true);
 
-    window.addEventListener('message', (event) => {
-        // Only the WORKSPACE, from our own origin.
-        if (event.origin !== window.location.origin || event.source !== window.parent || !event.data) {
-            return;
-        }
-        if (event.data.type === 'itemState') {
-            itemNumber = event.data.payload.number;
-            document.documentElement.style.setProperty('--item-color', event.data.payload.color);
-            document.documentElement.dataset.theme = event.data.payload.theme;
-            updateTreeLabel();
-        }
-        if (event.data.type === 'focusItem') {
-            selectTopNode();
-        }
-        if (event.data.type === 'setTitle') {
-            // The title field is in the card header; the one here is hidden.
-            document.getElementById('query-title1').value = event.data.payload;
-            updateTitle('query-title1');
-            updateTreeLabel();
-        }
-        // The WORKSPACE sends these on the iframe's load event, which can come before the start-up in
-        // editor.js (a jQuery ready handler) has put the query of the link in the box. $(…) runs them after it.
-        if (event.data.type === 'editQuery') {
-            $(openQueryBox);
-        }
-        if (event.data.type === 'clearQuery') {
-            $(() => {
-                clearQuery();
-                // It may have removed an open scope edit, whose focusout may not fire.
-                setEditMode(false);
-            });
-        }
-        if (event.data.type === 'hideQueryBox' && !queryBoxFocused) {
+    // Messages from the WORKSPACE (only from the parent, and our own origin: protocol.js)
+    const onMessage = (type, handler) => MedsyntaxProtocol.onWorkspaceMessage(window, type, handler);
+    onMessage('itemState', (state) => {
+        itemNumber = state.number;
+        document.documentElement.style.setProperty('--item-color', state.color);
+        document.documentElement.dataset.theme = state.theme;
+        updateTreeLabel();
+    });
+    onMessage('focusItem', () => selectTopNode());
+    onMessage('setTitle', (title) => {
+        // The title field is in the card header; the one here is hidden.
+        document.getElementById('query-title1').value = title;
+        updateTitle('query-title1');
+        updateTreeLabel();
+    });
+    // The WORKSPACE sends these on the iframe's load event, which can come before the start-up in
+    // editor.js (a jQuery ready handler) has put the query of the link in the box. $(…) runs them after it.
+    onMessage('editQuery', () => $(openQueryBox));
+    onMessage('clearQuery', () => $(() => {
+        clearQuery();
+        // It may have removed an open scope edit, whose focusout may not fire.
+        setEditMode(false);
+    }));
+    onMessage('hideQueryBox', () => {
+        if (!queryBoxFocused) {
             queryBoxOpen = false;
             updateQueryView();
         }
