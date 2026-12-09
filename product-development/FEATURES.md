@@ -66,7 +66,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - The query that the keyboard selects is centered in the viewport
 - Typing a query's number selects it, from anywhere except a text field (can be limited to navigation mode)
 - Combine items: `#1 AND (#3 OR #7)` refers to other items, as coloured chips. References follow their item when items are moved, added or removed; Copy full query copies the combined query, and Show a multiline search example shows how
-- References in the syntax of the chosen database: Ovid (and PsycINFO via Ovid) writes `1`, EBSCO `S1`, the others `#1`. `#1` is seen as a reference in every database. Choosing a database with another form rewrites the references in every item (and ends a pending Undo); renumbering and the multiline example use the database's form. A `#1` typed in Ovid or EBSCO is a red chip with a warning ("Ovid writes a reference as 1") and blocks Copy full query, until renumbering, opening the link or another database rewrites it (tests: `workspace-reference-syntax.spec.ts`)
+- References in the syntax of the chosen database: Ovid (and PsycINFO via Ovid) writes `1`, EBSCO `S1`, the others `#1`. `#1` is seen as a reference in every database. Choosing a database with another form rewrites the references in every item (and ends a pending Undo); renumbering and the multiline example use the database's form. A `#1` typed in Ovid or EBSCO is a red chip with a warning ("Ovid writes a reference as 1") and blocks Copy full query, until renumbering, opening the link or another database rewrites it. In Ovid a bare number is a reference only if neither neighbour is a plain word: `1 OR 2`, `(1 AND diabetes)`, `1 adj3 2` and `limit 1 to english` are, `type 2 diabetes` is not (a `#1` between words stays `#1` when Ovid is chosen). In every database a comma or semicolon right after a reference (`#1, #2`) makes it none, with a hint to write OR or AND (tests: `workspace-reference-syntax.spec.ts`)
 - Items without a title and query are dropped on reload
 - A View switch in the header, Full or Minimal: minimal hides every button that changes the list (card buttons, Add, examples, Undo), expands collapsed items and keeps queries and titles editable. Saved in the link as `view=minimal`; every link without it opens in full (tests: `workspace-minimal-view.spec.ts`)
 
@@ -103,7 +103,6 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [ ] A chip's tooltip can't be reached with the keyboard, and only its number and colour link it to its card. Not tested with a real screen reader
 - [ ] Apostrophes count as quotes (intended, see Syntax checks): `Crohn's` makes a referenced query "unbalanced", and text between two apostrophes is quoted, so a `#1` in it is no reference
 - [ ] After over 100 changes in 10 seconds in Safari the link lags behind; a reload in that time gives an older, but consistent, list
-- [ ] In Ovid every bare number outside quotes is a reference (`type 2 diabetes` refers to item 2). Choosing Ovid makes such numbers references, and choosing another database afterwards rewrites them (`#2`)
 - [ ] WebKit can stop loading an item's scripts during quick changes; the item now loads again at once (at most three times), but why WebKit stops the loads is not fixed
 
 ### Testing

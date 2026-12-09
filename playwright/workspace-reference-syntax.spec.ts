@@ -6,7 +6,8 @@ import {
 
 // References between items in the syntax of the WORKSPACE's database: Ovid numbers its search lines 1, EBSCO S1,
 // the others #1 (refPrefix in site/scripts/databases.js, references.js). A typed #1 in Ovid or EBSCO is a reference
-// with a problem until something rewrites it (renumbering, opening a link, another database).
+// with a problem until something rewrites it (renumbering, opening a link, another database). In Ovid a bare number
+// is a reference only if neither neighbour is a plain word; a comma after a reference makes it none, everywhere.
 
 const databaseChoice = (page: Page) => page.getByLabel('Database', {exact: true});
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true});
@@ -63,6 +64,23 @@ test.describe('references in Ovid: 1', () => {
         await expect(chips(page, 1)).toHaveText(['1']);
     });
 
+    test('a bare number next to a plain word is no reference', async ({page}) => {
+        const queries = ['type 2 diabetes', 'diabetes type 2', '2 diabetes', '1 adj3 2', 'limit 1 to english language',
+            '(1 AND diabetes) NOT 2'];
+        await openWithDatabase(page, [{query: 'aa'}, {query: 'bb'}, ...queries.map((query) => ({query}))], 'ovid');
+        const expected = [[], [], [], ['1', '2'], ['1'], ['1', '2']];
+        for (let n = 0; n < queries.length; n++) {
+            await expect(chips(page, n + 2)).toHaveText(expected[n]);
+        }
+    });
+
+    test('choosing Ovid keeps a #1 between words, with a problem', async ({page}) => {
+        await openWorkspace(page, [{query: 'aa'}, {query: 'type #1 diabetes OR #1'}]);
+        await databaseChoice(page).selectOption({label: 'Ovid'});
+        await expectQueries(page, ['aa', 'type #1 diabetes OR 1']);
+        await expect(problemChips(page, 1)).toHaveText(['#1']);
+    });
+
     test('a missing reference has a problem in the Ovid form', async ({page}) => {
         await openWithDatabase(page, [{query: 'aa'}, {query: '1 OR 5'}], 'ovid');
         await expect(problemChips(page, 1)).toHaveText(['5']);
@@ -101,21 +119,21 @@ test.describe('choosing another database', () => {
     test('rewrites the references of every item in its form, and back', async ({page}) => {
         await openWorkspace(page, [{query: 'aa 1'}, {query: 'bb'}, {query: '#1 OR (#2 AND #1)'}, {query: '#3 NOT S2'}]);
         await databaseChoice(page).selectOption({label: 'Ovid'});
+        // aa 1: a number after a plain word is no reference in Ovid.
         await expectQueries(page, ['aa 1', 'bb', '1 OR (2 AND 1)', '3 NOT S2']);
         await expect(chips(page, 2)).toHaveText(['1', '2', '1']);
 
         await databaseChoice(page).selectOption({label: 'CINAHL (EBSCO)'});
-        // In Ovid, the 1 in item 1 was a reference too.
-        await expectQueries(page, ['aa S1', 'bb', 'S1 OR (S2 AND S1)', 'S3 NOT S2']);
+        await expectQueries(page, ['aa 1', 'bb', 'S1 OR (S2 AND S1)', 'S3 NOT S2']);
         await expect(chips(page, 3)).toHaveText(['S3', 'S2']);
 
         await databaseChoice(page).selectOption({label: 'Embase'});
-        await expectQueries(page, ['aa #1', 'bb', '#1 OR (#2 AND #1)', '#3 NOT #2']);
+        await expectQueries(page, ['aa 1', 'bb', '#1 OR (#2 AND #1)', '#3 NOT #2']);
         await expect(chips(page, 2)).toHaveText(['#1', '#2', '#1']);
 
         await page.reload();
         await waitForItems(page, 4);
-        await expectQueries(page, ['aa #1', 'bb', '#1 OR (#2 AND #1)', '#3 NOT #2']);
+        await expectQueries(page, ['aa 1', 'bb', '#1 OR (#2 AND #1)', '#3 NOT #2']);
     });
 
     test('between databases with the same form, nothing changes', async ({page}) => {
@@ -157,5 +175,28 @@ test.describe('choosing another database', () => {
         await enterItemQuery(page, 1, 'S1 OR #1');
         await expect(problemChips(page, 1)).toHaveText(['#1']);
         await expect(warning(page, 1)).toHaveText('#1: EBSCO writes a reference as S1.');
+    });
+});
+
+test.describe('a comma after a reference', () => {
+    for (const [database, query, hint] of [
+        ['ovid', '1, 2', '1, is no reference: a comma doesn\'t combine queries. Write 1 OR 2 (or AND).'],
+        ['pubmed', '#1; #2', '#1; is no reference: a semicolon doesn\'t combine queries. Write #1 OR #2 (or AND).'],
+        ['ebsco', 'S1, S2', 'S1, is no reference: a comma doesn\'t combine queries. Write S1 OR S2 (or AND).'],
+    ]) {
+        test(`makes it none, with a hint: ${database}`, async ({page}) => {
+            await openWithDatabase(page, [{query: 'aa'}, {query: 'bb'}, {query}], database);
+            await expect(warning(page, 2)).toHaveText(hint);
+            // The last one has no comma after it, but in Ovid its neighbour (1,) is no operator.
+            await expect(chips(page, 2)).toHaveCount(database === 'ovid' ? 0 : 1);
+            const copyFull = workspaceItem(page, 2).locator('[data-part="copy-full"]');
+            await (database === 'ovid' ? expect(copyFull).toBeHidden() : expect(copyFull).toBeEnabled());
+        });
+    }
+
+    test('no hint for commas in field codes', async ({page}) => {
+        await openWithDatabase(page, [{query: 'aa'}, {query: 'diabet*.ti,ab. OR 1'}], 'ovid');
+        await expect(chips(page, 1)).toHaveText(['1']);
+        await expect(warning(page, 1)).toBeHidden();
     });
 });
