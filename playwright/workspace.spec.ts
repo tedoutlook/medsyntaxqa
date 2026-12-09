@@ -284,3 +284,55 @@ test.describe('WORKSPACE work-in-progress warning', () => {
         await expect(link).toBeFocused();
     });
 });
+
+// WebKit can stop loading an item's scripts during quick changes; the WORKSPACE then loads the item again. Here the
+// test stops one: the first request for editor.js waits, and then fails.
+test.describe('WORKSPACE item without its scripts', () => {
+    async function breakFirstLoad(page: Page) {
+        let release = () => {};
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        let first = true;
+        await page.route('**/scripts/editor/editor.js', async (route) => {
+            if (!first) {
+                await route.continue();
+                return;
+            }
+            first = false;
+            await held;
+            await route.abort();
+        });
+        return release;
+    }
+
+    test('loads again at once, and keeps what was typed in it', async ({page}) => {
+        const release = await breakFirstLoad(page);
+        // The item holds up the WORKSPACE's load event.
+        await page.goto('/workspace/', {waitUntil: 'domcontentloaded'});
+        // Its query box is there, but editor.js is not.
+        await expect(itemBox(page, 0)).toBeVisible();
+        await itemBox(page, 0).fill(query1);
+        const broken = Date.now();
+        release();
+        await waitForItems(page, 1);
+        expect(Date.now() - broken).toBeLessThan(1000);
+        await expect(itemFrame(page, 0).locator('#medsyntax-target1 .brackets')).toHaveCount(1);
+        expect(await itemQuery(page, 0)).toBe(query1);
+        await expect.poll(() => linkQueries(page)).toEqual([query1]);
+    });
+
+    test('loads again at most three times', async ({page}) => {
+        await page.route('**/scripts/editor/editor.js', (route) => route.abort());
+        // Firefox asks for a script twice: count the loads of the item.
+        let loads = 0;
+        page.on('request', (request) => {
+            if (request.resourceType() === 'document' && request.url().includes('/index.html?ws=')) {
+                loads++;
+            }
+        });
+        await page.goto('/workspace/');
+        await expect.poll(() => loads).toBe(4);
+        await page.waitForTimeout(1000);
+        expect(loads).toBe(4);
+        await expect(itemBox(page, 0)).toBeVisible();
+    });
+});
