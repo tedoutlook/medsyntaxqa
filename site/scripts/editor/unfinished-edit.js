@@ -9,7 +9,7 @@ editorHost.setUpStandalone(() => {
     let replayedButton = null;
 
     function focusScopeEdit() {
-        const input = document.getElementById('dynamic-input');
+        const input = scopeEditor.input();
         if (input) {
             input.focus();
         }
@@ -25,7 +25,7 @@ editorHost.setUpStandalone(() => {
     document.addEventListener('click', (event) => {
         const button = event.target.closest && event.target.closest('button');
         if (!button || button === replayedButton || dialog.contains(button)
-            || !document.getElementById('dynamic-input')) {
+            || !scopeEditor.input()) {
             return;
         }
         event.preventDefault();
@@ -40,11 +40,11 @@ editorHost.setUpStandalone(() => {
         const button = waitingButton;
         waitingButton = null;
         if (dialog.returnValue === 'accept') {
-            onEnterDynamicInput();
+            scopeEditor.confirm();
         } else if (dialog.returnValue === 'discard') {
-            syntaxCheck('query-input1', 'medsyntax-target1', true);
+            scopeEditor.cancel();
         }
-        if (document.getElementById('dynamic-input')) { // keep editing, or an edit that can't be accepted
+        if (scopeEditor.input()) { // keep editing, or an edit that can't be accepted
             focusScopeEdit();
         } else if (button) {
             runButton(button);

@@ -45,7 +45,7 @@ function scopesIn(element) {
 function wholeQueryScope() {
     const searchString = document.getElementById('search-string');
     // Scope editing is off while brackets or quotes are unbalanced.
-    if (!searchString || queryHasError() || queryBoxElement.value.trim() === '') {
+    if (!searchString || MedsyntaxWarningsView.structureIsBroken() || queryBoxElement.value.trim() === '') {
         return null;
     }
     const scopes = scopesIn(searchString);
@@ -257,7 +257,7 @@ function drawMarker() {
 function startKeyboardScopeEdit(path, nodes) {
     editedPath = path;
     keyboardScopeEdit = true;
-    const started = startScopeEdit($(nodes));
+    const started = scopeEditor.start($(nodes));
     keyboardScopeEdit = false;
     if (started) {
         trimScopeEdit();
@@ -266,7 +266,8 @@ function startKeyboardScopeEdit(path, nodes) {
 
 // The spaces around a run belong to its neighbours.
 function trimScopeEdit() {
-    $('#dynamic-input').val($('#dynamic-input').val().trim());
+    const input = scopeEditor.input();
+    input.value = input.value.trim();
 }
 
 function onTopNodeKey(key) {
@@ -342,13 +343,13 @@ function endScopeEdit() {
 // not, the focus is back in it.
 function settleScopeEdit(choice) {
     if (choice === 'accept') {
-        onEnterDynamicInput();
+        scopeEditor.confirm();
     } else if (choice === 'discard') {
-        syntaxCheck('query-input1', 'medsyntax-target1', true);
+        scopeEditor.cancel();
     }
-    const input = document.getElementById('dynamic-input');
+    const input = scopeEditor.input();
     // A discarded edit of an empty item leaves its blank input (item.js): the edit is closed.
-    if (input && !blankEmptyQueryInput()) {
+    if (input && !scopeEditor.isBlank()) {
         window.focus();
         input.focus();
         return false;
@@ -367,7 +368,7 @@ let keyboardScopeEdit = false;
 // {nodes, path, trim}, or {emptyInput: true}: the edit that waits
 let pendingScopeEdit = null;
 
-// startScopeEdit (ui/scope-editor.js) asks this first. Opened directly it always may (hosts/standalone-host.js).
+// The scope editor asks this first (mayStart, editor.js). Opened directly it always may (hosts/standalone-host.js).
 function scopeEditMayStart(scope) {
     if (!editorHost.otherScopeEditIsOpen()) {
         return true;
@@ -414,7 +415,7 @@ function resumeScopeEdit() {
         selectNodeOrTopNode(validPath(pending.path));
         return;
     }
-    if (startScopeEdit($(nodes)) && pending.trim) {
+    if (scopeEditor.start($(nodes)) && pending.trim) {
         trimScopeEdit();
     }
 }
@@ -427,7 +428,7 @@ function onScopeEditKey(event) {
     if (event.key === 'Enter') {
         event.preventDefault();
         // Still the same input: invalid, keep editing. A new one is that of an item the edit emptied (item.js).
-        if (document.getElementById('dynamic-input') === event.target) {
+        if (scopeEditor.input() === event.target) {
             event.target.focus();
         } else {
             endScopeEdit();
@@ -435,7 +436,7 @@ function onScopeEditKey(event) {
     } else if ((event.key === 'Escape' || event.key === 'Tab') && !event.isComposing) {
         // Escape: Safari stays in full screen. Tab: the focus stays on the node; the next Tab leaves the item.
         event.preventDefault();
-        syntaxCheck('query-input1', 'medsyntax-target1', true);
+        scopeEditor.cancel();
         endScopeEdit();
     }
 }
