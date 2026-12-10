@@ -3,7 +3,7 @@
 Workspace for Medsyntax: a list of queries, each in its own Medsyntax editor.
 
 Page: https://tedgrm.github.io/medsyntaxexperimental/workspace
-Version: 0.1
+Version: 0.2
 ##
 
 ## How MedSyntaxMulti relates to Medsyntax
@@ -13,7 +13,7 @@ MedSyntaxMulti (the WORKSPACE, `site/workspace/index.html`) is not a separate ed
 | | Medsyntax (EDITOR) | MedSyntaxMulti (WORKSPACE) |
 |---|---|---|
 | Page | `site/index.html` | `site/workspace/index.html` |
-| Version | 1.0 | 0.1, experimental |
+| Version | 1.0 | 0.2, experimental |
 | Holds | one query | a list of queries (items) |
 | Scripts | `site/scripts/editor/` | `site/scripts/workspace/` |
 | Styles | `site/style.css` (+ `site/iframe.css` as an item) | `site/workspace/style.css` |

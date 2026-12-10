@@ -222,7 +222,7 @@ test.describe('WORKSPACE work-in-progress warning', () => {
     test('shows on the first load, with the focus on its button', async ({page}) => {
         await page.goto('/workspace/');
         await expect(notice(page)).toBeVisible();
-        await expect(notice(page)).toContainText('experimental work in progress (v0.1)');
+        await expect(notice(page)).toContainText('experimental work in progress (v0.2)');
         await expect(notice(page)).toContainText('links you share now may not open in later versions');
         await expect(okButton(page)).toBeFocused();
         // modal: the page behind it is inert
@@ -267,7 +267,7 @@ test.describe('WORKSPACE work-in-progress warning', () => {
         await page.goto('/workspace/');
         await okButton(page).click();
         await expect(notice(page)).toBeHidden();
-        await page.getByRole('button', {name: 'v0.1 · work in progress'}).click();
+        await page.getByRole('button', {name: 'v0.2 · work in progress'}).click();
         await expect(notice(page)).toBeVisible();
         await expect(okButton(page)).toBeFocused();
     });

@@ -49,7 +49,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 
 ## WORKSPACE (MedSyntaxMulti)
 - A list of queries (items), each an embedded EDITOR, kept in one shareable link
-- A work-in-progress warning (experimental v0.1, links may not open in later versions) as a modal, once per browser tab; the "v0.1 · work in progress" link in the header shows it again. It links to the GitHub issues (for now `tedoutlook/medsyntaxqa/issues`), and has a 🦀 in its title
+- A work-in-progress warning (experimental v0.2, links may not open in later versions) as a modal, once per browser tab; the "v0.2 · work in progress" link in the header shows it again. It links to the GitHub issues (for now `tedoutlook/medsyntaxqa/issues`), and has a 🦀 in its title
 - Add, duplicate, move, collapse, clear the query, and remove (after a confirmation) with Undo, without disturbing other items
 - New workspace: opens an empty WORKSPACE in a new tab
 - Edit, copy and clear query in the card header; the card's buttons are icons (Lucide) with their text in tooltips, without a More menu
@@ -83,7 +83,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - GitHub Pages deployment via `.github/workflows/static.yml` (publishes only `site/`, with the commit in the names of scripts, stylesheets and item pages, so browsers don't mix files of two versions, also in a WORKSPACE that stays open: `deploy/`)
 - The WORKSPACE asks to reload when the page of an item is gone (a tab that has been open for more than 10 deploys); queries are kept
 - Qodana code analysis config
-- `site/workspace/`: MedSyntaxMulti experimental version (v0.1), see WORKSPACE above
+- `site/workspace/`: MedSyntaxMulti experimental version (v0.2), see WORKSPACE above
 
 ---
 

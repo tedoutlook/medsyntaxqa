@@ -9,7 +9,7 @@ See `product-development/FEATURES.md` for the feature list and the TODO list. Ke
 - `site/`: the published site. Everything the pages load is in here; nothing outside it is served or published. Paths in URLs are relative to it (`site/workspace/` is `/workspace/`).
 - `site/index.html`: the main Medsyntax app (markup only; its logic is in `site/scripts/editor/`).
 - `site/style.css`, `site/iframe.css`: styles for the main app.
-- `site/workspace/`: MedSyntaxMulti, an experimental v0.1. It embeds several copies of `../index.html?ws=<id>&...` in iframes and loads `../scripts/...`, so it must be served from **`site/`**, not from `site/workspace/` on its own.
+- `site/workspace/`: MedSyntaxMulti, an experimental v0.2. It embeds several copies of `../index.html?ws=<id>&...` in iframes and loads `../scripts/...`, so it must be served from **`site/`**, not from `site/workspace/` on its own.
 - `site/scripts/`: client-side scripts: ES modules, except `third-party/` and the WORKSPACE's two head scripts (`workspace/color-mode.js`, `workspace/view-mode.js`). Each page loads one entry module, `editor/main.js` or `workspace/main.js`, which imports the rest. See "ES modules" under Conventions.
   - `third-party/`: vendored libraries, currently `lzstring.js` (MIT), `iframe-resizer/` (GPLv3), `jquery/` (MIT) and `lucide/` (ISC; only the icons the WORKSPACE uses, as unmodified SVG files shown as CSS masks). Anything added here later is third-party too. **Read-only**, and not to be tested. See Conventions.
   - `editor/`: the EDITOR's own scripts, all imported by `main.js`.
@@ -90,7 +90,7 @@ If the user just says "index.html", ask which one they mean, unless the context 
 | `<title>` | `MedSyntax` | `MedSyntaxMulti` |
 | URL (dev) | http://127.0.0.1:8080/index.html | http://127.0.0.1:8080/workspace/ |
 | Styles | `site/style.css`, plus `site/iframe.css` when embedded (the look of items, with dark mode) | `site/workspace/style.css` |
-| Version | 1.0 (`README.md`) | 0.1, experimental (`site/workspace/README.md`) |
+| Version | 1.0 (`README.md`) | 0.2, experimental (`site/workspace/README.md`) |
 | Role | Edits **one** query: input, syntax visualisation, warnings, scope editor, copy and share | Holds a **list** of Medsyntax apps, each in its own iframe, with Add/Remove buttons |
 
 **How they work together:**

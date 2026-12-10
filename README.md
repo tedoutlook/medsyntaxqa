@@ -13,7 +13,7 @@ Medsyntax has two pages:
   - Hover over the query to pick a scope (a term, a bracketed group, an operator).
   - Click to edit that scope, press Enter to accept the edit, or click outside it to cancel.
   - Copy the query with the copy buttons, or share it: the link in the address bar holds the query and its title.
-- **MedSyntaxMulti** (`site/workspace/`, version 0.1, experimental): a workspace with a list of queries, each in its own Medsyntax editor. You can add, remove, reorder and title items, refer from one item to another (`#1`), choose a database for its syntax checks, switch between a full and a minimal view, and move around with the keyboard. The link in the address bar holds the whole list.
+- **MedSyntaxMulti** (`site/workspace/`, version 0.2, experimental): a workspace with a list of queries, each in its own Medsyntax editor. You can add, remove, reorder and title items, refer from one item to another (`#1`), choose a database for its syntax checks, switch between a full and a minimal view, and move around with the keyboard. The link in the address bar holds the whole list.
 
 Links hold their state in the URL (compressed with LZString), so nothing is stored on a server. Bookmark or share a link to keep your work.
 
