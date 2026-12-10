@@ -163,7 +163,7 @@ test.describe('WORKSPACE number keys', () => {
     test('from a card button, the colour switch and an item without focus in its tree', async ({page}) => {
         await button(page, 'Duplicate query 1').focus();
         await press(page, '2', 1, topB);
-        await page.getByRole('radio', {name: 'System', exact: true}).focus();
+        await page.getByRole('radio', {name: 'Light', exact: true}).focus();
         await press(page, '3', 2, topC);
         await itemFrame(page, 2).locator('body').evaluate(() => (document.activeElement as HTMLElement).blur());
         await expect.poll(() => currentNode(page)).toBe('');
@@ -813,8 +813,8 @@ test.describe('WORKSPACE keyboard navigation', () => {
     });
 
     test('the arrow keys change the colours, without moving through items', async ({page}) => {
-        await page.getByRole('radio', {name: 'System', exact: true}).focus();
-        for (const name of ['Light', 'Dark', 'Greyscale']) {
+        await page.getByRole('radio', {name: 'Light', exact: true}).focus();
+        for (const name of ['Dark', 'Greyscale']) {
             await page.keyboard.press('ArrowRight');
             await expect(page.getByRole('radio', {name, exact: true})).toBeChecked();
             await expect(page.getByRole('radio', {name, exact: true})).toBeFocused();

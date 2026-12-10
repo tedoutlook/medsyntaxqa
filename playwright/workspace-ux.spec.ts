@@ -856,6 +856,7 @@ test.describe('WORKSPACE style', () => {
         await openWorkspace(page, [A]);
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(211, 211, 211)');
         await page.emulateMedia({colorScheme: 'dark'});
+        await page.getByRole('radio', {name: 'System', exact: true}).check();
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
         await expect(itemFrame(page, 0).locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
 
@@ -936,7 +937,7 @@ test.describe('WORKSPACE colour switch', () => {
     test('30. each choice changes the page and all items, and the link stays the same', async ({page}) => {
         await openWorkspace(page, [A, B]);
         const url = page.url();
-        await expect(choice(page, 'System')).toBeChecked();
+        await expect(choice(page, 'Light')).toBeChecked();
         for (const name of ['Dark', 'Greyscale', 'Light']) {
             await choice(page, name).check();
             await expectTheme(page, name.toLowerCase(), 2);
@@ -969,8 +970,17 @@ test.describe('WORKSPACE colour switch', () => {
         }
     });
 
+    test('Light is the default, also with a dark system setting', async ({page}) => {
+        await page.emulateMedia({colorScheme: 'dark'});
+        await openWorkspace(page, [A]);
+        await expect(choice(page, 'Light')).toBeChecked();
+        await expectTheme(page, 'light', 1);
+    });
+
     test('System follows the system setting at once; another choice ignores it', async ({page}) => {
         await openWorkspace(page, [A]);
+        await choice(page, 'System').check();
+        await expectTheme(page, 'light', 1);
         await page.emulateMedia({colorScheme: 'dark'});
         await expectTheme(page, 'dark', 1);
         await choice(page, 'Light').check();
@@ -1005,10 +1015,10 @@ test.describe('WORKSPACE colour switch', () => {
         await expect(itemFrame(page, 0).locator('html')).toHaveAttribute('data-not-reloaded', '');
     });
 
-    test('an unknown stored choice, or blocked storage, gives System', async ({page}) => {
+    test('an unknown stored choice, or blocked storage, gives Light', async ({page}) => {
         await page.addInitScript((name) => localStorage.setItem(name, 'purple'), key);
         await openWorkspace(page, [A]);
-        await expect(choice(page, 'System')).toBeChecked();
+        await expect(choice(page, 'Light')).toBeChecked();
 
         await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
             get() {
@@ -1017,7 +1027,7 @@ test.describe('WORKSPACE colour switch', () => {
         }));
         await page.reload();
         await waitForItems(page, 1);
-        await expect(choice(page, 'System')).toBeChecked();
+        await expect(choice(page, 'Light')).toBeChecked();
         await choice(page, 'Dark').check();
         await expectTheme(page, 'dark', 1);
     });
