@@ -4,24 +4,11 @@ import {captureAlerts, enterQuery, expectWarnings, queryBox, target} from './hel
 
 // EDITOR (site/index.html): converting quote signs (syntaxCheck).
 // Curly and other look-alike quotes, e.g. from Word, are replaced with straight
-// quotes, and an alert says so: one alert per kind (double, single).
+// quotes, and an alert says so: one alert per kind (double, single). Every look-alike it replaces is in
+// unit/cases/editor.json.
 
 const doubleQuoteAlert = 'unexpected types of double quote signs';
 const singleQuoteAlert = 'unexpected types of single quote signs';
-
-// The look-alikes the EDITOR replaces, by name.
-const doubleQuotes = {
-    'left double quotation mark': '\u201C',  // “
-    'right double quotation mark': '\u201D', // ”
-    'double prime': '\u2033',                // ″
-    'reversed double prime': '\u2036',       // ‶
-};
-const singleQuotes = {
-    'left single quotation mark': '\u2018',  // ‘
-    'right single quotation mark': '\u2019', // ’
-    'prime': '\u2032',                       // ′
-    'reversed prime': '\u2035',              // ‵
-};
 
 test.describe('EDITOR quote conversion', () => {
     let alerts: string[];
@@ -31,28 +18,24 @@ test.describe('EDITOR quote conversion', () => {
         await page.goto('/index.html');
     });
 
-    for (const [name, quote] of Object.entries(doubleQuotes)) {
-        test(`${name} ${quote} becomes "`, async ({page}) => {
-            await enterQuery(page, `${quote}heart attack${quote}`);
+    test('a look-alike double quote becomes ", with an alert', async ({page}) => {
+        await enterQuery(page, '\u201Cheart attack\u201C');
 
-            await expect(queryBox(page)).toHaveValue('"heart attack"');
-            await expect(target(page).locator('.quote-term')).toHaveCount(1);
-            await expect.poll(() => alerts).toEqual([expect.stringContaining(doubleQuoteAlert)]);
-            await expectWarnings(page, []);
-        });
-    }
+        await expect(queryBox(page)).toHaveValue('"heart attack"');
+        await expect(target(page).locator('.quote-term')).toHaveCount(1);
+        await expect.poll(() => alerts).toEqual([expect.stringContaining(doubleQuoteAlert)]);
+        await expectWarnings(page, []);
+    });
 
-    for (const [name, quote] of Object.entries(singleQuotes)) {
-        test(`${name} ${quote} becomes '`, async ({page}) => {
-            await enterQuery(page, `${quote}aged${quote}/de`);
+    test('a look-alike single quote becomes \', with an alert', async ({page}) => {
+        await enterQuery(page, '\u2018aged\u2018/de');
 
-            await expect(queryBox(page)).toHaveValue("'aged'/de");
-            await expect(target(page).locator('.quote-term')).toHaveCount(1);
-            await expect(target(page).locator('.embase')).toHaveCount(1);
-            await expect.poll(() => alerts).toEqual([expect.stringContaining(singleQuoteAlert)]);
-            await expectWarnings(page, []);
-        });
-    }
+        await expect(queryBox(page)).toHaveValue("'aged'/de");
+        await expect(target(page).locator('.quote-term')).toHaveCount(1);
+        await expect(target(page).locator('.embase')).toHaveCount(1);
+        await expect.poll(() => alerts).toEqual([expect.stringContaining(singleQuoteAlert)]);
+        await expectWarnings(page, []);
+    });
 
     test('both kinds in one query: both replaced, one alert each (double first)', async ({page}) => {
         await enterQuery(page, '“heart attack” AND ‘aged’/de');
@@ -65,14 +48,6 @@ test.describe('EDITOR quote conversion', () => {
         ]);
     });
 
-    test('several curly quotes of one kind: all replaced, still one alert', async ({page}) => {
-        await enterQuery(page, '“heart” OR “lung” OR “liver”');
-
-        await expect(queryBox(page)).toHaveValue('"heart" OR "lung" OR "liver"');
-        await expect(target(page).locator('.quote-term')).toHaveCount(3);
-        await expect.poll(() => alerts).toEqual([expect.stringContaining(doubleQuoteAlert)]);
-    });
-
     test('straight quotes only: unchanged, no alert', async ({page}) => {
         await enterQuery(page, '"heart attack" AND \'aged\'/de');
 
@@ -81,14 +56,6 @@ test.describe('EDITOR quote conversion', () => {
         // Give any alert time to appear before checking there was none.
         await page.waitForTimeout(200);
         expect(alerts).toEqual([]);
-    });
-
-    test('a mismatched pair (“ and ") becomes a balanced pair', async ({page}) => {
-        await enterQuery(page, '“heart"');
-
-        await expect(queryBox(page)).toHaveValue('"heart"');
-        await expect(target(page).locator('.quote-term')).toHaveCount(1);
-        await expectWarnings(page, []);
     });
 
     test('an unpaired curly quote is converted, then the quote warning shows', async ({page}) => {

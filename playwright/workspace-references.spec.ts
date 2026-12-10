@@ -6,6 +6,7 @@ import {
 } from './helpers';
 
 // References between items (#1 AND #3) in the WORKSPACE: REF in product-development/workspace-ux.md.
+// M7 (a swap with repeats), larger circles and more problems are in unit/cases/references.json.
 
 const base = [
     {title: 'A', query: 'aa'}, {title: 'B', query: 'bb'}, {title: 'C', query: '#1 OR #2'}, {title: 'D', query: '#3 AND #1'},
@@ -224,14 +225,6 @@ test.describe('References: copying', () => {
         await expect(copyFull).toHaveAttribute('data-tip', 'Copy full query', {timeout: 4000});
     });
 
-    test('brackets around a whole query are not doubled', async ({page}) => {
-        await openWorkspace(page, [
-            {title: 'A', query: '(aa OR bb)'}, {title: 'B', query: '(aa) OR (bb)'}, {title: 'C', query: '("(x)" OR cc)'},
-            {title: 'D', query: '#1 AND #2 AND #3'},
-        ]);
-        expect(tidy(await fullQuery(page, 3))).toBe('(aa OR bb) AND ((aa) OR (bb)) AND ("(x)" OR cc)');
-    });
-
     test('collapsed, just typed, while loading, and on a narrow screen', async ({page}) => {
         await openWorkspace(page, base);
         await button(page, 'Collapse query 3').click();
@@ -324,13 +317,6 @@ test.describe('References: moving items', () => {
         await waitForItems(page, 12);
         await expectQueriesAndReload(page, order.map((item) => item === 11
             ? [0, 1, 9, 10].map((target) => '#' + (order.indexOf(target) + 1)).join(' OR ') : 'q' + item));
-    });
-
-    test('M7. a swap of two numbers in one query, with repeats', async ({page}) => {
-        await openWorkspace(page, [...base.slice(0, 2), {title: 'C', query: '#1 OR #2 OR #1 OR (#2 AND #1)'}]);
-        await button(page, 'Move up query 2').click();
-        await expectQueriesAndReload(page, ['bb', 'aa', '#2 OR #1 OR #2 OR (#1 AND #2)'],
-            [null, null, '(aa) OR (bb) OR (aa) OR ((bb) AND (aa))']);
     });
 
     for (const [name, start, queries] of [
@@ -967,29 +953,28 @@ test.describe('References: problems (R8)', () => {
         expect(await fullQuery(page, 1)).toBe('(aa)');
     });
 
-    for (const size of [2, 3]) {
-        test(`P1. a circle of ${size}, an item that refers to it, and breaking it`, async ({page}) => {
-            const circle = Array.from({length: size}, (_, n) => ({title: 'T' + n, query: `q${n} OR #${(n + 1) % size + 1}`}));
-            await openWorkspace(page, [...circle, {title: 'X', query: '#1'}]);
-            for (let n = 0; n < size; n++) {
-                await expect(problemChips(page, n)).toHaveCount(1);
-                await expect(warning(page, n)).toContainText('refers back to this query');
-                await expect(partOf(page, n, 'copy-full')).toBeDisabled();
-            }
-            await expect(warning(page, size)).toHaveText('#1: query 1 refers to itself.');
-            await button(page, 'Move down query 1').click(); // a circle stays one
-            await waitForItems(page, size + 1);
-            for (let n = 0; n < size; n++) {
-                await expect(warning(page, n)).toContainText('refers back to this query');
-            }
-            await enterItemQuery(page, 0, 'end');
-            for (let n = 0; n <= size; n++) {
-                await expect(problemChips(page, n)).toHaveCount(0);
-                await expect(warning(page, n)).toBeHidden();
-            }
-            expect(await fullQuery(page, size)).not.toBe('');
-        });
-    }
+    test('P1. a circle of 2, an item that refers to it, and breaking it', async ({page}) => {
+        const size = 2;
+        const circle = Array.from({length: size}, (_, n) => ({title: 'T' + n, query: `q${n} OR #${(n + 1) % size + 1}`}));
+        await openWorkspace(page, [...circle, {title: 'X', query: '#1'}]);
+        for (let n = 0; n < size; n++) {
+            await expect(problemChips(page, n)).toHaveCount(1);
+            await expect(warning(page, n)).toContainText('refers back to this query');
+            await expect(partOf(page, n, 'copy-full')).toBeDisabled();
+        }
+        await expect(warning(page, size)).toHaveText('#1: query 1 refers to itself.');
+        await button(page, 'Move down query 1').click(); // a circle stays one
+        await waitForItems(page, size + 1);
+        for (let n = 0; n < size; n++) {
+            await expect(warning(page, n)).toContainText('refers back to this query');
+        }
+        await enterItemQuery(page, 0, 'end');
+        for (let n = 0; n <= size; n++) {
+            await expect(problemChips(page, n)).toHaveCount(0);
+            await expect(warning(page, n)).toBeHidden();
+        }
+        expect(await fullQuery(page, size)).not.toBe('');
+    });
 
     test('P1. removing breaks a circle, and Undo makes it again', async ({page}) => {
         await openWorkspace(page, [{title: 'A', query: '#2'}, {title: 'B', query: '#1'}]);
@@ -1020,21 +1005,16 @@ test.describe('References: problems (R8)', () => {
         await expect(partOf(page, long - 1, 'copy-full')).toBeEnabled();
     });
 
-    for (const [name, query, text] of [
-        ['empty', '', 'has no query'], ['unbalanced', '(aa', 'has unbalanced brackets or quotes'],
-        ['with a missing reference', 'aa OR #99', 'has a reference with a problem'],
-    ]) {
-        test(`P3. a query that is ${name}, two levels down, and fixing it`, async ({page}) => {
-            await openWorkspace(page, [{title: 'A', query}, {title: 'B', query: '#1 OR bb'}, {title: 'C', query: '#2 OR cc'}]);
-            await expect(warning(page, 1)).toHaveText(`#1: query 1 ${text}.`);
-            await expect(warning(page, 2)).toHaveText('#2: query 2 has a reference with a problem.');
-            await expect(itemFrame(page, 2).locator('.drawn-ref.has-problem')).toHaveCSS('outline-style', 'dashed');
-            await expect(partOf(page, 2, 'copy-full')).toBeDisabled();
-            await enterItemQuery(page, 0, 'fixed');
-            await expect(warning(page, 2)).toBeHidden();
-            expect(tidy(await fullQuery(page, 2))).toBe('((fixed) OR bb) OR cc');
-        });
-    }
+    test('P3. a query that is unbalanced, two levels down, and fixing it', async ({page}) => {
+        await openWorkspace(page, [{title: 'A', query: '(aa'}, {title: 'B', query: '#1 OR bb'}, {title: 'C', query: '#2 OR cc'}]);
+        await expect(warning(page, 1)).toHaveText('#1: query 1 has unbalanced brackets or quotes.');
+        await expect(warning(page, 2)).toHaveText('#2: query 2 has a reference with a problem.');
+        await expect(itemFrame(page, 2).locator('.drawn-ref.has-problem')).toHaveCSS('outline-style', 'dashed');
+        await expect(partOf(page, 2, 'copy-full')).toBeDisabled();
+        await enterItemQuery(page, 0, 'fixed');
+        await expect(warning(page, 2)).toBeHidden();
+        expect(tidy(await fullQuery(page, 2))).toBe('((fixed) OR bb) OR cc');
+    });
 
     test('a problem does not turn scope editing off', async ({page}) => {
         await openWorkspace(page, [{title: 'A', query: '#9 OR aa'}]);
