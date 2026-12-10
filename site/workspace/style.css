@@ -61,9 +61,12 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .card { background: var(--card); border: 5px solid var(--card-line); border-radius: 10px; padding: 8px 10px; }
 /* As lines on a dark card, the darker colours must be lighter. */
 :root[data-theme="dark"] .item { --item-line: color-mix(in srgb, var(--item-color) 55%, white); }
-/* In light and dark the border fades from the top left: the full item colour in that corner, halfway in the middle of
-   the top and left borders, and from the top right and bottom left corners on the faded colour of the visualisation's
-   border (../iframe.css). With "to bottom right", 50% is the line through those two corners, whatever the card's size.
+/* In light and dark the border fades from the top left: the full item colour in that corner, and the faded colour of
+   the visualisation's border (../iframe.css) from a third of the top border and from two thirds of the left border
+   on, whatever the card's size. The fade is a gradient in a box of a third of the card's width and two thirds of its
+   height, at
+   the top left: with "to bottom right", 50% is the line through that box's top right and bottom left corners. Under
+   it, the whole border is the faded colour.
    A border can't be a gradient with rounded corners, so it is transparent and shows a gradient behind the card's own
    background (padding-box). */
 .item { --card-faded: color-mix(in srgb, var(--item-color) 50%, white); }
@@ -71,7 +74,8 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 :root:not([data-theme="greyscale"]) .card {
     border-color: transparent;
     background: linear-gradient(var(--card), var(--card)) padding-box,
-                linear-gradient(to bottom right, var(--card-line), var(--card-faded) 50%) border-box;
+                linear-gradient(to bottom right, var(--card-line), var(--card-faded) 50%) 0 0 / 33.33% 66.67% no-repeat border-box,
+                linear-gradient(var(--card-faded), var(--card-faded)) border-box;
 }
 /* In grey the item colours become different greys, so every card gets the same border: here the full grey, and the
    visualisation inside it the faded one (../iframe.css). */
@@ -128,7 +132,10 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
     .brand-mark { font-size: 1.15rem; padding-right: 10px; }
 }
 /* The colour switch and the view switch (scripts/workspace/color-mode.js, view-mode.js). */
-:is(.color-modes, .view-modes) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 10px; font-size: .9rem; }
+/* Colours, View and the two help buttons side by side; they wrap on a narrow screen. Aligned at the top, so an open
+   help panel grows downwards and leaves the switches where they are. */
+.display-choices { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 24px; margin-top: 10px; }
+:is(.color-modes, .view-modes) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: .9rem; }
 :is(#color-modes-label, #view-modes-label) { margin-right: 6px; }
 :is(.color-modes, .view-modes) label { position: relative; cursor: pointer; }
 :is(.color-modes, .view-modes) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -144,7 +151,9 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .database-choice select { font: inherit; color: var(--ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; padding: 2px 6px; cursor: pointer; }
 .database-sub { color: var(--muted); }
 /* "Keyboard keys" and "Scope editor" side by side; an open one grows in place and leaves the other where it is. */
-.header-help { display: flex; align-items: flex-start; gap: 8px 12px; margin-top: 10px; }
+/* In the row of .display-choices: it takes the rest of the line (at least 300px, else it wraps below), so an open
+   panel fills that space instead of jumping to a line of its own. */
+.header-help { display: flex; align-items: flex-start; gap: 8px 12px; flex: 1 1 300px; min-width: 0; }
 .header-help .keys:not([open]) { flex-shrink: 0; }
 @media (max-width: 600px) { .header-help { flex-wrap: wrap; } }
 .keys { font-size: .9rem; }
