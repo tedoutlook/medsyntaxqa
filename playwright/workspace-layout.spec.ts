@@ -9,15 +9,17 @@ for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const vi
     // Full keeps its old names: workspace-light.png. Minimal: workspace-minimal-light.png.
     const name = view === 'full' ? `workspace-${colorScheme}.png` : `workspace-minimal-${colorScheme}.png`;
     test(`WORKSPACE layout, ${colorScheme}${view === 'minimal' ? ', minimal view' : ''}`, async ({page}) => {
-        // Light and dark through the system setting, greyscale through the switch.
-        await page.emulateMedia({colorScheme: colorScheme === 'dark' ? 'dark' : 'light'});
         await openWorkspace(page, [
             {title: 'Heart', query: '(heart OR (cardiac AND lung)) AND child*[tiab]'},
             {query: 'stroke NOT "young child"'},
             {title: 'With a warning', query: '(heart OR lung'},
             {title: 'Open query box', query: 'kidney OR renal'},
         ]);
-        if (colorScheme === 'greyscale') {
+        // Light is the default; dark through the system setting, greyscale through the switch.
+        if (colorScheme === 'dark') {
+            await page.emulateMedia({colorScheme: 'dark'});
+            await page.getByRole('radio', {name: 'System', exact: true}).check();
+        } else if (colorScheme === 'greyscale') {
             await page.getByRole('radio', {name: 'Greyscale', exact: true}).check();
         }
         if (view === 'minimal') {
