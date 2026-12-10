@@ -92,6 +92,12 @@ What it costs:
 - **The EDITOR needs a server.** Browsers refuse module scripts from `file://` pages (origin `null`): the page opens, but nothing works. The WORKSPACE never worked from `file://`.
 - **A list of modules per page.** On its own, the browser finds a module's imports only after it has loaded, level by level. Each page therefore has a `<link rel="modulepreload">` in its head for every module it uses, so they load at once. The lists must follow the imports. This was chosen over a bundler (December 2026), which would also give fewer files, but needs a build step.
 
+### Deploys and cached files
+
+GitHub Pages lets browsers cache each file on its own for some minutes, so just after a deploy a browser could combine new modules with old ones, and then none run. `deploy/version-site.js` therefore publishes `scripts/` under a new name in every deploy, next to the scripts of the previous one. This was chosen over a bundler (December 2026): the source stays as it is, and file names with a hash would need the previous files too.
+
+Not covered: the WORKSPACE and its items are separate pages, so one of them can be older than the other (a WORKSPACE left open during a deploy, or a cached item page). Keep the messages and direct calls between them working with the previous version.
+
 ### Loading without races
 
 - The browser runs an entry module after the page is parsed and all imports have loaded, and before the load event. `main.js` then starts everything in one go, so no event or message comes in between.
