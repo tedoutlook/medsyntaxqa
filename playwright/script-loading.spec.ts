@@ -76,9 +76,10 @@ test.afterEach(() => {
     expect(pageErrors).toEqual([]);
 });
 
-// Links, made in a page that has LZString
+// Links, made in an empty page with only LZString. Not in the EDITOR: WebKit keeps the modules it preloads there in
+// memory and doesn't request them again, so a test could no longer hold or fail them.
 async function makeLinks(page: Page, items: {title: string, query: string}[]) {
-    await page.goto('/index.html');
+    await page.addScriptTag({path: 'site/scripts/third-party/lzstring.js'});
     return page.evaluate((list) => {
         const pack = (window as any).LZString.compressToEncodedURIComponent;
         const states = list.map(({title, query}) =>
@@ -132,6 +133,13 @@ test('every script of ours is a module that a page imports, or a classic script 
     expect(tags('site/index.html')).toEqual([{path: 'editor/main.js', module: true}]);
     expect(tags('site/workspace/index.html')).toEqual([
         ...classic.map((path) => ({path, module: false})), {path: 'workspace/main.js', module: true}]);
+});
+
+test('each page preloads exactly the modules it imports', () => {
+    const preloads = (html: string) => [...readFileSync(html, 'utf8').matchAll(/<link rel="modulepreload" href="([^"]+)"/g)]
+        .map(([, href]) => posix.relative(scripts, posix.join(posix.dirname(html), href))).sort();
+    expect(preloads('site/index.html')).toEqual([...editorModules].sort());
+    expect(preloads('site/workspace/index.html')).toEqual([...workspaceModules].sort());
 });
 
 test.describe('Files that arrive in another order', () => {
@@ -322,20 +330,22 @@ test.describe('WORKSPACE and its items: who is ready first', () => {
         const {workspace} = await makeLinks(page, items);
         let release = () => {};
         const held = new Promise<void>((resolve) => { release = resolve; });
-        let failed = false;
+        // The module fails until this item loads again. Not only for this item: WebKit makes one request for a preloaded
+        // module that several items need.
+        let loads = 0;
+        page.on('request', (request) => {
+            if (request.url().includes('/index.html?ws=1&')) {
+                loads++;
+            }
+        });
         await page.route('**/scripts/editor/item.js', async (route) => {
             await held;
-            if (!failed && route.request().frame().url().includes('ws=1&')) {
-                failed = true;
-                await route.abort();
-            } else {
-                await route.continue();
-            }
+            await (loads < 2 ? route.abort() : route.continue());
         });
         await page.goto(workspace, {waitUntil: 'commit'});
         await workspaceItem(page, 1).locator('[data-part=edit]').click();
         release();
-        await expect.poll(() => failed).toBe(true);
+        await expect.poll(() => loads).toBeGreaterThan(1);
         await expectWorkspaceStarted(page);
         await expect(itemBox(page, 1)).toBeFocused();
     });
