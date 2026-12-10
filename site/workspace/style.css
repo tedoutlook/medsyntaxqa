@@ -154,11 +154,15 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .keys label { display: block; width: fit-content; margin-top: 6px; }
 
 .is-collapsed .item-editor { display: none; }
+.is-missing .item-editor iframe { visibility: hidden; }
 
 [hidden] { display: none !important; }
-#undo-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; }
-#undo-toast .btn { flex: none; color: var(--ink); }
-#undo-toast :focus-visible { outline-color: var(--bg); }
+/* The undo message at the bottom, and at the top the notice that an item's page is gone (showMissingItem). */
+:is(#undo-toast, #reload-notice) { position: fixed; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; }
+#undo-toast { bottom: 18px; }
+#reload-notice { top: 18px; z-index: 10; }
+:is(#undo-toast, #reload-notice) .btn { flex: none; color: var(--ink); }
+:is(#undo-toast, #reload-notice) :focus-visible { outline-color: var(--bg); }
 /* The work-in-progress warning (scripts/workspace/wip-notice.js) and the header button that opens it again. */
 #wip-notice { width: min(460px, calc(100% - 32px)); background: var(--box); color: var(--ink); border: 5px solid var(--line); border-radius: 10px; padding: 18px 20px; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
 #wip-notice::backdrop { background: rgb(0 0 0 / .45); }

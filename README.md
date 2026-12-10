@@ -76,7 +76,7 @@ See `site/workspace/README.md` for how the workspace relates to the editor (item
 
 ### Deployment
 
-Pushes to `main` are deployed to GitHub Pages by `.github/workflows/static.yml`, which publishes only a copy of the `site/` folder. In that copy, `deploy/version-site.js` gives the scripts folder a new name for each deploy, so browsers don't mix cached files of two versions. In the repository's Pages settings, the source must be GitHub Actions.
+Pushes to `main` are deployed to GitHub Pages by `.github/workflows/static.yml`, which publishes only a copy of the `site/` folder. In that copy, made by `deploy/build.sh`, the scripts, stylesheets and item pages have the commit in their names, and those of the last 10 deploys stay available, so browsers don't mix files of two versions. In the repository's Pages settings, the source must be GitHub Actions.
 
 ## Licence
 

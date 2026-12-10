@@ -243,6 +243,10 @@ export function createItem(queryString) {
         if (repairItem(item)) {
             return;
         }
+        showMissingItem(item);
+        if (item.element.classList.contains('is-missing')) {
+            return;
+        }
         frame.contentWindow.addEventListener('wheel', stopCentering, {passive: true});
         sendItemState(item);
         sendToItem(item, 'setTitle', part(item, 'title').value);
@@ -276,6 +280,23 @@ function repairItem(item) {
     writeLink();
     return true;
 }
+
+// A published WORKSPACE loads its items from the EDITOR of its own version (deploy/version-site.js). In a tab that has
+// been open for many deploys that page can be gone: then the item shows nothing, and a notice asks to reload the
+// WORKSPACE. Its query stays in the list and in the link.
+function showMissingItem(item) {
+    const itemDocument = item.frame.contentDocument;
+    item.element.classList.toggle('is-missing', Boolean(itemDocument) && !itemDocument.getElementById('query-input1'));
+    document.getElementById('reload-notice').hidden =
+        !items.some((candidate) => candidate.element.classList.contains('is-missing'));
+}
+
+// A button, so open scope edits are settled first (unfinished-edit.js).
+document.getElementById('reload-workspace').addEventListener('click', () => {
+    items.forEach(currentQueryString);
+    writeLink();
+    window.location.reload();
+});
 
 // Without its modules the item has no state of its own, but its query box is there and takes text.
 function keepTypedQuery(item, itemWindow) {
