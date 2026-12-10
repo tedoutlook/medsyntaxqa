@@ -904,7 +904,7 @@ test.describe('References: loading (R4, R6)', () => {
 });
 
 test.describe('References: an item that loads without one of its scripts', () => {
-    for (const script of ['lzstring.js', 'color-mode.js', 'clean-query.js', 'protocol.js', 'clipboard.js',
+    for (const script of ['lzstring.js', 'color-mode.js', 'clean-query.js', 'protocol.js', 'direct-calls.js', 'clipboard.js',
         'warnings-view.js', 'scope-editor.js', 'link-state.js', 'editor.js', 'item.js', 'item-keyboard.js', 'references.js', 'item-references.js']) {
         test(`${script}: it loads again, with the numbers of a move in between`, async ({page}) => {
             await openWorkspace(page, base);
@@ -932,7 +932,7 @@ test.describe('References: an item that loads without one of its scripts', () =>
             await expect.poll(() => failures).toBe(1);
             await page.waitForTimeout(500);
             await clickNow(page, 1, 'up');
-            await expect.poll(() => itemFrame(page, 2).locator('html').evaluate(() => (window as any).itemIsReady),
+            await expect.poll(() => itemFrame(page, 2).locator('html').evaluate(() => 'medsyntaxItemCalls' in window),
                 {timeout: 10000}).toBe(true);
             await waitForItems(page, 4);
             await expectQueries(page, ['bb', 'aa', '#2 OR #1', '#3 AND #2'], [null, null, fullC, fullD]);

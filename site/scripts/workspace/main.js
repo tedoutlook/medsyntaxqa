@@ -4,6 +4,7 @@
 //
 // The items are made last: everything they can call or send a message to is there before the first one loads.
 
+import {MedsyntaxDirectCalls} from '../infra/direct-calls.js';
 import {askBeforeScopeEdit, otherScopeEditIsOpen, setUpUnfinishedEdit} from './unfinished-edit.js';
 import {setUpWipNotice} from './wip-notice.js';
 import {startWorkspace} from './workspace.js';
@@ -11,7 +12,7 @@ import {startWorkspace} from './workspace.js';
 setUpWipNotice();
 setUpUnfinishedEdit();
 
-// What an item calls on the WORKSPACE's window (hosts/workspace-host.js)
-Object.assign(window, {otherScopeEditIsOpen, askBeforeScopeEdit});
+// What an item calls directly (hosts/workspace-host.js)
+MedsyntaxDirectCalls.offerWorkspace(window, {otherScopeEditIsOpen, askBeforeScopeEdit});
 
 startWorkspace();

@@ -6,7 +6,7 @@
 // start-up is done before the page's load event.
 
 import {setUpColorMode} from './color-mode.js';
-import {editorHost, setUpEditor, startEditor} from './editor.js';
+import {editorHost, scopeEditor, setUpEditor, startEditor} from './editor.js';
 import {setUpHelpImage} from './help-image.js';
 import {setUpItemDatabase} from './item-database.js';
 import {cancelPendingScopeEdit, rebuildTree, resumeScopeEdit, setUpItemKeyboard, settleScopeEdit}
@@ -35,8 +35,10 @@ editorHost.setUpItem(() => {
     updateQueryView();
     rebuildTree();
 
-    // What the WORKSPACE calls on an item's window (it also reads itemQueryString: hosts/workspace-host.js).
-    Object.assign(window, {settleScopeEdit, resumeScopeEdit, cancelPendingScopeEdit, renumberItemReferences});
-    // Last: the WORKSPACE loads an item without it again (repairItem in workspace.js).
-    window.itemIsReady = true;
+    // Last: with these calls (infra/direct-calls.js) the item is ready. The WORKSPACE loads an item without them again
+    // (repairItem in workspace.js).
+    editorHost.offerItemCalls({
+        hasOpenScopeEdit: () => scopeEditor.input() !== null && !scopeEditor.isBlank(),
+        settleScopeEdit, resumeScopeEdit, cancelPendingScopeEdit, renumberItemReferences,
+    });
 });

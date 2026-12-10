@@ -231,7 +231,7 @@ To become Playwright tests. Unless stated otherwise: three items with the titles
 - Clear query asks the item to clear itself (message `clearQuery`). The prototype doesn't have this button in the header.
 - The title field is in the WORKSPACE, which decides about titles: it puts its value in the item's query string, and sends it to the item (message `setTitle`) for the tree label. T sends `focusTitle`.
 - The prototype still has the summary, the title, Edit, Copy and demo buttons in the item, and Add in the card. It has no More menu, and neither has the WORKSPACE now.
-- The numbers change before the list does, at once in each item (`renumberItemReferences`, a direct call). What an item holds is always the newest; its `updateUrl` message is only a sign. An item that hasn't read its query yet (`itemIsReady`) loads again with the new numbers.
+- The numbers change before the list does, at once in each item (`renumberItemReferences`, a direct call). What an item holds is always the newest; its `updateUrl` message is only a sign. An item that isn't ready yet (it offers no direct calls, `infra/direct-calls.js`) loads again with the new numbers.
 - An item that loads without its scripts (WebKit, during quick changes) loads again, at most three times.
 - A moved item loses its own unfinished scope edit, because its iframe loads again.
 

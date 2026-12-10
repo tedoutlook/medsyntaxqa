@@ -5,12 +5,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {MedsyntaxStandaloneHost} from '../site/scripts/hosts/standalone-host.js';
 import {MedsyntaxWorkspaceHost} from '../site/scripts/hosts/workspace-host.js';
+import {MedsyntaxDirectCalls} from '../site/scripts/infra/direct-calls.js';
 import {MedsyntaxProtocol} from '../site/scripts/infra/protocol.js';
 
 const origin = 'http://127.0.0.1:8080';
 const interfaceNames = ['linkParams', 'saveLink', 'flushLink', 'replaceStartLink', 'dropPendingLink',
-    'onHistoryChange', 'reportEditMode', 'send', 'otherScopeEditIsOpen', 'askBeforeScopeEdit', 'startUp',
-    'setUpItem', 'setUpStandalone'];
+    'onHistoryChange', 'reportEditMode', 'send', 'otherScopeEditIsOpen', 'askBeforeScopeEdit',
+    'offerItemCalls', 'startUp', 'setUpItem', 'setUpStandalone'];
 
 // An element of the fake document
 function fakeElement(tag) {
@@ -46,10 +47,19 @@ function fakeWindow({search = '', parent} = {}) {
     return win;
 }
 
+function createItemHost(win, id) {
+    return MedsyntaxWorkspaceHost.create(win, id, MedsyntaxProtocol, MedsyntaxDirectCalls);
+}
+
+// The calls an item offers itself; its host adds queryString.
+function offerCalls(host) {
+    host.offerItemCalls(Object.fromEntries(MedsyntaxDirectCalls.itemCalls
+        .filter((name) => name !== 'queryString').map((name) => [name, () => name])));
+}
 
 test('both hosts have the same interface', () => {
     const standalone = MedsyntaxStandaloneHost.create(fakeWindow());
-    const item = MedsyntaxWorkspaceHost.create(fakeWindow({parent: fakeWindow()}), '3', MedsyntaxProtocol);
+    const item = createItemHost(fakeWindow({parent: fakeWindow()}), '3');
     for (const host of [standalone, item]) {
         assert.deepEqual(Object.keys(host).sort(), [...interfaceNames].sort());
         interfaceNames.forEach((name) => assert.equal(typeof host[name], 'function', name));
@@ -145,12 +155,15 @@ test('standalone: Back and Forward, no messages, no other scope edits, only stan
 test('item: the state goes to the WORKSPACE at once, without ws, and only replaces the link', () => {
     const workspace = fakeWindow();
     const win = fakeWindow({search: '?ws=7&query=a', parent: workspace});
-    const host = MedsyntaxWorkspaceHost.create(win, '7', MedsyntaxProtocol);
+    const host = createItemHost(win, '7');
+    offerCalls(host);
+    const {queryString} = MedsyntaxDirectCalls.ofItem(win);
+    assert.equal(queryString(), null); // nothing saved yet
     const params = host.linkParams(new URLSearchParams('query=ignored'));
     assert.equal(params.toString(), 'ws=7&query=a');
     params.set('query', 'b');
     host.saveLink(params);
-    assert.equal(win.itemQueryString, 'query=b');
+    assert.equal(queryString(), 'query=b');
     assert.deepEqual(win.history.entries, [{replace: '?ws=7&query=b'}]);
     assert.deepEqual(workspace.posted, [{targetOrigin: origin,
         data: {status: 'success', type: 'updateUrl', payload: '7%index%query=b'}}]);
@@ -172,22 +185,23 @@ test('item: a refused link change keeps the state for the WORKSPACE', () => {
     const workspace = fakeWindow();
     const win = fakeWindow({parent: workspace});
     win.history.replaceState = () => { throw new Error('SecurityError'); };
-    const host = MedsyntaxWorkspaceHost.create(win, '2', MedsyntaxProtocol);
+    const host = createItemHost(win, '2');
     host.saveLink(new URLSearchParams('query=x'));
-    assert.equal(win.itemQueryString, 'query=x');
+    offerCalls(host); // also what was saved before the item was ready
+    assert.equal(MedsyntaxDirectCalls.ofItem(win).queryString(), 'query=x');
     assert.equal(workspace.posted.length, 1);
 });
 
 test('item: messages, and opened outside the WORKSPACE only its link to itself', () => {
     const workspace = fakeWindow();
-    const host = MedsyntaxWorkspaceHost.create(fakeWindow({parent: workspace}), '1', MedsyntaxProtocol);
+    const host = createItemHost(fakeWindow({parent: workspace}), '1');
     host.reportEditMode(true);
     host.send('moveFocus', -1);
     assert.deepEqual(workspace.posted.map(({data}) => [data.type, data.payload]),
         [['setEditMode', true], ['moveFocus', -1]]);
 
     const alone = fakeWindow();
-    const aloneHost = MedsyntaxWorkspaceHost.create(alone, '1', MedsyntaxProtocol);
+    const aloneHost = createItemHost(alone, '1');
     aloneHost.send('moveFocus', 1);
     aloneHost.saveLink(new URLSearchParams('query=a'));
     aloneHost.reportEditMode(false);
@@ -198,24 +212,23 @@ test('item: asks the WORKSPACE about other scope edits', () => {
     const asked = [];
     const workspace = fakeWindow();
     const win = fakeWindow({parent: workspace});
-    const host = MedsyntaxWorkspaceHost.create(win, '1', MedsyntaxProtocol);
-    // A WORKSPACE without the function (still loading): no other edit.
+    const host = createItemHost(win, '1');
+    // A page that offers no calls (no WORKSPACE): no other edit.
     assert.equal(host.otherScopeEditIsOpen(), false);
-    workspace.otherScopeEditIsOpen = (item) => item === win;
-    workspace.askBeforeScopeEdit = (item) => asked.push(item);
+    MedsyntaxDirectCalls.offerWorkspace(workspace, {otherScopeEditIsOpen: (item) => item === win,
+        askBeforeScopeEdit: (item) => asked.push(item)});
     assert.equal(host.otherScopeEditIsOpen(), true);
     host.askBeforeScopeEdit();
     assert.deepEqual(asked, [win]);
     // Opened outside the WORKSPACE: never.
     const alone = fakeWindow();
-    alone.otherScopeEditIsOpen = () => true;
-    assert.equal(MedsyntaxWorkspaceHost.create(alone, '1', MedsyntaxProtocol).otherScopeEditIsOpen(), false);
+    assert.equal(createItemHost(alone, '1').otherScopeEditIsOpen(), false);
 });
 
 test('item: start-up adds the look of an item once, and reports no scope edit', () => {
     const workspace = fakeWindow();
     const win = fakeWindow({parent: workspace});
-    const host = MedsyntaxWorkspaceHost.create(win, '1', MedsyntaxProtocol);
+    const host = createItemHost(win, '1');
     host.startUp();
     host.startUp();
     assert.ok(win.document.body.classList.contains('ws-iframe-body'));

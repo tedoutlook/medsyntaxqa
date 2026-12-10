@@ -106,7 +106,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 
 ### Code quality
 - [ ] Remove or reduce commented-out `console.log` calls
-- [ ] Open points of the JavaScript's layered structure (core, ui, infra, hosts), such as the direct calls between the WORKSPACE and its items and the size of `workspace.js`: see "Open points" in `architecture-plan.md`
+- [ ] Open points of the JavaScript's layered structure (core, ui, infra, hosts), such as the size of `workspace.js`: see "Open points" in `architecture-plan.md`
 
 ### Docs / housekeeping
 - [ ] Change the issue link in the WORKSPACE's work-in-progress warning (now `tedoutlook/medsyntaxqa/issues`, temporary) to the final issue page, like the header's "Report an issue" link

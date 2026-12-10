@@ -9,7 +9,7 @@ The code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/
 - **The layers are there.** `core/` (no DOM), `ui/`, `infra/` and `hosts/`. `editor/editor.js` is about 290 lines and keeps the start-up, `syntaxCheck` and the buttons.
 - **Both pages use ES modules**, with one entry module each (`main.js`).
 - **A query is parsed, checked and rendered separately**, through a syntax tree. Each check is a rule in a list.
-- **One definition of the messages** between the two pages (`infra/protocol.js`), and one interface for where the EDITOR runs (`hosts/`) instead of `if (ws)` branches.
+- **One definition of the messages** between the two pages (`infra/protocol.js`), one of their direct calls (`infra/direct-calls.js`), and one interface for where the EDITOR runs (`hosts/`) instead of `if (ws)` branches.
 - **Unit tests in Node** for the parts without DOM: `core/`, the hosts, the protocol, both link states and the WORKSPACE's list.
 - **Still large:** `workspace/workspace.js` (about 960 lines, the view) and `editor/item-keyboard.js` (about 510).
 
@@ -31,6 +31,7 @@ site/scripts/
     warnings-view.js findings → warning elements
   infra/
     protocol.js      message types and payload builders/parsers, shared by both pages
+    direct-calls.js  the calls between both pages that need an answer at once
     url-state.js     the WORKSPACE's link
     clipboard.js     copying, for the EDITOR's copy buttons
   hosts/
@@ -58,19 +59,25 @@ site/scripts/
 - **S — Single Responsibility:** parsing, checking, rendering, persistence and messaging each live in their own module. `editor.js` wires them together.
 - **O — Open/Closed:** every warning is a rule object in a list. A new check means a new file in `core/rules/`, not another branch in `syntaxCheck`. The database findings (`databases.js`) use the same rule interface.
 - **L — Liskov Substitution:** `standalone-host.js` and `workspace-host.js` implement the same interface (`saveLink`, `reportEditMode`, `askBeforeScopeEdit`, ...), and the EDITOR works with either. This replaces the `if (ws)` branches.
-- **I — Interface Segregation:** all messages between the WORKSPACE and its items are defined in `protocol.js`. Not fully reached: some direct calls that need an answer at once remain (see [Open points](#open-points)).
+- **I — Interface Segregation:** all messages between the WORKSPACE and its items are defined in `protocol.js`, and the few calls that need an answer at once in `direct-calls.js` (see [Direct calls](#direct-calls)).
 - **D — Dependency Inversion:** the core depends on nothing. The hosts, the link state and the scope editor get what they need passed in (`MedsyntaxLinkState.create(window, editorHost)`), so the EDITOR never calls `window.parent.postMessage` or `history.pushState` itself. This also makes the parts without DOM testable without Playwright.
+
+### Direct calls
+
+Some calls between the WORKSPACE and its items can't be messages, because they need an answer at once:
+
+- the WORKSPACE reads an item's newest query string before its message arrives (Undo, the link);
+- it renumbers inside `changeItems`, so no message carries old numbers;
+- its click guard must decide at once whether an item has a scope edit open, and an item asks the same before it starts one.
+
+Decision (December 2026): they stay direct, behind one small interface, `infra/direct-calls.js`. Each page offers one object with all its calls, or none. The other option, items that push their state to the WORKSPACE, would make them asynchronous and risks races (fast Undo, WebKit).
+
+The WORKSPACE still reads a few things from an item's page itself: its height, its query box (to copy the query, to keep what was typed in an item whose scripts didn't load, and to see whether its page is there at all), and an item reads the WORKSPACE's theme before anything shows. Most of these must also work without the item's scripts.
 
 ## Open points
 
 None of these is planned yet. Each would be its own small feature branch; the Playwright suite must pass after it, and existing links must keep loading.
 
-- **Direct calls between the WORKSPACE and its items.** The WORKSPACE uses an item's `settleScopeEdit`, `resumeScopeEdit`, `cancelPendingScopeEdit`, `renumberItemReferences`, `itemQueryString`, `itemIsReady` and `#dynamic-input`; an item calls `otherScopeEditIsOpen` and `askBeforeScopeEdit` (through its host). They need an answer at once, which a message can't give:
-  - the WORKSPACE reads an item's newest query string before its message arrives (Undo, the link);
-  - it renumbers inside `changeItems`, so no message carries old numbers;
-  - its click guard must decide at once whether an item has a scope edit open, and an item asks the same before it starts one.
-
-  Making these asynchronous risks races (fast Undo, WebKit). Options: one small, documented item interface for these calls (the safest), or items that push their state to the WORKSPACE.
 - **`editor/item-keyboard.js`** holds the keyboard tree, its marker and the scope edits of an item: three parts that could be separate files.
 - **`workspace/workspace.js`** is still the whole view. It can be split into modules, as `editor.js` was.
 - **`hasUnbalancedSyntax`** in `references.js` copies the structure rules of `core/rules/`, because the WORKSPACE does not load them.

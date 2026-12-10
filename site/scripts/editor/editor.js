@@ -8,6 +8,7 @@ import {MedsyntaxRules} from '../core/rules/index.js';
 import {MedsyntaxStandaloneHost} from '../hosts/standalone-host.js';
 import {MedsyntaxWorkspaceHost} from '../hosts/workspace-host.js';
 import {MedsyntaxClipboard} from '../infra/clipboard.js';
+import {MedsyntaxDirectCalls} from '../infra/direct-calls.js';
 import {MedsyntaxProtocol} from '../infra/protocol.js';
 import {MedsyntaxRenderTree} from '../ui/render-tree.js';
 import {MedsyntaxScopeEditor} from '../ui/scope-editor.js';
@@ -22,7 +23,7 @@ let time = Date.now();
 // its host, instead of checking where it runs.
 export const editorHost = (() => {
     const itemId = new URLSearchParams(window.location.search).get('ws');
-    return itemId ? MedsyntaxWorkspaceHost.create(window, itemId, MedsyntaxProtocol)
+    return itemId ? MedsyntaxWorkspaceHost.create(window, itemId, MedsyntaxProtocol, MedsyntaxDirectCalls)
         : MedsyntaxStandaloneHost.create(window);
 })();
 // The query and its title in the link (link-state.js)
