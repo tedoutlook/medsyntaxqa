@@ -922,6 +922,15 @@ test.describe('References: an item that loads without one of its scripts', () =>
         'warnings-view.js', 'scope-editor.js', 'link-state.js', 'editor.js', 'item.js', 'item-keyboard.js', 'references.js', 'item-references.js']) {
         test(`${script}: it loads again, with the numbers of a move in between`, async ({page}) => {
             await openWorkspace(page, base);
+            // From here on, items load their scripts from another folder name (the same files). Otherwise WebKit can
+            // take a preloaded module from its memory cache, as the other items use it too: no request to stop.
+            await page.route(/\/index\.html\?ws=/, async (route) => {
+                const response = await route.fetch();
+                const html = await response.text();
+                await route.fulfill({response, body: html.replaceAll('="scripts/', '="scripts-again/')});
+            });
+            await page.route('**/scripts-again/**', (route) => route.fulfill(
+                {path: 'site/scripts/' + new URL(route.request().url()).pathname.split('/scripts-again/')[1]}));
             let failures = 0;
             await page.route(new RegExp('/' + script.replace('.', '\\.') + '$'), async (route) => {
                 const frame = route.request().frame();
@@ -929,7 +938,7 @@ test.describe('References: an item that loads without one of its scripts', () =>
                     failures++;
                     await route.abort();
                 } else {
-                    await route.continue();
+                    await route.fallback();
                 }
             });
             // Only item C (id 2) loads again.
