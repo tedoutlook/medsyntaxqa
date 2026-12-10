@@ -7,6 +7,37 @@
           content="Syntax assistant for Pubmed, Embase, Scopus and other (medical) database search engines">
     <title>MedSyntax</title>
     <link rel="stylesheet" href="style.css">
+    <!-- Every module of this page (main.js and all it imports), so the browser loads them at once instead of level by
+         level. Keep it the same as the imports: a missing one only loads later. -->
+    <link rel="modulepreload" href="scripts/editor/main.js">
+    <link rel="modulepreload" href="scripts/editor/color-mode.js">
+    <link rel="modulepreload" href="scripts/editor/editor.js">
+    <link rel="modulepreload" href="scripts/editor/help-image.js">
+    <link rel="modulepreload" href="scripts/editor/item-database.js">
+    <link rel="modulepreload" href="scripts/editor/item-keyboard.js">
+    <link rel="modulepreload" href="scripts/editor/item-references.js">
+    <link rel="modulepreload" href="scripts/editor/item.js">
+    <link rel="modulepreload" href="scripts/editor/menu.js">
+    <link rel="modulepreload" href="scripts/editor/unfinished-edit.js">
+    <link rel="modulepreload" href="scripts/core/clean-query.js">
+    <link rel="modulepreload" href="scripts/core/parser.js">
+    <link rel="modulepreload" href="scripts/core/rules/index.js">
+    <link rel="modulepreload" href="scripts/hosts/standalone-host.js">
+    <link rel="modulepreload" href="scripts/hosts/workspace-host.js">
+    <link rel="modulepreload" href="scripts/infra/clipboard.js">
+    <link rel="modulepreload" href="scripts/infra/protocol.js">
+    <link rel="modulepreload" href="scripts/ui/render-tree.js">
+    <link rel="modulepreload" href="scripts/ui/scope-editor.js">
+    <link rel="modulepreload" href="scripts/ui/warnings-view.js">
+    <link rel="modulepreload" href="scripts/editor/link-state.js">
+    <link rel="modulepreload" href="scripts/databases.js">
+    <link rel="modulepreload" href="scripts/references.js">
+    <link rel="modulepreload" href="scripts/core/tokenizer.js">
+    <link rel="modulepreload" href="scripts/core/rules/ambiguous-operators.js">
+    <link rel="modulepreload" href="scripts/core/rules/brackets.js">
+    <link rel="modulepreload" href="scripts/core/rules/database-syntax.js">
+    <link rel="modulepreload" href="scripts/core/rules/double-operator.js">
+    <link rel="modulepreload" href="scripts/core/rules/quotes.js">
     <script>
         // Embedded in the WORKSPACE (?ws=<id>): the look of an item, before anything is shown.
         if (new URLSearchParams(window.location.search).get('ws')) {
