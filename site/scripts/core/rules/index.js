@@ -18,6 +18,7 @@ import {MedsyntaxAmbiguousOperatorsRule} from './ambiguous-operators.js';
 import {MedsyntaxBracketRules} from './brackets.js';
 import {MedsyntaxDatabaseSyntaxRule} from './database-syntax.js';
 import {MedsyntaxDoubleOperatorRule} from './double-operator.js';
+import {MedsyntaxMisplacedOperatorRule} from './misplaced-operator.js';
 import {MedsyntaxQuotesRule} from './quotes.js';
 
 export const MedsyntaxRules = (() => {
@@ -26,6 +27,7 @@ export const MedsyntaxRules = (() => {
         MedsyntaxBracketRules.round,
         MedsyntaxBracketRules.square,
         MedsyntaxDoubleOperatorRule,
+        MedsyntaxMisplacedOperatorRule,
         MedsyntaxAmbiguousOperatorsRule,
         MedsyntaxDatabaseSyntaxRule,
     ];

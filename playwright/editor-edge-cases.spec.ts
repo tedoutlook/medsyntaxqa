@@ -2,13 +2,10 @@
 import {test, expect, type Page} from './base-test';
 import {answerUnfinishedEdit, captureAlerts, enterQuery, expectWarnings, queryBox, target} from './helpers';
 
-// EDITOR (site/index.html): unusual input. Tests marked 'Known bug' describe
-// the wanted behaviour and are expected to fail; remove their test.fail line
-// when the bug is fixed. The bugs are listed in product-development/FEATURES.md.
+// EDITOR (site/index.html): unusual input.
 // Which terms, warnings and cleaned-up text an unusual query gives is in unit/cases/editor.json.
 
 const dynamicInput = (page: Page) => page.locator('#dynamic-input');
-const knownBug = (bug?: string) => test.fail(bug !== undefined, `Known bug: ${bug}`);
 
 /** Open the scope editor on the scope that `part` belongs to. */
 async function startEdit(page: Page, part: ReturnType<Page['locator']>) {
@@ -56,13 +53,23 @@ test.describe('EDITOR edge cases', () => {
         }
 
         test('HTML typed in the scope editor is kept as text', async ({page}) => {
-            knownBug('HTML in the scope editor is stripped when the edit is confirmed');
             await enterQuery(page, '(heart OR lung) AND liver');
             await startEdit(page, target(page).locator('.term', {hasText: 'heart'}));
             await dynamicInput(page).fill('(heart <i>x</i> OR lung)');
             await dynamicInput(page).press('Enter');
             await expect(dynamicInput(page)).toHaveCount(0);
             await expect(queryBox(page)).toHaveValue(/<i>x<\/i>/);
+        });
+
+        test('HTML in a confirmed scope edit does not run', async ({page}) => {
+            await enterQuery(page, html);
+            await startEdit(page, target(page).locator('.term'));
+            await dynamicInput(page).press('Enter');
+            await expect(dynamicInput(page)).toHaveCount(0);
+            // The scope editor puts spaces around an edit.
+            await expect(queryBox(page)).toHaveValue(` ${html} `);
+            await page.waitForTimeout(500);
+            expect(await page.evaluate(() => (window as any).pwn)).toBeUndefined();
         });
     });
 
@@ -99,17 +106,6 @@ test.describe('EDITOR edge cases', () => {
         });
     });
 
-    test.describe('operators', () => {
-        for (const query of ['AND heart', 'heart AND', 'heart AND OR lung', 'heart NOT NOT lung']) {
-            test(`the misplaced operator in ${JSON.stringify(query)} gives a warning`, async ({page}) => {
-                knownBug('a missing operand or stray operator gives no warning');
-                await enterQuery(page, query);
-                await expect(target(page)).toHaveText(query);
-                await expect(page.locator('.warning-medsyntax:visible')).not.toHaveCount(0);
-            });
-        }
-    });
-
     test.describe('typing', () => {
         test('typing fast renders everything', async ({page}) => {
             const query = 'abcdefghij '.repeat(12) + 'heart';
@@ -137,7 +133,6 @@ test.describe('EDITOR edge cases', () => {
         });
 
         test('emptying the query box by hand shows the demo button again', async ({page}) => {
-            knownBug('only the clear button shows the demo button again');
             await enterQuery(page, 'heart');
             await expect(page.locator('#demo-button')).toBeHidden();
             await enterQuery(page, '');

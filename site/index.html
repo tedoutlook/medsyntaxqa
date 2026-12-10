@@ -37,6 +37,7 @@
     <link rel="modulepreload" href="scripts/core/rules/brackets.js">
     <link rel="modulepreload" href="scripts/core/rules/database-syntax.js">
     <link rel="modulepreload" href="scripts/core/rules/double-operator.js">
+    <link rel="modulepreload" href="scripts/core/rules/misplaced-operator.js">
     <link rel="modulepreload" href="scripts/core/rules/quotes.js">
     <script>
         // Embedded in the WORKSPACE (?ws=<id>): the look of an item, before anything is shown.
@@ -121,6 +122,7 @@
 <p id="warning-quotes" class="warning-medsyntax">Incorrect number of quote signs.</p>
 <p id="warning-double-or" class="warning-medsyntax">Duplicate OR-operators.</p>
 <p id="warning-double-and" class="warning-medsyntax">Duplicate AND-operators.</p>
+<p id="warning-misplaced-operator" class="warning-medsyntax">AND, OR or NOT without a search term before or after it.</p>
 <p id="warning-ambiguous-and" class="warning-medsyntax">Semantically potentially unclear boolean operator(s). Not
     fixing these in very long strings may impact medsyntax performance.</p>
 

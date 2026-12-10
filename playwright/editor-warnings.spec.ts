@@ -1,9 +1,9 @@
 // @ts-check
 import {test, expect} from './base-test';
-import {enterQuery, expectWarnings, target} from './helpers';
+import {enterQuery, expectWarnings, queryBox, target} from './helpers';
 
 // EDITOR (site/index.html): syntax warnings. Bracket warnings first, then quote,
-// duplicate-operator and ambiguous-operator warnings. Which query gives which warning is in unit/cases/editor.json;
+// duplicate-operator, misplaced-operator and ambiguous-operator warnings. Which query gives which warning is in unit/cases/editor.json;
 // here every warning shows and hides at least once.
 //
 // Bracket warnings:
@@ -97,6 +97,35 @@ test.describe('EDITOR duplicate operator warnings', () => {
         await expectWarnings(page, ['warning-double-and']);
         await enterQuery(page, 'heart AND lung');
         await expectWarnings(page, []);
+    });
+});
+
+test.describe('EDITOR misplaced operator warning', () => {
+    test.beforeEach(async ({page}) => {
+        await page.goto('/index.html');
+    });
+
+    test('shows for two operators in a row, and hides when one is removed', async ({page}) => {
+        await enterQuery(page, 'heart AND OR lung');
+        await expectWarnings(page, ['warning-misplaced-operator']);
+        await enterQuery(page, 'heart AND lung');
+        await expectWarnings(page, []);
+    });
+
+    test('an operator at the end gives no warning until the query box is left', async ({page}) => {
+        await queryBox(page).focus();
+        await page.keyboard.type('heart AND ');
+        // Rendered, so checked
+        await expect(target(page).locator('.boolean.and')).toHaveCount(1);
+        await expectWarnings(page, []);
+        await queryBox(page).blur();
+        await expectWarnings(page, ['warning-misplaced-operator']);
+    });
+
+    test('a link with an operator at the end shows the warning', async ({page}) => {
+        await page.goto(await page.evaluate(() =>
+            `/index.html?query=${(window as any).LZString.compressToEncodedURIComponent('heart AND')}`));
+        await expectWarnings(page, ['warning-misplaced-operator']);
     });
 });
 

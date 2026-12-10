@@ -150,7 +150,8 @@ export const MedsyntaxScopeEditor = (() => {
             const emptyItem = $("#dynamic-input").hasClass('empty-query-input');
             const dyText = $("#dynamic-input").val();
             $("#dynamic-input").val(dyText.replace(/\n/g, ' '));
-            $("#dynamic-input").append('<div id="entered-text">' + " " + $("#dynamic-input").val() + " " + '</div>');
+            // As text, never as HTML: it can come from a shared link
+            $("#dynamic-input").append($('<div id="entered-text">').text(" " + $("#dynamic-input").val() + " "));
             let str = $(target).text();
 
             // Only with the brackets and quotes right (core/rules/): the first that is wrong, in an alert

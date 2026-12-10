@@ -35,7 +35,7 @@ test('tokenize: a quote holds its own tokens', () => {
 });
 
 test('tokenize: an operator shares no space with the one before it', () => {
-    // ' AND ' takes the space before OR, so OR is no operator (a known bug: no warning)
+    // ' AND ' takes the space before OR, so OR is no operator (rules/misplaced-operator.js still finds it)
     const types = MedsyntaxTokenizer.tokenize('heart AND OR lung').map((token) => token.type);
     assert.deepEqual(types, ['text', 'operator', 'text']);
 });

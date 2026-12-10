@@ -24,6 +24,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - Unbalanced `[` / `]` brackets
 - Odd number of quote signs. Apostrophes count as single quotes, on purpose: `Crohn's disease` gets this warning, and in `Crohn's AND Parkinson's` the text between them is quoted
 - Duplicate `OR` / `AND` operators
+- `AND`, `OR` or `NOT` without a search term before or after it (`AND heart`, `heart AND OR lung`, `(heart OR)`). At the very end of the query only once the query box is left, not while typing. Not `AND NOT`, which is right in Scopus (see Database checks), nor a word with a field tag (`OR[tiab]`)
 - Ambiguous mixing of `AND` and `OR` at the same bracket level
 
 ### Database checks (WORKSPACE only)
@@ -88,13 +89,6 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 
 ## TODO
 
-### Bugs / code questions
-- [ ] Verify the `savedLatestInputTime !== latestInputTime` check in `renderParsedQuery` actually works (`site/scripts/editor/editor.js` TODO)
-- [ ] EDITOR bugs with a `test.fail` test in `playwright/editor-edge-cases.spec.ts` (remove that line when fixed):
-  - [ ] Misplaced operators give no warning (`AND heart`, `heart AND`, `heart AND OR lung`, `heart NOT NOT lung`)
-  - [ ] HTML is lost when a scope edit is confirmed (the visualisation shows HTML, entities and `___` unchanged since the parser was pulled out; HTML in a query no longer runs)
-  - [ ] Emptying the query box by hand does not bring back the demo button
-
 ### Known risks: # references
 Not covered by the WORKSPACE's references between items (REF in `product-development/workspace-ux.md`):
 - [ ] `#` numbers that aren't seen as references (`#1[tiab]`, ranges as `#1-#3`) are not rewritten, so they silently point to the wrong line after a move
@@ -120,6 +114,6 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 ### Ideas
 - [ ] Database choice in the EDITOR opened directly
 - [ ] Database checks while a scope edit is open (now they follow when the edit is accepted)
-- [ ] The MedSyntax Framework's general operator checks (two operators in a row, an operator without a term, empty brackets), which were left out
+- [ ] The MedSyntax Framework's check for empty brackets, which was left out
 - [ ] Undo/redo for scope edits
 - [ ] Test the WORKSPACE with a real screen reader (VoiceOver, NVDA)
