@@ -1,55 +1,73 @@
 # Architecture plan: a cleaner structure for the JavaScript
 
-Status: **steps 1, 2 (protocol), 3, 4, 5 and 7 done; step 6 dropped** (December 2026).
+Status: **steps 1, 3, 4, 5 and 7 done, step 2 done for the protocol; step 6 dropped** (December 2026). What is left is under [Open points](#open-points).
 
 A plan to give the code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/`) a layered structure, guided by the SOLID principles. It planned ES modules too (step 6), which were dropped. The site stays static: no bundler, no framework, no new runtime dependencies.
 
 ## Where it stands
 
-- **Two large files.** `editor/editor.js` and `workspace/workspace.js` are about 1,035 lines each. Each mixes parsing, DOM rendering, URL state, clipboard, messaging and UI state.
-- **The parser produces HTML, not a structure.** `syntaxParser` runs regexes over a string and swaps in `<div>` markup, with placeholders (`specialColon`, `specialSlash`, ...) and fix-ups (`str.replace('class=embase', ...)`). A query can't be checked, tested or rendered without doing the other two.
-- **Shared globals.** The scripts share variables (`time`, `stringLatestString`, ...), depend on load order and are wired through inline `on…` handlers. The WORKSPACE calls item functions directly (`settleScopeEdit`, `renumberItemReferences`).
-- **The message protocol is spread out.** There are several `message` listeners and strings like `"<id>%index%<query>"`, with no shared definition between the two pages.
-- **Many `if (ws)` branches.** The EDITOR keeps checking whether it is embedded instead of being given its context.
-- **Some parts are already in good shape.** `databases.js` and `references.js` have no DOM, keep to one namespace and are driven by data: adding a database is adding data (Open/Closed). They are the model for the rest.
+- **The layers are there.** `core/` (no DOM), `ui/`, `infra/` and `hosts/`, with one global per file. `editor/editor.js` is about 230 lines (it was about 1,035) and keeps the start-up, `syntaxCheck` and the buttons.
+- **A query is parsed, checked and rendered separately**, through a syntax tree. Each check is a rule in a list.
+- **One definition of the messages** between the two pages (`infra/protocol.js`), and one interface for where the EDITOR runs (`hosts/`) instead of `if (ws)` branches.
+- **Unit tests in Node** for the parts without DOM: `core/`, the hosts, the protocol, both link states and the WORKSPACE's list.
+- **Still large:** `workspace/workspace.js` (about 960 lines, the view) and `editor/item-keyboard.js` (about 510).
 
-## Target structure
+### Before step 1
+
+- **Two large files.** `editor/editor.js` and `workspace/workspace.js` were about 1,035 lines each, and mixed parsing, DOM rendering, URL state, clipboard, messaging and UI state.
+- **The parser produced HTML, not a structure**, with regexes, placeholders and fix-ups. A query couldn't be checked, tested or rendered without doing the other two.
+- **Shared globals**, load order and inline `on…` handlers tied the scripts together, and the WORKSPACE called item functions directly.
+- **The message protocol was spread out**, with no shared definition between the two pages.
+- **Many `if (ws)` branches** in the EDITOR.
+- **Already in good shape:** `databases.js` and `references.js`, without DOM. They were the model for the rest.
+
+## Structure
 
 SOLID comes from class-based OO. In plain JS it works best as a pure core with a thin layer that touches the DOM: small modules with plain functions, not classes everywhere.
 
 ```
 site/scripts/
-  core/          no DOM, pure functions; unit-testable in Node
+  core/          no DOM, pure functions; unit-tested in Node
+    clean-query.js   text → cleaned-up text
     tokenizer.js     text → tokens
     parser.js        tokens → syntax tree (terms, operators, groups, fields)
     rules/           one file per check: brackets.js, double-operator.js, quotes.js, ...
-    rules/index.js   the rule list: [{id, check(tree, database) → findings}]
-    references.js    (already like this)
-    databases.js     (already like this)
+    rules/index.js   the rule list: [{id, kind, check(query) → findings}]
   ui/
     render-tree.js   syntax tree → DOM nodes
-    scope-editor.js  a small state machine: idle → hovering → editing → confirm / cancel
+    scope-editor.js  picking a scope, editing it, confirm / cancel
     warnings-view.js findings → warning elements
   infra/
-    url-state.js     LZString read/write, compatibility with existing links
-    clipboard.js
     protocol.js      message types and payload builders/parsers, shared by both pages
+    url-state.js     the WORKSPACE's link
+    clipboard.js     copying, for the EDITOR's copy buttons
   hosts/
     standalone-host.js   the EDITOR opened directly
     workspace-host.js    the EDITOR as an item (postMessage)
-  editor-app.js      wiring only
-  workspace-app.js   wiring only
+  editor/
+    link-state.js    the EDITOR's link
+    editor.js        start-up, syntaxCheck and the buttons
+    item*.js         only for items of the WORKSPACE
+    ...              small parts of the page: menu, colour mode, help image, unfinished edit
+  workspace/
+    item-list.js     the list as data: order, references, Undo
+    workspace.js     the view: elements, iframes, buttons, keys and messages
+    ...              small parts of the page: colour mode, view, notices, unfinished edit
+  references.js      no DOM, used by both pages
+  databases.js       no DOM, used by both pages
 ```
 
-`third-party/` stays as it is: jQuery and the other vendored libraries keep their classic `<script>` tags, and modules use their globals.
+Different from the first plan: `references.js` and `databases.js` did not move to `core/`, and there are no separate `editor-app.js` and `workspace-app.js`; `editor.js` and `workspace.js` do the wiring.
+
+`third-party/` stays as it is: jQuery and the other vendored libraries keep their classic `<script>` tags, and our scripts use their globals.
 
 ### How the principles apply
 
-- **S — Single Responsibility:** parsing, checking, rendering, persistence and messaging each live in their own module. The app files only wire them together.
-- **O — Open/Closed:** every warning is a rule object in a list. A new check means a new file in `core/rules/`, not another branch in `syntaxCheck`. The database findings (`databases.js`) move to the same rule interface.
-- **L — Liskov Substitution:** `standalone-host.js` and `workspace-host.js` implement the same interface (`saveState`, `reportEditMode`, `askBeforeScopeEdit`, ...), and the EDITOR works with either. This replaces the `if (ws)` branches.
-- **I — Interface Segregation:** all traffic between the WORKSPACE and its items goes through the messages defined in `protocol.js`; the WORKSPACE no longer calls item functions directly. That message list is the one, narrow contract between the two pages.
-- **D — Dependency Inversion:** the core depends on nothing. The UI gets its host, URL state and clipboard passed in (`createEditor({host, urlState, clipboard})`) instead of calling `window.parent.postMessage` or `history.replaceState` itself. This also makes the core testable without Playwright.
+- **S — Single Responsibility:** parsing, checking, rendering, persistence and messaging each live in their own module. `editor.js` wires them together.
+- **O — Open/Closed:** every warning is a rule object in a list. A new check means a new file in `core/rules/`, not another branch in `syntaxCheck`. The database findings (`databases.js`) use the same rule interface.
+- **L — Liskov Substitution:** `standalone-host.js` and `workspace-host.js` implement the same interface (`saveLink`, `reportEditMode`, `askBeforeScopeEdit`, ...), and the EDITOR works with either. This replaces the `if (ws)` branches.
+- **I — Interface Segregation:** all messages between the WORKSPACE and its items are defined in `protocol.js`. Not fully reached: some direct calls that need an answer at once remain (step 2).
+- **D — Dependency Inversion:** the core depends on nothing. The hosts, the link state and the scope editor get what they need passed in (`MedsyntaxLinkState.create(window, editorHost)`), so the EDITOR never calls `window.parent.postMessage` or `history.pushState` itself. This also makes the parts without DOM testable without Playwright.
 
 ## Steps
 
@@ -68,9 +86,18 @@ Each step is its own small feature branch. The Playwright suite must pass after 
 6. **Switch to ES modules** (`<script type="module">`), replacing inline `on…` handlers with `addEventListener`. Update the script-order rules in `CLAUDE.md`.
    *Dropped* (December 2026). Steps 1–5 already gave the layers; this step would mostly change how the files are loaded, and it would stop the EDITOR from opening from disk (see below). In a check with Chromium, Firefox and WebKit, the EDITOR opened from `file://` worked in all three (query, visualisation, link), so that is a working use that modules would end. The WORKSPACE did not work from `file://` in any of them (origin `null` blocks its messages and its calls into items, and Chromium blocks the icons), with or without modules. The scripts stay classic, with one global namespace per file where they have one.
 7. **Split `editor.js`** further, with classic scripts: the query clean-up, the scope editor, the link state, the warnings view and the clipboard.
-   *Done.* `editor.js` (about 230 lines, was 523) keeps the start-up, `syntaxCheck` and the buttons. `core/clean-query.js` has no DOM; the alerts about replaced quotes stay in `syntaxCheck`. `ui/scope-editor.js` is one object with its state inside (`scopeEditor`), which gets its target and what to do on confirm and cancel passed in; the item scripts and `unfinished-edit.js` go through it. `editor/link-state.js` holds the state of the link (`editorLink`) and gets its window and host passed in. `ui/warnings-view.js` shows the findings, `infra/clipboard.js` copies. The clean-up and the link state are unit-tested in Node. Changed on the way: the copy buttons' tooltip shows the query as text, so HTML in it no longer runs there. Left as it was: the inline `on…` handlers, the global `stringLatestString` (`item-references.js` sets it), and the WORKSPACE's own look-up of `#dynamic-input` in an item (step 2).
+   *Done.* `editor.js` (about 230 lines, was 523) keeps the start-up, `syntaxCheck` and the buttons. `core/clean-query.js` has no DOM; the alerts about replaced quotes stay in `syntaxCheck`. `ui/scope-editor.js` is one object with its state inside (`scopeEditor`), which gets its target and what to do on confirm and cancel passed in; the item scripts and `unfinished-edit.js` go through it. `editor/link-state.js` holds the state of the link (`editorLink`) and gets its window and host passed in. `ui/warnings-view.js` shows the findings, `infra/clipboard.js` copies. The clean-up and the link state are unit-tested in Node. Changed on the way: the copy buttons' tooltip shows the query as text, so HTML in it no longer runs there; and hovering over a scope stops at its last neighbour instead of recursing until the browser gives an error (about 0.1 ms per hover instead of 16, with the same parts highlighted). Left as it was: the inline `on…` handlers, the global `stringLatestString` (`item-references.js` sets it), and the WORKSPACE's own look-up of `#dynamic-input` in an item (step 2).
 
-Steps 1–5 can be done with the current classic scripts; step 6 would only have changed how the files are loaded.
+## Open points
+
+None of these is planned yet.
+
+- **Direct calls between the WORKSPACE and its items** (step 2): `settleScopeEdit`, `resumeScopeEdit`, `cancelPendingScopeEdit`, `renumberItemReferences`, `itemQueryString`, `itemIsReady` and `#dynamic-input`, and from an item `otherScopeEditIsOpen` and `askBeforeScopeEdit`. One small, documented item interface is the safest option; messages risk races.
+- **`editor/item-keyboard.js`** holds the keyboard tree, its marker and the scope edits of an item: three parts that could be separate files.
+- **`workspace/workspace.js`** is still the whole view, with `items` as a global array.
+- **`hasUnbalancedSyntax`** in `references.js` copies the structure rules of `core/rules/`, because the WORKSPACE does not load them.
+- **`stringLatestString`** is a global of `editor.js` that `item-references.js` sets.
+- **The inline `on…` handlers** need global functions. Replacing them adds little without ES modules.
 
 ## ES modules: consequences (why step 6 was dropped)
 
