@@ -34,7 +34,8 @@ const fadedLine = (page: Page, color: string, towards = 'white') => page.evaluat
 }, [color, towards]);
 
 /** Checks a card's border: transparent, over a gradient from the item colour in the top left corner to the faded
- *  colour, which it reaches halfway: at the top right and bottom left corners (.card in workspace/style.css). */
+ *  colour, which it reaches at a third of the top border and two thirds of the left border: the gradient fills a box
+ *  of that size at the top left, over the faded colour (.card in workspace/style.css). */
 const expectCardGradient = async (page: Page, n: number, color: string, faded: string) => {
     for (const side of ['top', 'right', 'bottom', 'left']) {
         await expect(card(page, n)).toHaveCSS(`border-${side}-color`, 'rgba(0, 0, 0, 0)');
@@ -43,7 +44,7 @@ const expectCardGradient = async (page: Page, n: number, color: string, faded: s
     const gradient = await page.evaluate(([color, faded]) => {
         const probe = document.createElement('div');
         probe.style.backgroundImage = 'linear-gradient(var(--card), var(--card)), ' +
-            `linear-gradient(to bottom right, ${color}, ${faded} 50%)`;
+            `linear-gradient(to bottom right, ${color}, ${faded} 50%), linear-gradient(${faded}, ${faded})`;
         document.body.append(probe);
         const value = getComputedStyle(probe).backgroundImage;
         probe.remove();
@@ -51,7 +52,18 @@ const expectCardGradient = async (page: Page, n: number, color: string, faded: s
     }, [color, faded]);
     expect(gradient).toContain('linear-gradient');
     await expect(card(page, n)).toHaveCSS('background-image', gradient);
-    await expect(card(page, n)).toHaveCSS('background-clip', 'padding-box, border-box');
+    await expect(card(page, n)).toHaveCSS('background-clip', 'padding-box, border-box, border-box');
+    // Written the way this browser writes it (WebKit: 33.330002%).
+    const size = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.backgroundSize = 'auto, 33.33% 66.67%, auto';
+        document.body.append(probe);
+        const value = getComputedStyle(probe).backgroundSize;
+        probe.remove();
+        return value;
+    });
+    await expect(card(page, n)).toHaveCSS('background-size', size);
+    await expect(card(page, n)).toHaveCSS('background-repeat', 'repeat, no-repeat, repeat');
 };
 
 test.describe('WORKSPACE managing items', () => {
