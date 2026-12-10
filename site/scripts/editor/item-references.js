@@ -115,7 +115,7 @@ function renumberItemReferences(mapping, from = itemDatabase, to = from) {
     const newPrefix = MedsyntaxDatabases.referencePrefix(to);
     const box = queryBoxElement;
     const renumbered = renumberText(box.value, mapping, [box.selectionStart, box.selectionEnd], prefix, newPrefix);
-    const input = document.getElementById('dynamic-input');
+    const input = scopeEditor.input();
     if (input) {
         renumberScopeEdit(input, mapping, prefix, newPrefix);
     }
@@ -128,7 +128,7 @@ function renumberItemReferences(mapping, from = itemDatabase, to = from) {
     }
     if (input) {
         stringLatestString = box.value; // already shown: rendering it would close the edit
-        updateUrl('query', LZString.compressToEncodedURIComponent(box.value));
+        editorLink.save('query', box.value);
         return;
     }
     syntaxCheck('query-input1', 'medsyntax-target1');
@@ -160,7 +160,7 @@ editorHost.setUpItem(() => {
     referencesWarning.id = 'warning-references';
     referencesWarning.className = 'warning-medsyntax';
     referencesWarning.hidden = true;
-    document.getElementById(warningBracketOpenElementId).before(referencesWarning);
+    MedsyntaxWarningsView.element('bracket-open').before(referencesWarning);
 
     // The query of the link is in the query box now (editor.js): renumberItemReferences works.
     $(document).ready(() => {
@@ -172,7 +172,8 @@ editorHost.setUpItem(() => {
             && typeof setItemDatabase === 'function' && typeof MedsyntaxTokenizer === 'object'
             && typeof MedsyntaxParser === 'object' && typeof MedsyntaxRenderTree === 'object'
             && typeof MedsyntaxProtocol === 'object' && typeof MedsyntaxCleanQuery === 'object'
-            && typeof startScopeEdit === 'function';
+            && typeof MedsyntaxScopeEditor === 'object' && typeof MedsyntaxLinkState === 'object'
+            && typeof MedsyntaxWarningsView === 'object' && typeof MedsyntaxClipboard === 'object';
     });
     chipsElement.id = 'item-refs';
     chipsElement.setAttribute('aria-hidden', 'true'); // the visualisation has the text

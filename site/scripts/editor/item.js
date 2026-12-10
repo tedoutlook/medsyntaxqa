@@ -6,14 +6,7 @@ const queryBoxElement = document.getElementById('query-input1');
 let queryBoxFocused = false;
 let queryBoxOpen = false;
 
-// Unbalanced brackets or quotes
-function queryHasError() {
-    return [warningBracketOpenElementId, warningBracketCloseElementId, warningSquareBracketOpenElementId,
-        warningSquareBracketCloseElementId, warningQuotesElementId]
-        .some((id) => !document.getElementById(id).hidden);
-}
-
-// An empty item has no query box, but the input of a scope edit (createDynamicInput), in the visualisation:
+// An empty item has no query box, but the input of a scope edit (scopeEditor.createInput), in the visualisation:
 // Enter confirms, Escape, Tab or a click outside cancels. Emptying the query box itself keeps the box until
 // it is left.
 function updateQueryView() {
@@ -22,11 +15,11 @@ function updateQueryView() {
         queryBoxOpen = false;
     }
     const showEmptyInput = isEmpty && !queryBoxFocused;
-    queryBoxElement.hidden = !(queryBoxOpen || queryHasError());
+    queryBoxElement.hidden = !(queryBoxOpen || MedsyntaxWarningsView.structureIsBroken());
     const target = document.getElementById('medsyntax-target1');
     target.hidden = isEmpty && !showEmptyInput;
-    if (showEmptyInput && !document.getElementById('dynamic-input')) {
-        const input = createDynamicInput('');
+    if (showEmptyInput && !scopeEditor.input()) {
+        const input = scopeEditor.createInput('');
         input.classList.add('empty-query-input');
         input.placeholder = 'Enter a query';
         input.setAttribute('aria-label', 'Query');
@@ -39,7 +32,7 @@ function updateQueryView() {
             }
         });
         target.append(input);
-        textAreaAdjust(input, true, $(target).width());
+        MedsyntaxScopeEditor.fitTextarea(input, true, $(target).width());
     }
 }
 

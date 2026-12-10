@@ -107,7 +107,7 @@ export async function waitForItems(page: Page, count: number) {
 export const emptyItemInput = (page: Page, n: number) =>
     itemFrame(page, n).locator('#dynamic-input.empty-query-input');
 
-/** Whether Enter accepts this query in a scope edit: no unbalanced quotes or brackets (onEnterDynamicInput, core/rules/). */
+/** Whether Enter accepts this query in a scope edit: no unbalanced quotes or brackets (ui/scope-editor.js, core/rules/). */
 async function scopeEditAccepts(page: Page, n: number, query: string) {
     return itemFrame(page, n).locator('body').evaluate((_, text) => {
         // A top-level const of a classic script: a global name, but not a property of window

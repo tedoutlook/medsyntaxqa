@@ -53,7 +53,7 @@ editorHost.setUpItem(() => {
     databaseWarnings.id = 'warnings-database';
     databaseWarnings.dataset.database = ''; // the database it checks against
     databaseWarnings.hidden = true;
-    document.getElementById(warningAmbiguousAndElementId).after(databaseWarnings);
+    MedsyntaxWarningsView.element('ambiguous-and').after(databaseWarnings);
     document.addEventListener('medsyntax:rendered', drawDatabaseFindings);
     // From the WORKSPACE (protocol.js). A missing database is no database.
     MedsyntaxProtocol.onWorkspaceMessage(window, 'itemState', (state) => setItemDatabase(state.database || null));
