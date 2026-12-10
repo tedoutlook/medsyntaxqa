@@ -6,7 +6,8 @@ import {
 } from './helpers';
 
 // The database choice of the WORKSPACE: one database for all items, as db=<id> in the link; each item checks its
-// query against it (site/scripts/databases.js, ported from the Medsyntax Framework of MedsyntaxQA).
+// query against it (site/scripts/databases.js, ported from the Medsyntax Framework of MedsyntaxQA). Which query gives
+// which finding in which database is in unit/cases/databases.json.
 
 const databaseChoice = (page: Page) => page.getByLabel('Database', {exact: true});
 
@@ -124,45 +125,12 @@ test.describe('choosing a database', () => {
 });
 
 test.describe('the checks per database', () => {
-    const cases: {database: string, id: string, query: string, findings: string[]}[] = [
-        {database: 'Embase', id: 'embase', query: 'diabet*[tiab] OR insulin', findings: ['wrong-db']},
-        {database: 'Embase', id: 'embase', query: 'diabet*:ti,ab OR insulin', findings: []},
-        {database: 'Embase', id: 'embase', query: 'diabet*:ti,ab,k', findings: ['field-tag']},
-        {database: 'PubMed', id: 'pubmed', query: 'diabet* and insulin', findings: ['op-case']},
-        {database: 'PubMed', id: 'pubmed', query: 'diabet* AND NOT insulin', findings: ['double-op']},
-        {database: 'Scopus', id: 'scopus', query: 'diabet* NOT insulin', findings: ['not-op']},
-        {database: 'Scopus', id: 'scopus', query: 'diabet* AND NOT insulin', findings: []},
-        {database: 'Web of Science', id: 'wos', query: 'diabet* OR insulin', findings: ['no-field-tag']},
-        {database: 'Web of Science', id: 'wos', query: 'TS=(diabet* OR insulin)', findings: []},
-        {database: 'Ovid', id: 'ovid', query: 'wom?n OR colo$r', findings: []},
-        {database: 'Cochrane Library', id: 'cochrane', query: 'colo$r', findings: ['wildcard']},
-        // Every database at least once, and the syntax of one database in another.
-        {database: 'Ovid', id: 'ovid', query: 'anxiet*.ti,ab,ag.', findings: ['field-tag']},
-        {database: 'Ovid', id: 'ovid', query: 'hand NEAR/ hygiene', findings: ['prox-number']},
-        {database: 'Embase', id: 'embase', query: 'hand NEAR/ hygiene', findings: ['prox-number']},
-        {database: 'Embase', id: 'embase', query: 'hand NEAR/3 hygiene', findings: []},
-        {database: 'CINAHL (EBSCO)', id: 'ebsco', query: 'TI diabet* OR AB diabet*', findings: []},
-        {database: 'CINAHL (EBSCO)', id: 'ebsco', query: 'hand N3 hygiene', findings: []},
-        {database: 'CINAHL (EBSCO)', id: 'ebsco', query: 'diabet*:ti,ab', findings: ['wrong-db']},
-        {database: 'MEDLINE (EBSCO)', id: 'medlineebsco', query: '(MH "Diabetes Mellitus+") AND insulin', findings: []},
-        {database: 'MEDLINE (EBSCO)', id: 'medlineebsco', query: 'hand adj3 hygiene', findings: ['wrong-db']},
-        {database: 'PsycINFO (Ovid)', id: 'psycovid', query: 'anxiet*.ti,ab,ag.', findings: []},
-        {database: 'PsycINFO (EBSCO)', id: 'psycebsco', query: 'DE "Anxiety"', findings: []},
-        {database: 'PsycINFO (EBSCO)', id: 'psycebsco', query: 'MH "Anxiety"', findings: ['field-tag']},
-        {database: 'Europe PMC', id: 'europepmc', query: 'TITLE_ABS:diabet* AND PUB_YEAR:[2020 TO 2026]', findings: []},
-        {database: 'Europe PMC', id: 'europepmc', query: '"hand hygiene"~3', findings: []},
-        {database: 'Europe PMC', id: 'europepmc', query: 'TITLE_AB:diabet*', findings: ['field-tag']},
-        {database: 'PubMed', id: 'pubmed', query: '"hand hygiene"~3', findings: ['wrong-db']},
-        {database: 'PubMed', id: 'pubmed', query: '"hand hygiene"[tiab:~3]', findings: []},
-        {database: 'PubMed', id: 'pubmed', query: '"hand hygiene"[mh:~3]', findings: ['field-tag']},
-    ];
-    for (const {database, id, query, findings} of cases) {
-        test(`${database}: ${query}`, async ({page}) => {
-            await openWorkspaceWith(page, [{title: 'A', query}], 'db=' + id);
-            await expect(databaseChoice(page)).toHaveValue(id);
-            await expectFindings(page, 0, findings);
-        });
-    }
+    test('a finding about the whole query has a warning without a spot', async ({page}) => {
+        await openWorkspaceWith(page, [{title: 'A', query: 'diabet* OR insulin'}], 'db=wos');
+        await expect(databaseChoice(page)).toHaveValue('wos');
+        await expectFindings(page, 0, ['no-field-tag']);
+        await expect(databaseWarnings(page, 0).locator('mark')).toHaveCount(0);
+    });
 
     test('the warning names the spot and counts repeats', async ({page}) => {
         await openWorkspaceWith(page, [{title: 'A', query: 'heart[tiab] OR lung[tiab]'}], 'db=embase');

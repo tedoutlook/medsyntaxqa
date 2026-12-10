@@ -1,0 +1,105 @@
+[
+  {
+    "name": "a word of # and a number, outside quotes, is a reference",
+    "queries": ["aa", "bb", "#1 AND (#2 OR #1) NOT \"#1\" AND a#1 AND #1[tiab] AND #1-#2 AND #01 AND #0"],
+    "references": [[], [], ["#1", "#2", "#1"]],
+    "problems": [{}, {}, {}],
+    "full": ["aa", "bb", "(aa) AND ((bb) OR (aa)) NOT \"#1\" AND a#1 AND #1[tiab] AND #1-#2 AND #01 AND #0"]
+  },
+  {
+    "name": "Ovid: numbers in words, with a field or in quotes are no references",
+    "database": "ovid",
+    "queries": ["aa", "hand adj3 hygiene OR 2020.yr. OR \"1\" OR 1"],
+    "references": [[], ["1"]],
+    "problems": [{}, {}]
+  },
+  {
+    "name": "Ovid: a bare number next to a plain word is no reference",
+    "database": "ovid",
+    "queries": ["aa", "bb", "type 2 diabetes", "diabetes type 2", "2 diabetes", "1 adj3 2", "limit 1 to english language", "(1 AND diabetes) NOT 2"],
+    "references": [[], [], [], [], [], ["1", "2"], ["1"], ["1", "2"]],
+    "problems": [{}, {}, {}, {}, {}, {}, {}, {}]
+  },
+
+  {"name": "proximity: pubmed", "database": "pubmed", "queries": ["aa", "\"hand hygiene\"[tiab:~3] OR #1"], "references": [[], ["#1"]], "problems": [{}, {}], "full": ["aa", "\"hand hygiene\"[tiab:~3] OR (aa)"]},
+  {"name": "proximity: embase", "database": "embase", "queries": ["aa", "hand NEAR/3 hygiene OR hand NEXT/2 washing OR #1"], "references": [[], ["#1"]], "problems": [{}, {}], "full": ["aa", "hand NEAR/3 hygiene OR hand NEXT/2 washing OR (aa)"]},
+  {"name": "proximity: ovid", "database": "ovid", "queries": ["aa", "(hand adj3 hygiene).ti,ab. OR hand adj hygiene OR 1"], "references": [[], ["1"]], "problems": [{}, {}], "full": ["aa", "(hand adj3 hygiene).ti,ab. OR hand adj hygiene OR (aa)"]},
+  {"name": "proximity: psycovid", "database": "psycovid", "queries": ["aa", "social adj3 anxiety OR 1"], "references": [[], ["1"]], "problems": [{}, {}], "full": ["aa", "social adj3 anxiety OR (aa)"]},
+  {"name": "proximity: ebsco", "database": "ebsco", "queries": ["aa", "hand N3 hygiene OR hand W3 washing OR S1"], "references": [[], ["S1"]], "problems": [{}, {}], "full": ["aa", "hand N3 hygiene OR hand W3 washing OR (aa)"]},
+  {"name": "proximity: medlineebsco", "database": "medlineebsco", "queries": ["aa", "hand N3 hygiene OR S1"], "references": [[], ["S1"]], "problems": [{}, {}], "full": ["aa", "hand N3 hygiene OR (aa)"]},
+  {"name": "proximity: psycebsco", "database": "psycebsco", "queries": ["aa", "social N3 anxiety OR S1"], "references": [[], ["S1"]], "problems": [{}, {}], "full": ["aa", "social N3 anxiety OR (aa)"]},
+  {"name": "proximity: cochrane", "database": "cochrane", "queries": ["aa", "hand NEAR/3 hygiene OR hand NEXT washing OR #1"], "references": [[], ["#1"]], "problems": [{}, {}], "full": ["aa", "hand NEAR/3 hygiene OR hand NEXT washing OR (aa)"]},
+  {"name": "proximity: wos", "database": "wos", "queries": ["aa", "TS=(hand NEAR/3 hygiene) OR #1"], "references": [[], ["#1"]], "problems": [{}, {}], "full": ["aa", "TS=(hand NEAR/3 hygiene) OR (aa)"]},
+  {"name": "proximity: scopus", "database": "scopus", "queries": ["aa", "hand W/3 hygiene OR hand PRE/2 washing OR #1"], "references": [[], ["#1"]], "problems": [{}, {}], "full": ["aa", "hand W/3 hygiene OR hand PRE/2 washing OR (aa)"]},
+  {"name": "proximity: europepmc", "database": "europepmc", "queries": ["aa", "TITLE_ABS:\"hand hygiene\"~3 OR #1"], "references": [[], ["#1"]], "problems": [{}, {}], "full": ["aa", "TITLE_ABS:\"hand hygiene\"~3 OR (aa)"]},
+
+  {"name": "a comma after a reference makes it none: ovid", "database": "ovid", "queries": ["aa", "bb", "1, 2"], "references": [[], [], []], "beforeComma": [[], [], ["1,"]]},
+  {"name": "a semicolon after a reference makes it none: pubmed", "database": "pubmed", "queries": ["aa", "bb", "#1; #2"], "references": [[], [], ["#2"]], "beforeComma": [[], [], ["#1;"]]},
+  {"name": "a comma after a reference makes it none: ebsco", "database": "ebsco", "queries": ["aa", "bb", "S1, S2"], "references": [[], [], ["S2"]], "beforeComma": [[], [], ["S1,"]]},
+  {"name": "commas in field codes are not after a reference", "database": "ovid", "queries": ["aa", "diabet*.ti,ab. OR 1"], "references": [[], ["1"]], "beforeComma": [[], []], "problems": [{}, {}]},
+
+  {
+    "name": "brackets around a whole query are not doubled",
+    "queries": ["(aa OR bb)", "(aa) OR (bb)", "(\"(x)\" OR cc)", "#1 AND #2 AND #3"],
+    "full": ["(aa OR bb)", "(aa) OR (bb)", "(\"(x)\" OR cc)", "(aa OR bb) AND ((aa) OR (bb)) AND (\"(x)\" OR cc)"]
+  },
+  {
+    "name": "a swap of two numbers in one query, with repeats",
+    "queries": ["aa", "bb", "#1 OR #2 OR #1 OR (#2 AND #1)"],
+    "mapping": {"1": "2", "2": "1"},
+    "renumbered": ["aa", "bb", "#2 OR #1 OR #2 OR (#1 AND #2)"],
+    "full": ["aa", "bb", "(aa) OR (bb) OR (aa) OR ((bb) AND (aa))"]
+  },
+  {
+    "name": "after that swap, the full query is the same",
+    "queries": ["bb", "aa", "#2 OR #1 OR #2 OR (#1 AND #2)"],
+    "references": [[], [], ["#2", "#1", "#2", "#1", "#2"]],
+    "full": ["bb", "aa", "(aa) OR (bb) OR (aa) OR ((bb) AND (aa))"]
+  },
+
+  {
+    "name": "a circle of 3, and a query that refers to it, with the first two swapped",
+    "queries": ["q0 OR #2", "q1 OR #3", "q2 OR #1", "#1"],
+    "mapping": {"1": "2", "2": "1"},
+    "renumbered": ["q0 OR #1", "q1 OR #3", "q2 OR #2", "#2"],
+    "problems": [{"2": "it refers back to this query"}, {"3": "it refers back to this query"}, {"1": "it refers back to this query"}, {"1": "query 1 refers to itself"}],
+    "full": ["", "", "", ""]
+  },
+  {
+    "name": "after that swap, it is still a circle",
+    "queries": ["q1 OR #3", "q0 OR #1", "q2 OR #2", "#2"],
+    "problems": [{"3": "it refers back to this query"}, {"1": "it refers back to this query"}, {"2": "it refers back to this query"}, {"2": "query 2 refers to itself"}],
+    "full": ["", "", "", ""]
+  },
+  {
+    "name": "a broken circle has no problems",
+    "queries": ["end", "q0 OR #1", "q2 OR #2", "#2"],
+    "problems": [{}, {}, {}, {}],
+    "full": ["end", "q0 OR (end)", "q2 OR (q0 OR (end))", "(q0 OR (end))"]
+  },
+
+  {
+    "name": "a query that is empty, two levels down",
+    "queries": ["", "#1 OR bb", "#2 OR cc"],
+    "problems": [{}, {"1": "query 1 has no query"}, {"2": "query 2 has a reference with a problem"}],
+    "full": ["", "", ""]
+  },
+  {
+    "name": "a query that is unbalanced, two levels down",
+    "queries": ["(aa", "#1 OR bb", "#2 OR cc"],
+    "problems": [{}, {"1": "query 1 has unbalanced brackets or quotes"}, {"2": "query 2 has a reference with a problem"}],
+    "full": ["", "", ""]
+  },
+  {
+    "name": "a query with a missing reference, two levels down",
+    "queries": ["aa OR #99", "#1 OR bb", "#2 OR cc"],
+    "problems": [{"99": "there is no query 99"}, {"1": "query 1 has a reference with a problem"}, {"2": "query 2 has a reference with a problem"}],
+    "full": ["", "", ""]
+  },
+  {
+    "name": "that query fixed",
+    "queries": ["fixed", "#1 OR bb", "#2 OR cc"],
+    "problems": [{}, {}, {}],
+    "full": ["fixed", "(fixed) OR bb", "((fixed) OR bb) OR cc"]
+  }
+]

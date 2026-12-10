@@ -8,6 +8,7 @@ import {
 // the others #1 (refPrefix in site/scripts/databases.js, references.js). A typed #1 in Ovid or EBSCO is a reference
 // with a problem until something rewrites it (renumbering, opening a link, another database). In Ovid a bare number
 // is a reference only if neither neighbour is a plain word; a comma after a reference makes it none, everywhere.
+// More queries, for every database: unit/cases/references.json.
 
 const databaseChoice = (page: Page) => page.getByLabel('Database', {exact: true});
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true});
@@ -64,16 +65,6 @@ test.describe('references in Ovid: 1', () => {
         await expect(chips(page, 1)).toHaveText(['1']);
     });
 
-    test('a bare number next to a plain word is no reference', async ({page}) => {
-        const queries = ['type 2 diabetes', 'diabetes type 2', '2 diabetes', '1 adj3 2', 'limit 1 to english language',
-            '(1 AND diabetes) NOT 2'];
-        await openWithDatabase(page, [{query: 'aa'}, {query: 'bb'}, ...queries.map((query) => ({query}))], 'ovid');
-        const expected = [[], [], [], ['1', '2'], ['1'], ['1', '2']];
-        for (let n = 0; n < queries.length; n++) {
-            await expect(chips(page, n + 2)).toHaveText(expected[n]);
-        }
-    });
-
     test('choosing Ovid keeps a #1 between words, with a problem', async ({page}) => {
         await openWorkspace(page, [{query: 'aa'}, {query: 'type #1 diabetes OR #1'}]);
         await databaseChoice(page).selectOption({label: 'Ovid'});
@@ -116,19 +107,13 @@ test.describe('references in EBSCO: S1', () => {
 });
 
 test.describe('numbers in proximity operators', () => {
-    // Each database's own proximity syntax, with one real reference (item 1) at the end
+    // One database per way a proximity operator is rendered, with one real reference (item 1) at the end: the chips
+    // are found in the visualisation. The other databases: unit/cases/references.json.
     for (const [database, query, reference] of [
         ['pubmed', '"hand hygiene"[tiab:~3] OR #1', '#1'],
         ['embase', 'hand NEAR/3 hygiene OR hand NEXT/2 washing OR #1', '#1'],
         ['ovid', '(hand adj3 hygiene).ti,ab. OR hand adj hygiene OR 1', '1'],
-        ['psycovid', 'social adj3 anxiety OR 1', '1'],
         ['ebsco', 'hand N3 hygiene OR hand W3 washing OR S1', 'S1'],
-        ['medlineebsco', 'hand N3 hygiene OR S1', 'S1'],
-        ['psycebsco', 'social N3 anxiety OR S1', 'S1'],
-        ['cochrane', 'hand NEAR/3 hygiene OR hand NEXT washing OR #1', '#1'],
-        ['wos', 'TS=(hand NEAR/3 hygiene) OR #1', '#1'],
-        ['scopus', 'hand W/3 hygiene OR hand PRE/2 washing OR #1', '#1'],
-        ['europepmc', 'TITLE_ABS:"hand hygiene"~3 OR #1', '#1'],
     ]) {
         test(`are no references: ${database}`, async ({page}) => {
             await openWithDatabase(page, [{query: 'aa'}, {query}], database);
@@ -220,10 +205,4 @@ test.describe('a comma after a reference', () => {
             await (database === 'ovid' ? expect(copyFull).toBeHidden() : expect(copyFull).toBeEnabled());
         });
     }
-
-    test('no hint for commas in field codes', async ({page}) => {
-        await openWithDatabase(page, [{query: 'aa'}, {query: 'diabet*.ti,ab. OR 1'}], 'ovid');
-        await expect(chips(page, 1)).toHaveText(['1']);
-        await expect(warning(page, 1)).toBeHidden();
-    });
 });
