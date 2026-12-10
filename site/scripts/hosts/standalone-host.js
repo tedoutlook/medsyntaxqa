@@ -13,6 +13,8 @@
 //   send(type, payload)       a message to the WORKSPACE (infra/protocol.js)
 //   otherScopeEditIsOpen()    whether another item has a scope edit open
 //   askBeforeScopeEdit()      ask the WORKSPACE about that other edit first
+//   offerItemCalls(calls)     the item is ready: offer the WORKSPACE its direct calls (infra/direct-calls.js; the
+//                             host adds queryString itself)
 //   startUp()                 the end of the EDITOR's start-up
 //   setUpItem(setup)          run setup only in an item
 //   setUpStandalone(setup)    run setup only in an EDITOR opened directly
@@ -79,6 +81,7 @@ export const MedsyntaxStandaloneHost = (() => {
                 return false;
             },
             askBeforeScopeEdit() {},
+            offerItemCalls() {},
             startUp() {},
             setUpItem() {},
             setUpStandalone(setup) {

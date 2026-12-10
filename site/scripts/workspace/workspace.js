@@ -9,6 +9,7 @@
 // iframeResize (iframe-resizer).
 
 import {MedsyntaxDatabases} from '../databases.js';
+import {MedsyntaxDirectCalls} from '../infra/direct-calls.js';
 import {MedsyntaxProtocol} from '../infra/protocol.js';
 import {MedsyntaxUrlState} from '../infra/url-state.js';
 import {renumberText, resolveQueries} from '../references.js';
@@ -76,9 +77,10 @@ function isClear(item) {
 
 // The newest state, including a change whose message has not arrived yet.
 function currentQueryString(item) {
-    const itemWindow = item.frame.contentWindow;
-    if (itemWindow && typeof itemWindow.itemQueryString === 'string') {
-        setQueryString(item, itemWindow.itemQueryString);
+    const calls = MedsyntaxDirectCalls.ofItem(item.frame.contentWindow);
+    const queryString = calls && calls.queryString();
+    if (typeof queryString === 'string') {
+        setQueryString(item, queryString);
     }
     return item.queryString;
 }
@@ -106,10 +108,10 @@ function renumberedQueryString(queryString, mapping, from = chosenDatabaseId(), 
 }
 
 function renumberItem(item, mapping, willReload, from = chosenDatabaseId(), to = from) {
-    const itemWindow = item.frame.contentWindow;
-    if (!willReload && itemWindow && itemWindow.itemIsReady) {
+    const calls = MedsyntaxDirectCalls.ofItem(item.frame.contentWindow);
+    if (!willReload && calls) {
         // Also for a query without these references: an open scope edit can have them.
-        itemWindow.renumberItemReferences(mapping, from, to);
+        calls.renumberItemReferences(mapping, from, to);
         currentQueryString(item);
         return;
     }
@@ -270,11 +272,11 @@ const maxRepairs = 3;
 
 function repairItem(item) {
     const itemWindow = item.frame.contentWindow;
-    if (!items.includes(item) || !item.loaded || !itemWindow || itemWindow.itemIsReady || item.repairs >= maxRepairs) {
+    if (!items.includes(item) || !item.loaded || !itemWindow || MedsyntaxDirectCalls.ofItem(itemWindow)
+        || item.repairs >= maxRepairs) {
         return false;
     }
     item.repairs++;
-    currentQueryString(item);
     keepTypedQuery(item, itemWindow);
     setFrameSource(item);
     writeLink();
@@ -298,10 +300,10 @@ document.getElementById('reload-workspace').addEventListener('click', () => {
     window.location.reload();
 });
 
-// Without its modules the item has no state of its own, but its query box is there and takes text.
+// An item that isn't ready has no state we can read, but its query box is there and takes text.
 function keepTypedQuery(item, itemWindow) {
     const box = itemWindow.document.getElementById('query-input1');
-    if (typeof itemWindow.itemQueryString === 'string' || !box || box.value.trim() === '') {
+    if (!box || box.value.trim() === '') {
         return;
     }
     item.queryString = MedsyntaxUrlState.withParam(item.queryString, 'query', box.value);

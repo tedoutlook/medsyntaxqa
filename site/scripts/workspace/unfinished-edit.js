@@ -8,6 +8,7 @@
 // Only one scope edit is open at a time: an item that starts one while another item has one open asks
 // askBeforeScopeEdit first (item-keyboard.js), and the same dialog asks about the open one.
 
+import {MedsyntaxDirectCalls} from '../infra/direct-calls.js';
 import {itemName, items, setPointerDown} from './workspace.js';
 
 const unfinishedEditDialog = document.getElementById('unfinished-edit');
@@ -22,11 +23,14 @@ export function unfinishedEditIsOpen() {
     return unfinishedEditDialog.open;
 }
 
-// An empty item always has an input (item.js); only once something is typed in it is it an unfinished edit.
+// The direct calls of an item that has loaded and is ready, or null
+function readyItemCalls(item) {
+    return item.loaded ? MedsyntaxDirectCalls.ofItem(item.frame.contentWindow) : null;
+}
+
 function openScopeEdit(item) {
-    const input = item.loaded && item.frame.contentDocument
-        && item.frame.contentDocument.getElementById('dynamic-input');
-    return Boolean(input) && !(input.classList.contains('empty-query-input') && input.value.trim() === '');
+    const calls = readyItemCalls(item);
+    return calls !== null && calls.hasOpenScopeEdit();
 }
 
 // Resolves to the choice: 'accept', 'discard', or '' (Keep editing, or Escape).
@@ -50,7 +54,7 @@ async function settleScopeEdits(except, done) {
             const choice = await askAboutScopeEdit(item);
             // settleScopeEdit (item-keyboard.js) puts the focus back in the edit when it stays open. The edit may
             // have gone in the meantime (the item reloaded).
-            if (openScopeEdit(item) && !item.frame.contentWindow.settleScopeEdit(choice)) {
+            if (openScopeEdit(item) && !readyItemCalls(item).settleScopeEdit(choice)) {
                 return false;
             }
         }
@@ -75,6 +79,14 @@ export function otherScopeEditIsOpen(itemWindow) {
     return items.some((item) => item.frame.contentWindow !== itemWindow && openScopeEdit(item));
 }
 
+// An item that loads again in the meantime has no edit that waits.
+function cancelPendingScopeEdit(item) {
+    const calls = readyItemCalls(item);
+    if (calls) {
+        calls.cancelPendingScopeEdit();
+    }
+}
+
 // Called by an item whose scope edit waits: resumeScopeEdit starts it once the others are closed.
 export function askBeforeScopeEdit(itemWindow) {
     const item = items.find((candidate) => candidate.frame.contentWindow === itemWindow);
@@ -85,7 +97,7 @@ export function askBeforeScopeEdit(itemWindow) {
     }
     if (!item || unfinishedEditIsOpen() || settlingScopeEdits) {
         if (item) {
-            itemWindow.cancelPendingScopeEdit();
+            cancelPendingScopeEdit(item);
         }
         return;
     }
@@ -94,12 +106,13 @@ export function askBeforeScopeEdit(itemWindow) {
     setTimeout(() => setPointerDown(false), 0);
     waitingScopeEditItem = item;
     settleScopeEdits(item, () => {
-        if (items.includes(item) && item.loaded) {
-            itemWindow.resumeScopeEdit();
+        const calls = items.includes(item) ? readyItemCalls(item) : null;
+        if (calls) {
+            calls.resumeScopeEdit();
         }
     }).then((settled) => {
         if (!settled && items.includes(item)) {
-            itemWindow.cancelPendingScopeEdit();
+            cancelPendingScopeEdit(item);
         }
     });
 }

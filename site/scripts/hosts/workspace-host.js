@@ -1,32 +1,33 @@
 // The host of an item: an EDITOR embedded in the WORKSPACE (?ws=<id>). The same interface as
-// hosts/standalone-host.js, where it is described. Everything comes from the window, the item's id and the
-// protocol (infra/protocol.js) passed in.
+// hosts/standalone-host.js, where it is described. Everything comes from the window, the item's id, the protocol
+// (infra/protocol.js) and the direct calls (infra/direct-calls.js) passed in.
 
 export const MedsyntaxWorkspaceHost = (() => {
-    function create(win, id, protocol) {
+    function create(win, id, protocol, directCalls) {
         const workspace = win.parent;
+        // The item's newest state, or null before the first one. The WORKSPACE reads it (queryString), before the
+        // updateUrl message arrives.
+        let queryString = null;
 
         return {
             // The item's newest state: the link of the iframe can be behind it (Safari refuses some changes).
             linkParams() {
-                return new URLSearchParams(typeof win.itemQueryString === 'string'
-                    ? win.itemQueryString : win.location.search);
+                return new URLSearchParams(queryString === null ? win.location.search : queryString);
             },
             saveLink(queryParams) {
                 while (queryParams.get('ws') != null) {
                     queryParams.delete('ws');
                 }
-                // The WORKSPACE reads this itself (itemQueryString in workspace.js), before the message arrives.
-                win.itemQueryString = queryParams.toString();
+                queryString = queryParams.toString();
                 // Only replace: an item must not add to the browser history of the WORKSPACE.
                 try {
-                    win.history.replaceState(null, null, '?ws=' + encodeURIComponent(id) + '&' + win.itemQueryString);
+                    win.history.replaceState(null, null, '?ws=' + encodeURIComponent(id) + '&' + queryString);
                 } catch (error) {
                     // Safari allows 100 changes in 10 seconds; the WORKSPACE keeps the state.
                 }
                 // Also to ourselves when opened with ws outside the WORKSPACE (editor-embedded.spec.ts records them).
                 protocol.post(workspace, win.location.origin, 'updateUrl',
-                    protocol.updateUrlPayload(id, queryParams.toString()));
+                    protocol.updateUrlPayload(id, queryString));
             },
             // The link is written at once (saveLink), and items never add to the history.
             flushLink() {},
@@ -42,14 +43,16 @@ export const MedsyntaxWorkspaceHost = (() => {
                     protocol.post(workspace, win.location.origin, type, payload);
                 }
             },
-            // Only one scope edit in the WORKSPACE (workspace/unfinished-edit.js). These need an answer at once,
-            // so they are direct calls, not messages (architecture-plan.md, Open points).
+            // Only one scope edit in the WORKSPACE (workspace/unfinished-edit.js). Outside of it there is no other.
             otherScopeEditIsOpen() {
-                return workspace !== win && typeof workspace.otherScopeEditIsOpen === 'function'
-                    && workspace.otherScopeEditIsOpen(win);
+                const calls = directCalls.ofWorkspace(workspace);
+                return calls !== null && calls.otherScopeEditIsOpen(win);
             },
             askBeforeScopeEdit() {
-                workspace.askBeforeScopeEdit(win);
+                directCalls.ofWorkspace(workspace).askBeforeScopeEdit(win);
+            },
+            offerItemCalls(calls) {
+                directCalls.offerItem(win, {...calls, queryString: () => queryString});
             },
             // The look of an item: iframe.css (the class ws-embedded on <html> is set in the head of the EDITOR).
             // editor.js calls this at the end of its start-up.

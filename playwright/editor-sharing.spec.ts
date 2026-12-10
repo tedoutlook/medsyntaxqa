@@ -241,7 +241,7 @@ test.describe('EDITOR link in a WORKSPACE item', () => {
         await page.keyboard.press('End');
         await page.keyboard.type(' AND lung', {delay: 20});
         // At once, without waiting for a pause: the WORKSPACE and the item's own link
-        expect(await itemFrame(page, 0).locator('html').evaluate(() => (window as any).itemQueryString)).toContain('query=');
+        expect(await itemFrame(page, 0).locator('html').evaluate(() => (window as any).medsyntaxItemCalls.queryString())).toContain('query=');
         expect(await itemFrame(page, 0).locator('html').evaluate(() => (window as any).LZString
             .decompressFromEncodedURIComponent(new URLSearchParams(location.search).get('query') || ''))).toBe('heart AND lung');
         await enterItemQuery(page, 0, 'lung');

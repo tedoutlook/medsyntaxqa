@@ -116,7 +116,7 @@ async function expectWorkspaceStarted(page: Page) {
     for (const [n, {title, query}] of items.entries()) {
         await expect(titleField(page, n)).toHaveValue(title);
         expect(await itemQuery(page, n)).toBe(query);
-        expect(await itemFrame(page, n).locator('html').evaluate(() => (window as any).itemIsReady)).toBe(true);
+        expect(await itemFrame(page, n).locator('html').evaluate(() => 'medsyntaxItemCalls' in window)).toBe(true);
     }
     // Both messages of the WORKSPACE arrived: the item's state, and its references
     await expect(itemFrame(page, 2).locator('.drawn-ref:not(.has-problem)')).toHaveText(['#1', '#2']);
@@ -187,7 +187,7 @@ test.describe('Modules that run in another order', () => {
             await page.goto(editor);
             await expect(target(page).locator('.brackets'), first).toHaveCount(1);
             await page.goto(editor.replace('?', '?ws=1&'));
-            expect(await page.evaluate(() => (window as any).itemIsReady), first).toBe(true);
+            expect(await page.evaluate(() => 'medsyntaxItemCalls' in window), first).toBe(true);
             expect(pageErrors, first).toEqual([]);
             await page.unroute('**/scripts/editor/main.js');
         }
@@ -255,13 +255,10 @@ test.describe('WORKSPACE and its items: who is ready first', () => {
             if (window.parent === window) {
                 return;
             }
-            const parent = window.parent as any;
-            (window as any).workspaceWasReady = typeof parent.otherScopeEditIsOpen === 'function'
-                && typeof parent.askBeforeScopeEdit === 'function';
+            // Each is offered complete, or not at all (unit/direct-calls.test.js).
+            (window as any).workspaceWasReady = 'medsyntaxWorkspaceCalls' in window.parent;
             window.addEventListener('load', () => {
-                const own = window as any;
-                own.readyAtLoad = own.itemIsReady === true && ['settleScopeEdit', 'resumeScopeEdit',
-                    'cancelPendingScopeEdit', 'renumberItemReferences'].every((name) => typeof own[name] === 'function');
+                (window as any).readyAtLoad = 'medsyntaxItemCalls' in window;
             }, true);
         });
         const random = randomNumbers(4);
