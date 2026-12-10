@@ -14,7 +14,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
-  # To find the previous deploy
+  # To find the earlier deploys
   deployments: read
 
 # Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
@@ -34,45 +34,44 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # All commits: the scripts of the previous deploy are published too
+          # All commits: the files of earlier deploys are published too
           fetch-depth: 0
-      # The commit that is live now: the newest deployment whose last status is success. Not simply the commit
-      # before this push, because its deploy can have failed or been skipped.
-      - name: Get the site of the previous deploy
+      # The commits of the last 10 deploys that succeeded, newest first. Not simply the last commits: a deploy can
+      # have many commits, and can have failed or been skipped.
+      - name: Find the earlier deploys
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          previous=''
-          ids=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=20" --jq '.[].id') || ids=''
-          for id in $ids; do
-            state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses?per_page=1" --jq '.[0].state') || continue
-            if [ "$state" = success ]; then
-              previous=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id" --jq '.sha') || previous=''
-              break
+          earlier=''
+          count=0
+          deployments=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=100" --jq '.[] | "\(.id) \(.sha)"') || deployments=''
+          while read -r id sha; do
+            if [ -z "$id" ] || [ "$sha" = "$GITHUB_SHA" ] || [[ "$earlier" == *"$sha"* ]]; then
+              continue
             fi
-          done
-          if [ -z "$previous" ] || ! git cat-file -e "$previous:site/scripts"; then
-            echo "::warning::No previous deploy found: pages that are still cached may miss their scripts for some minutes"
-            exit 0
+            # An older deploy is inactive now, but was a success before.
+            succeeded=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq 'any(.[]; .state == "success")' < /dev/null) || continue
+            if [ "$succeeded" = true ]; then
+              earlier="$earlier $sha"
+              count=$((count + 1))
+              if [ "$count" -eq 10 ]; then
+                break
+              fi
+            fi
+          done <<< "$deployments"
+          if [ -z "$earlier" ]; then
+            echo "::warning::No earlier deploys found: pages that are still cached or open may miss their files"
           fi
-          mkdir "$RUNNER_TEMP/previous"
-          git archive "$previous" site | tar -x -C "$RUNNER_TEMP/previous"
-          # Deploys from before version-site.js have their scripts in scripts/
-          if git cat-file -e "$previous:deploy/version-site.js" 2>/dev/null; then
-            version=${previous:0:12}
-          else
-            version=unversioned
-          fi
-          echo "PREVIOUS_SITE=$RUNNER_TEMP/previous/site" >> "$GITHUB_ENV"
-          echo "PREVIOUS_VERSION=$version" >> "$GITHUB_ENV"
-      - name: Give the scripts folder a new name
-        run: node deploy/version-site.js "$RUNNER_TEMP/published" "${GITHUB_SHA:0:12}" ${PREVIOUS_SITE:+"$PREVIOUS_SITE" "$PREVIOUS_VERSION"}
+          echo "EARLIER_COMMITS=$earlier" >> "$GITHUB_ENV"
+      - name: Build the folder to publish
+        # Without quotes: each commit is an argument
+        run: deploy/build.sh "$RUNNER_TEMP/published" "$GITHUB_SHA" $EARLIER_COMMITS
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          # Only the versioned copy of site/, not the whole repository
+          # Only the versioned copy of site/ (deploy/), not the whole repository
           path: ${{ runner.temp }}/published
       - name: Deploy to GitHub Pages
         id: deployment

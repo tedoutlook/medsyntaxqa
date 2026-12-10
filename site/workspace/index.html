@@ -124,6 +124,11 @@
     </form>
 </dialog>
 
+<!-- Shown when the page of an item is gone (showMissingItem in scripts/workspace/workspace.js) -->
+<div id="reload-notice" role="alert" hidden>
+    <span>A query can't be shown, probably because MedSyntaxMulti has been updated. Reload the page to continue. Your queries are kept.</span>
+    <button class="btn" id="reload-workspace">Reload</button>
+</div>
 <div id="undo-toast" hidden>
     <span id="undo-toast-text"></span>
     <button class="btn" id="undo-button">Undo</button>

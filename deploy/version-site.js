@@ -1,28 +1,26 @@
-// Makes the copy of site/ that is published, with a new name for the scripts folder in every deploy.
+// Makes a copy of site/ in which everything a page loads has the version (the commit) in its name.
 //
-// GitHub Pages lets browsers cache each file on its own for some minutes. With fixed names, a browser could
-// combine new modules with old ones just after a deploy, and then none of them run. In the copy:
+// GitHub Pages lets browsers cache each file on its own for some minutes, and a tab can stay open for days. With
+// fixed names, a browser could combine files of two deploys. In the copy:
 // - scripts/ is scripts-<version>/. Modules import each other with relative paths, so they stay together.
-// - our stylesheets are loaded with ?v=<version>.
-// - the scripts folder of the previous deploy is there too, for pages that are still cached.
-// site/ itself is not changed. No dependencies beyond Node itself.
+// - our stylesheets are <name>-<version>.css.
+// - the EDITOR is there twice: as index.html, and as index-<version>.html, which the WORKSPACE of this version loads
+//   in its items. So a WORKSPACE and its items are always of the same version.
+// The addresses of the pages stay the same. site/ itself is not changed. No dependencies beyond Node itself.
 //
-// Usage: node deploy/version-site.js <output folder> <version> [<previous site folder> <previous version>]
-//        A previous version of "unversioned" keeps the name scripts/ (deploys from before this script).
+// build.sh runs this for the new version, and for earlier ones with their own version of this file. It keeps the files
+// of earlier versions with -<version> in their name, so give every versioned file such a name.
+//
+// Usage: node deploy/version-site.js <output folder> <version>
 
 const fs = require('fs');
 const path = require('path');
 
 const SITE = path.join(__dirname, '..', 'site');
-const UNVERSIONED = 'unversioned';
 
 function fail(message) {
     console.error('version-site: ' + message);
     process.exit(1);
-}
-
-function scriptsFolder(version) {
-    return version === UNVERSIONED ? 'scripts' : 'scripts-' + version;
 }
 
 // The HTML, CSS and JS files in a folder that are ours: not those in third-party/.
@@ -35,10 +33,12 @@ function ownFiles(folder) {
 }
 
 // Only quoted paths (attributes, url("…") and strings), so comments and links to other sites stay as they are.
+// Of the links to index.html only that of an item (?ws=).
 function withVersion(text, version) {
     return text
-        .replace(/(["'`](?:\.{1,2}\/)*)scripts\//g, `$1${scriptsFolder(version)}/`)
-        .replace(/(["'`](?:\.{1,2}\/)*[\w-]+\.css)(?=["'`])/g, `$1?v=${version}`);
+        .replace(/(["'`](?:\.{1,2}\/)*)scripts\//g, `$1scripts-${version}/`)
+        .replace(/(["'`](?:\.{1,2}\/)*[\w-]+)\.css(?=["'`])/g, `$1-${version}.css`)
+        .replace(/(["'`](?:\.{1,2}\/)*index)\.html(?=\?ws=)/g, `$1-${version}.html`);
 }
 
 // The local files that a file loads: href, src and url("…") in HTML and CSS, imports in modules.
@@ -52,51 +52,38 @@ function localReferences(file, text) {
         .map(reference => reference.replace(/[?#].*$/, ''));
 }
 
-// What would break the published site: a missing file, or a path that would not work under a sub-path.
-function problems(output) {
-    return ownFiles(output).flatMap(file => {
+// What would break the published site: a missing file, a path that would not work under a sub-path, or items that
+// don't load the EDITOR of their own version.
+function problems(output, version) {
+    const files = ownFiles(output).map(file => ({file, text: fs.readFileSync(file, 'utf8')}));
+    const found = files.flatMap(({file, text}) => localReferences(file, text).flatMap(reference => {
         const name = path.relative(output, file);
-        return localReferences(file, fs.readFileSync(file, 'utf8')).flatMap(reference => {
-            if (reference.startsWith('/')) return [`${name}: ${reference} is an absolute path`];
-            return fs.existsSync(path.resolve(path.dirname(file), reference))
-                ? [] : [`${name}: ${reference} does not exist`];
-        });
-    });
+        if (reference.startsWith('/')) return [`${name}: ${reference} is an absolute path`];
+        return fs.existsSync(path.resolve(path.dirname(file), reference))
+            ? [] : [`${name}: ${reference} does not exist`];
+    }));
+    if (!files.some(({file, text}) => file.endsWith('.js') && text.includes(`'../index-${version}.html?ws='`))) {
+        found.push(`no script loads items from '../index-${version}.html?ws='`);
+    }
+    return found;
 }
 
-const [outputArgument, version, previousSite, previousVersion] = process.argv.slice(2);
-if (!outputArgument || !version || Boolean(previousSite) !== Boolean(previousVersion)) {
-    fail('usage: node deploy/version-site.js <output folder> <version> [<previous site folder> <previous version>]');
-}
-for (const name of [version, previousVersion]) {
-    if (name && !/^[\w-]+$/.test(name)) fail(`"${name}" can't be used in a folder name`);
-}
-if (version === UNVERSIONED) fail(`the new version can't be "${UNVERSIONED}"`);
+const [outputArgument, version] = process.argv.slice(2);
+if (!outputArgument || !version) fail('usage: node deploy/version-site.js <output folder> <version>');
+if (!/^\w+$/.test(version)) fail(`"${version}" can't be used in a file name`);
 
 const output = path.resolve(outputArgument);
 if (fs.existsSync(output)) fail(`${output} already exists`);
 
 fs.cpSync(SITE, output, {recursive: true});
-fs.renameSync(path.join(output, 'scripts'), path.join(output, scriptsFolder(version)));
+fs.renameSync(path.join(output, 'scripts'), path.join(output, 'scripts-' + version));
 for (const file of ownFiles(output)) {
     const text = fs.readFileSync(file, 'utf8');
     const versioned = withVersion(text, version);
     if (versioned !== text) fs.writeFileSync(file, versioned);
+    if (file.endsWith('.css')) fs.renameSync(file, file.replace(/\.css$/, `-${version}.css`));
 }
+fs.copyFileSync(path.join(output, 'index.html'), path.join(output, `index-${version}.html`));
 
-// Checked before the previous scripts are added: no page may need those.
-const found = problems(output);
+const found = problems(output, version);
 if (found.length) fail('the site is not complete:\n  ' + found.join('\n  '));
-
-if (previousVersion && previousVersion !== version) {
-    const folder = path.join(output, scriptsFolder(previousVersion));
-    fs.cpSync(path.join(previousSite, 'scripts'), folder, {recursive: true});
-    // As they were published, with the ?v= of their own deploy.
-    if (previousVersion !== UNVERSIONED) {
-        for (const file of ownFiles(folder)) {
-            fs.writeFileSync(file, withVersion(fs.readFileSync(file, 'utf8'), previousVersion));
-        }
-    }
-}
-
-console.log(`version-site: ${output} has ${fs.readdirSync(output).filter(name => name.startsWith('scripts')).join(' and ')}`);

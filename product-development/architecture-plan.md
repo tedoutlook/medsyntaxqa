@@ -94,9 +94,11 @@ What it costs:
 
 ### Deploys and cached files
 
-GitHub Pages lets browsers cache each file on its own for some minutes, so just after a deploy a browser could combine new modules with old ones, and then none run. `deploy/version-site.js` therefore publishes `scripts/` under a new name in every deploy, next to the scripts of the previous one. This was chosen over a bundler (December 2026): the source stays as it is, and file names with a hash would need the previous files too.
+GitHub Pages lets browsers cache each file on its own for some minutes, so just after a deploy a browser could combine new modules with old ones, and then none run. `deploy/` therefore publishes the scripts and stylesheets with the commit in their names. This was chosen over a bundler (December 2026): the source stays as it is, and file names with a hash would need the earlier files too.
 
-Not covered: the WORKSPACE and its items are separate pages, so one of them can be older than the other (a WORKSPACE left open during a deploy, or a cached item page). Keep the messages and direct calls between them working with the previous version.
+The WORKSPACE and its items are separate pages, so the EDITOR is also published as `index-<commit>.html`, and a WORKSPACE loads its items from the one of its own version. The messages and direct calls between them therefore don't have to work with other versions.
+
+The files of the last 10 deploys stay available, for cached pages and open tabs. In a tab older than that, an item that has to load (a new or moved one) can't: the WORKSPACE then asks to reload the page, which keeps the queries.
 
 ### Loading without races
 
