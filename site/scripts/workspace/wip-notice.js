@@ -1,10 +1,10 @@
 // The WORKSPACE's work-in-progress warning: a modal dialog, shown once per tab (sessionStorage). The button in
-// the header opens it again. Loaded before workspace.js, which uses wipNoticeIsOpen.
+// the header opens it again.
 
 const wipNoticeKey = 'medsyntaxqa-wip-notice-seen';
 const wipNotice = document.getElementById('wip-notice');
 
-function wipNoticeIsOpen() {
+export function wipNoticeIsOpen() {
     return wipNotice.open;
 }
 
@@ -24,11 +24,13 @@ function markWipNoticeSeen() {
     }
 }
 
-// The close event comes a moment later, so also on the button (submit) and Escape (cancel) themselves.
-['submit', 'cancel', 'close'].forEach((type) => wipNotice.addEventListener(type, markWipNoticeSeen));
+export function setUpWipNotice() {
+    // The close event comes a moment later, so also on the button (submit) and Escape (cancel) themselves.
+    ['submit', 'cancel', 'close'].forEach((type) => wipNotice.addEventListener(type, markWipNoticeSeen));
 
-document.getElementById('show-wip-notice').addEventListener('click', () => wipNotice.showModal());
+    document.getElementById('show-wip-notice').addEventListener('click', () => wipNotice.showModal());
 
-if (!wipNoticeSeen()) {
-    wipNotice.showModal();
+    if (!wipNoticeSeen()) {
+        wipNotice.showModal();
+    }
 }

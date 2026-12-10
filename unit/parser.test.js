@@ -1,18 +1,11 @@
 // Unit tests for the parser (site/scripts/core/), without a browser: npm run unit-test
-//
-// The core scripts are classic scripts with one global each; they are loaded here as the EDITOR loads them.
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-
-const context = vm.createContext({});
-for (const file of ['core/tokenizer.js', 'core/parser.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../site/scripts', file), 'utf8'), context, {filename: file});
-}
-const {MedsyntaxTokenizer, MedsyntaxParser} = vm.runInContext('({MedsyntaxTokenizer, MedsyntaxParser})', context);
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import {MedsyntaxParser} from '../site/scripts/core/parser.js';
+import {MedsyntaxTokenizer} from '../site/scripts/core/tokenizer.js';
 const {parse, treeText, findNodes} = MedsyntaxParser;
 
 // A short form of a tree: [type, text] for a leaf, [type, ...children] for a container; operators as [type, OPERATOR]
@@ -26,11 +19,9 @@ function shape(node) {
     return [node.type, node.text];
 }
 const shapeOf = (query) => shape(parse(query)).slice(1);
-// JSON round trip: objects made in the vm context are not deepStrictEqual to those made here
-const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test('tokenize: operators keep their spaces', () => {
-    assert.deepEqual(plain(MedsyntaxTokenizer.tokenize('heart AND lung')), [
+    assert.deepEqual(MedsyntaxTokenizer.tokenize('heart AND lung'), [
         {type: 'text', text: 'heart'},
         {type: 'operator', operator: 'AND', text: ' AND '},
         {type: 'text', text: 'lung'},
@@ -38,14 +29,14 @@ test('tokenize: operators keep their spaces', () => {
 });
 
 test('tokenize: a quote holds its own tokens', () => {
-    const [quote] = plain(MedsyntaxTokenizer.tokenize('"a [b] c"'));
+    const [quote] = MedsyntaxTokenizer.tokenize('"a [b] c"');
     assert.equal(quote.type, 'quote');
     assert.deepEqual(quote.children.map((token) => token.text), ['"a ', '[', 'b', ']', ' c"']);
 });
 
 test('tokenize: an operator shares no space with the one before it', () => {
     // ' AND ' takes the space before OR, so OR is no operator (a known bug: no warning)
-    const types = plain(MedsyntaxTokenizer.tokenize('heart AND OR lung')).map((token) => token.type);
+    const types = MedsyntaxTokenizer.tokenize('heart AND OR lung').map((token) => token.type);
     assert.deepEqual(types, ['text', 'operator', 'text']);
 });
 
@@ -81,13 +72,13 @@ const cases = [
 
 for (const [name, query, expected] of cases) {
     test(`parse: ${name}: ${JSON.stringify(query)}`, () => {
-        assert.deepEqual(plain(shapeOf(query)), expected);
+        assert.deepEqual(shapeOf(query), expected);
         assert.equal(treeText(parse(query)), query);
     });
 }
 
 test('parse: the tree holds the whole query text', () => {
-    const query = fs.readFileSync(path.join(__dirname, '../playwright/fixtures/embase-query.json'), 'utf8');
+    const query = fs.readFileSync(path.join(import.meta.dirname, '../playwright/fixtures/embase-query.json'), 'utf8');
     const embase = JSON.parse(query).query;
     assert.equal(treeText(parse(embase)), embase);
     for (const odd of ['', ' ', '"', "'", '((', ']]', '"a [b" c]', 'AND', ' AND ', 'a___b', '<b>x</b> & y']) {
@@ -102,5 +93,5 @@ test('findNodes: finds parts at every depth', () => {
 });
 
 test('quotedTermRe: finds quoted parts, with escaped quotes', () => {
-    assert.deepEqual(plain('"a" b \'c\\\'d\''.match(MedsyntaxTokenizer.quotedTermRe)), ['"a"', "'c\\'d'"]);
+    assert.deepEqual('"a" b \'c\\\'d\''.match(MedsyntaxTokenizer.quotedTermRe), ['"a"', "'c\\'d'"]);
 });

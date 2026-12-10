@@ -1,12 +1,14 @@
 // The WORKSPACE: no button runs while an item has a scope edit open. The click waits, and a dialog asks, for
 // each open edit from the top down, what to do with it: accept it (as Enter), discard it, or keep editing. Once
 // every edit is accepted or discarded the button runs. Keep editing, or an edit that can't be accepted, stops
-// there, with the focus in that edit. Loaded before workspace.js, which uses unfinishedEditIsOpen; this file
-// uses its items and itemName when a button is clicked.
+// there, with the focus in that edit. This module and workspace.js import each other, and use each other only
+// inside functions.
 // The view switch (view-mode.js) counts as a button too. Its radios are clicked by arrow keys as well; a click that
 // waits leaves the old view checked, and the replay checks the new one.
 // Only one scope edit is open at a time: an item that starts one while another item has one open asks
 // askBeforeScopeEdit first (item-keyboard.js), and the same dialog asks about the open one.
+
+import {itemName, items, setPointerDown} from './workspace.js';
 
 const unfinishedEditDialog = document.getElementById('unfinished-edit');
 let unfinishedEditReplay = null;
@@ -16,7 +18,7 @@ let settlingScopeEdits = false;
 // The item whose scope edit waits for those answers (askBeforeScopeEdit)
 let waitingScopeEditItem = null;
 
-function unfinishedEditIsOpen() {
+export function unfinishedEditIsOpen() {
     return unfinishedEditDialog.open;
 }
 
@@ -69,12 +71,12 @@ function replayButton(button) {
 }
 
 // Called by an item (item-keyboard.js) before it starts a scope edit.
-function otherScopeEditIsOpen(itemWindow) {
+export function otherScopeEditIsOpen(itemWindow) {
     return items.some((item) => item.frame.contentWindow !== itemWindow && openScopeEdit(item));
 }
 
 // Called by an item whose scope edit waits: resumeScopeEdit starts it once the others are closed.
-function askBeforeScopeEdit(itemWindow) {
+export function askBeforeScopeEdit(itemWindow) {
     const item = items.find((candidate) => candidate.frame.contentWindow === itemWindow);
     // Asked again by the item that already waits (Firefox focuses its empty input again when the dialog
     // closes): it keeps waiting for the answer.
@@ -102,14 +104,15 @@ function askBeforeScopeEdit(itemWindow) {
     });
 }
 
-// Before every other click handler.
-document.addEventListener('click', (event) => {
-    const button = event.target.closest && event.target.closest('button, input[name="view-mode"]');
-    if (!button || button === unfinishedEditReplay || button.closest('dialog')
-        || typeof items === 'undefined' || !items.some(openScopeEdit)) {
-        return;
-    }
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    settleScopeEdits(null, () => replayButton(button));
-}, true);
+export function setUpUnfinishedEdit() {
+    // Before every other click handler.
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest && event.target.closest('button, input[name="view-mode"]');
+        if (!button || button === unfinishedEditReplay || button.closest('dialog') || !items.some(openScopeEdit)) {
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        settleScopeEdits(null, () => replayButton(button));
+    }, true);
+}

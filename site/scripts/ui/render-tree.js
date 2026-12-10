@@ -1,10 +1,10 @@
-// Syntax tree (core/parser.js) → the DOM of the visualisation. Loaded by the EDITOR.
+// Syntax tree (core/parser.js) → the DOM of the visualisation.
 //
 // Every part is a div with the class the rest of the EDITOR looks for (.term, .boolean.and, .brackets, ...). Text
 // goes in as text, never as HTML. A part can get extra classes (marks: a Map from tree node to class name), such as
 // the boolean-error-and of a finding.
 
-const MedsyntaxRenderTree = (() => {
+export const MedsyntaxRenderTree = (() => {
     const classes = {
         'term': 'term',
         'quote': 'quote-term',

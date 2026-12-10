@@ -1,4 +1,4 @@
-// Query text → tokens. No DOM. Loaded by the EDITOR (before parser.js); in Node, tests load it with vm.
+// Query text → tokens. No DOM.
 //
 // The passes below run in the same order, with the same patterns, as the regex parser they replace, so a query is
 // split exactly as before. Each pass only looks at the text that earlier passes left (never inside a token),
@@ -14,7 +14,7 @@
 //   'text'             anything else
 // Joined, the texts of the tokens are the query.
 
-const MedsyntaxTokenizer = (() => {
+export const MedsyntaxTokenizer = (() => {
     // a quoted part: from a quote to the next of the same kind, where a backslash escapes a character
     const quotedTermRe = /(["'])(?:(?=(\\?))\2.)*?\1/g;
     // a field code: one of / : , . then a letter and at least one more word character

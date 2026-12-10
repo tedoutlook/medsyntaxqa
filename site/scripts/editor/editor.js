@@ -1,19 +1,43 @@
+// The EDITOR: its start-up, the steps of a check (syntaxCheck), and its title, clear, demo and copy buttons. Importing
+// it starts nothing: main.js calls setUpEditor and startEditor. The item modules import this one, never the other way
+// round. Uses jQuery (a global).
+
+import {MedsyntaxCleanQuery} from '../core/clean-query.js';
+import {MedsyntaxParser} from '../core/parser.js';
+import {MedsyntaxRules} from '../core/rules/index.js';
+import {MedsyntaxStandaloneHost} from '../hosts/standalone-host.js';
+import {MedsyntaxWorkspaceHost} from '../hosts/workspace-host.js';
+import {MedsyntaxClipboard} from '../infra/clipboard.js';
+import {MedsyntaxProtocol} from '../infra/protocol.js';
+import {MedsyntaxRenderTree} from '../ui/render-tree.js';
+import {MedsyntaxScopeEditor} from '../ui/scope-editor.js';
+import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
+import {grayscale} from './color-mode.js';
+import {MedsyntaxLinkState} from './link-state.js';
+
+// The query that is shown: syntaxCheck skips input equal to it.
 let stringLatestString = "";
 let time = Date.now();
 // The page the EDITOR runs in (hosts/): opened directly, or an item of the WORKSPACE (?ws=<id>). The EDITOR asks
 // its host, instead of checking where it runs.
-const editorHost = (() => {
+export const editorHost = (() => {
     const itemId = new URLSearchParams(window.location.search).get('ws');
     return itemId ? MedsyntaxWorkspaceHost.create(window, itemId, MedsyntaxProtocol)
         : MedsyntaxStandaloneHost.create(window);
 })();
 // The query and its title in the link (link-state.js)
-const editorLink = MedsyntaxLinkState.create(window, editorHost);
+export const editorLink = MedsyntaxLinkState.create(window, editorHost);
+// Whether a scope edit may start now. An item sets its own (item-keyboard.js): it waits while another item has one open.
+let scopeEditGuard = () => true;
+
+export function setScopeEditGuard(guard) {
+    scopeEditGuard = guard;
+}
+
 // Edits a part of the query in the visualisation (ui/scope-editor.js)
-const scopeEditor = MedsyntaxScopeEditor.create({
+export const scopeEditor = MedsyntaxScopeEditor.create({
     target: document.getElementById('medsyntax-target1'),
-    // In the WORKSPACE it waits while another item has a scope edit open (item-keyboard.js, loaded later).
-    mayStart: (scope) => typeof scopeEditMayStart !== 'function' || scopeEditMayStart(scope),
+    mayStart: (scope) => scopeEditGuard(scope),
     onConfirm(query) {
         document.getElementById('query-input1').value = query;
         syntaxCheck('query-input1', 'medsyntax-target1', true);
@@ -22,7 +46,29 @@ const scopeEditor = MedsyntaxScopeEditor.create({
     onEditMode: setEditMode,
 });
 
-$(document).ready(function () {
+// The listeners of the page
+export function setUpEditor() {
+    const on = (id, type, listener) => document.getElementById(id).addEventListener(type, listener);
+    const check = () => syntaxCheck('query-input1', 'medsyntax-target1');
+
+    on('query-title1', 'keyup', () => updateTitle('query-title1'));
+    on('query-title1', 'focusin', () => setEditMode(true));
+    on('query-title1', 'focusout', () => setEditMode(false));
+    on('query-input1', 'keyup', check);
+    on('query-input1', 'change', check);
+    on('query-input1', 'click', check);
+    on('query-input1', 'focusin', () => setEditMode(true));
+    on('query-input1', 'focusout', () => {
+        syntaxCheck('query-input1', 'medsyntax-target1', true);
+        setEditMode(false);
+    });
+    on('clear-button', 'click', clearQuery);
+    on('demo-button', 'click', showDemoQuery);
+    on('copy-query-button', 'click', copyQueryToClipboard);
+    on('copy-query-button', 'mouseout', resetCopyQueryTooltip);
+    on('copy-link-button', 'click', copyLinkToClipboard);
+    on('copy-link-button', 'mouseout', resetCopyLinkTooltip);
+
     $(document).click(function (event) {
         const $target = $(event.target);
         // Not in the dialog about an unfinished edit (unfinished-edit.js): it decides about the edit.
@@ -33,14 +79,30 @@ $(document).ready(function () {
         }
     });
 
+    editorHost.onHistoryChange(restoreFromLink);
+    document.addEventListener('focusout', (event) => {
+        if (event.target.id === 'query-title1') {
+            editorHost.flushLink();
+        }
+    });
+}
+
+// The query or title of the link in its field. Without one, what the user typed before the modules had loaded stays.
+// (The browser itself never fills the fields in on a reload: autocomplete="off".)
+function fillFromLink(id, name) {
+    const text = editorLink.read(name);
+    if (text !== '') {
+        document.getElementById(id).value = text;
+    }
+}
+
+// The start-up: shows the query and title of the link
+export function startEditor() {
     MedsyntaxWarningsView.hideAll();
 
-    if (location.search.length > 1) {
-        let queryInput1 = $("#query-input1")
-        queryInput1.val(editorLink.read('query'));
-        if (queryInput1.val() !== "") {
-            syntaxCheck("query-input1", "medsyntax-target1");
-        }
+    fillFromLink('query-input1', 'query');
+    if (document.getElementById('query-input1').value !== '') {
+        syntaxCheck('query-input1', 'medsyntax-target1');
     }
 
     // with quotes to replace:
@@ -49,7 +111,7 @@ $(document).ready(function () {
     // document.getElementById("demo2").innerText = '(COVID-19 [mh] OR COVID-19 Testing[mh] OR COVID-19 Vaccines[mh] OR SARS-CoV-2[mh] OR spike glycoprotein, COVID-19 virus [Supplementary Concept] OR ((Coronavirus[mh:noexp] OR Betacoronavirus[mh:noexp] OR Coronavirus Infections[mh:noexp]) AND (Disease Outbreaks[mh:noexp] OR Epidemics[mh:noexp] OR Pandemics[mh])) OR nCoV[tiab] OR nCoV[tt] OR 2019nCoV[tiab] OR 2019nCoV[tt] OR 19nCoV[tiab] OR 19nCoV[tt] OR COVID19*[tiab] OR COVID19*[tt] OR COVID[tiab] OR COVID[tt] OR SARS-CoV-2[tiab] OR SARS-CoV-2[tt] OR SARSCOV-2[tiab] OR SARSCOV-2[tt] OR SARS-COV2[tiab] OR SARS-COV2[tt] OR SARSCOV2[tiab] OR SARSCOV2[tt] OR SARS coronavirus 2[tiab] OR SARS coronavirus 2[tt] OR Severe Acute Respiratory Syndrome Coronavirus 2[tiab] OR Severe Acute Respiratory Syndrome Coronavirus 2[tt] OR ((severe acute respiratory syndrome[tiab] OR severe acute respiratory syndrome[tt]) AND (corona virus 2[tiab] OR corona virus 2[tt])) OR new coronavirus[tiab] OR (new[tt] AND coronavirus[tt]) OR novel coronavirus[tiab] OR novel coronavirus[tt] OR novel corona virus[tiab] OR (novel[tt] AND corona virus[tt]) OR novel CoV[tiab] OR (novel[tt] AND CoV[tt]) OR novel HCoV[tiab] OR (novel[tt] AND HCoV[tt]) OR (("19"[tiab] OR "19"[tt] OR "2019"[tiab] OR "2019"[tt] OR Wuhan[tiab] OR Wuhan[tt] OR Hubei[tiab] OR Hubei[tt]) AND (coronavirus*[tiab] OR coronavirus*[tt] OR corona virus*[tiab] OR corona virus*[tt] OR CoV[tiab] OR CoV[tt] OR HCoV[tiab] OR HCoV[tt])) OR longCOVID*[tiab] OR longCOVID*[tt] OR postCOVID*[tiab] OR postCOVID*[tt] OR postcoronavirus*[tiab] OR postcoronavirus*[tt] OR postSARS*[tiab] OR postSARS*[tt] OR ((coronavirus*[tiab] OR coronavirus*[tt] OR corona virus*[tiab] OR corona virus*[tt] OR betacoronavirus*[tiab] OR betacoronavirus*[tt]) AND (outbreak*[tiab] OR outbreak*[tt] OR epidemic*[tiab] OR epidemic*[tt] OR pandemic*[tiab] OR pandemic*[tt] OR crisis[tiab] OR crisis[tt])) OR ((Wuhan[tiab] OR Wuhan[tt] OR Hubei[tiab] OR Hubei[tt]) AND (pneumonia[tiab] OR pneumonia[tt]))) AND 2019/10/31:3000/12/31[Date – Publication]';
     //voor IFLA WLIC 2023:
     document.getElementById("demo2").innerText = '(( librarian* OR "information specialist" OR informationist* OR "information professional" OR "knowledge worker" OR "information scientist*" OR "information services" ) AND ( librar* AND (medical OR academic OR research OR special OR college OR junior )) AND (DE "library orientation" OR DE "learning" OR DE "information services" OR "User education" OR instruct* OR educat* OR orient* OR teach* OR curricul* OR train* OR pedagog* OR tutor* OR lesson* OR lectur* OR learn * OR webinar* ) )';
-    $("#query-title1").val(editorLink.read('querytitle'));
+    fillFromLink('query-title1', 'querytitle');
     updateTitle("query-title1");
 
     const input = document.getElementById("query-input1");
@@ -60,7 +122,7 @@ $(document).ready(function () {
 
     // The link of the opened page, as the start-up has made it: in place of the current entry, not as a Back step.
     editorHost.replaceStartLink();
-});
+}
 
 function copyQueryToClipboard() {
     MedsyntaxClipboard.copy(document.getElementById("query-input1").value,
@@ -71,7 +133,7 @@ function resetCopyQueryTooltip() {
     document.getElementById("copy-query-tooltip").textContent = "Copy query to clipboard";
 }
 
-function clearQuery() {
+export function clearQuery() {
     document.getElementById('query-input1').value = null;
     editorLink.clear('query');
     document.getElementById("demo-button").hidden = false;
@@ -86,7 +148,7 @@ function clearQuery() {
 }
 
 
-function copyLinkToClipboard() {
+export function copyLinkToClipboard() {
     editorHost.flushLink();
     MedsyntaxClipboard.copy(window.location.href,
         document.getElementById("copy-link-text"), document.getElementById("copy-link-tooltip"));
@@ -96,7 +158,7 @@ function resetCopyLinkTooltip() {
     document.getElementById("copy-link-tooltip").textContent = "Copy link to clipboard";
 }
 
-function updateTitle(titleId) {
+export function updateTitle(titleId) {
     const title = document.getElementById(titleId).value;
     document.title = 'MedSyntax: ' + title;
     editorLink.save('querytitle', title);
@@ -118,19 +180,17 @@ function restoreFromLink() {
     });
 }
 
-editorHost.onHistoryChange(restoreFromLink);
-document.addEventListener('focusout', (event) => {
-    if (event.target.id === 'query-title1') {
-        editorHost.flushLink();
-    }
-});
+// The query is already shown as it is now: don't render it again.
+export function markAsShown(query) {
+    stringLatestString = query;
+}
 
 // Tells item.js and item-keyboard.js that the visualisation or the query changed.
 function announceRendered() {
     document.dispatchEvent(new CustomEvent('medsyntax:rendered'));
 }
 
-function setEditMode(trueFalse) {
+export function setEditMode(trueFalse) {
     console.log('setEditMode' + ' ' + trueFalse);
     editorHost.reportEditMode(trueFalse);
 }
@@ -142,7 +202,7 @@ function showDemoQuery() {
 
 //*** Syntax highlighter code ***//
 
-function syntaxCheck(sourceElementId, targetElementId, force) {
+export function syntaxCheck(sourceElementId, targetElementId, force) {
     // console.log('syntaxCheck');
     let str = document.getElementById(sourceElementId).value;
 

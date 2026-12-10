@@ -2,7 +2,7 @@
 import {test, expect, type Page} from './base-test';
 import {
     answerUnfinishedEdit, captureAlerts, emptyItemInput, enterItemQuery, enterItemTitle, enterQuery, itemBox, itemFrame, itemQuery, linkQueries, linkTitles,
-    openItemBox, openWorkspace, removalPrompts, stableMiddle, titleField, waitForItems, workspaceItem, workspaceItems,
+    openItemBox, openWorkspace, removalPrompts, stableMiddle, titleField, waitForItems, workspaceItem, workspaceItems, workspaceEditMode,
 } from './helpers';
 
 // WORKSPACE UX: product-development/workspace-ux.md. The numbers are its scenarios; 14-17 are in
@@ -408,9 +408,9 @@ test.describe('WORKSPACE title', () => {
 
     test('its focus puts the WORKSPACE in edit mode', async ({page}) => {
         await titleField(page, 0).focus();
-        expect(await page.evaluate('editMode')).toBe(true);
+        expect(await workspaceEditMode(page)).toBe(true);
         await titleField(page, 0).blur();
-        expect(await page.evaluate('editMode')).toBe(false);
+        expect(await workspaceEditMode(page)).toBe(false);
     });
 });
 
@@ -557,7 +557,7 @@ test.describe('WORKSPACE Clear query', () => {
         await answerUnfinishedEdit(page, 'Discard edit', 'Query C has an unfinished edit.');
         await expect(emptyItemInput(page, 2)).toHaveValue('');
         await expect(itemFrame(page, 1).locator('#dynamic-input')).toHaveCount(0);
-        await expect.poll(() => page.evaluate('editMode')).toBe(false);
+        await expect.poll(() => workspaceEditMode(page)).toBe(false);
         await expect.poll(() => linkQueries(page)).toEqual([A.query, B.query, '']);
         await enterItemQuery(page, 2, 'kidney');
         await expect(visual(page, 2)).toHaveText('kidney');

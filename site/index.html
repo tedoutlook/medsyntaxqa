@@ -36,7 +36,7 @@
 <body>
 <!-- #region Menu -->
 <div class="dropdown-menu">
-    <button onclick="toggleMenu()" class="dropbtn">menu</button>
+    <button class="dropbtn">menu</button>
     <div id="menu-dropdown" class="dropdown-content">
         <a href="mailto:m.verleg@mzh.nl" target="_blank">
             Contact us!
@@ -66,29 +66,20 @@
     <a href="https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/" target="_blank" rel="noopener">MedSyntax Framework</a>
     <a href="https://tedoutlook.github.io/medsyntaxqa/workspace/" target="_blank">MedSyntaxMulti</a>
 </nav>
-<script src="scripts/editor/menu.js"></script>
 <br class="iframe-hide">
 <!-- #endregion -->
 
 <label for="query-title1" hidden="hidden">query title</label>
 <input type="text" id="query-title1" class="query-title"
-       name="query-title1" size="100"
-       onkeyup='updateTitle("query-title1")'
-       onfocusin="setEditMode(true);"
-       onfocusout="setEditMode(false);"
+       name="query-title1" size="100" autocomplete="off"
        placeholder="Please input a title for your query here...">
-<button id="clear-button" onclick="clearQuery()">
+<button id="clear-button">
     Click here to clear query
 </button>
 <br>
 <label class for="query-input1" hidden="hidden">query</label>
 <textarea id="query-input1" class="query-input"
-          name="query-input" rows="10" cols="100"
-          onkeyup='syntaxCheck("query-input1","medsyntax-target1")'
-          onchange='syntaxCheck("query-input1","medsyntax-target1")'
-          onclick='syntaxCheck("query-input1","medsyntax-target1")'
-          onfocusin="setEditMode(true)"
-          onfocusout='syntaxCheck("query-input1","medsyntax-target1", true); setEditMode(false);'
+          name="query-input" rows="10" cols="100" autocomplete="off"
           placeholder="Please input search query here..."></textarea>
 
 
@@ -104,7 +95,7 @@
 
 <div id="medsyntax" class="medsyntax">
     <h3 id="medsyntax-title" class="medsyntax-title">medsyntax:</h3>
-    <button id="demo-button" onclick="showDemoQuery()">demo button (click to demo)</button>
+    <button id="demo-button">demo button (click to demo)</button>
     <p id="demo2" hidden="hidden">demo tekst uit variabele</p>
 
     <div id="medsyntax-target1" class="medsyntax-target"></div>
@@ -116,7 +107,7 @@
 <input type="text" value="Hello World" id="copy-query-text" hidden="hidden">
 
 <div class="tooltip">
-    <button id="copy-query-button" onclick="copyQueryToClipboard()" onmouseout="resetCopyQueryTooltip()">
+    <button id="copy-query-button">
         <span class="tooltiptext" id="copy-query-tooltip">Copy query to clipboard</span>
         Copy query
     </button>
@@ -127,7 +118,7 @@
 <input type="text" value="Hello World" id="copy-link-text" hidden="hidden">
 
 <div class="tooltip">
-    <button id="copy-link-button" onclick="copyLinkToClipboard()" onmouseout="resetCopyLinkTooltip()">
+    <button id="copy-link-button">
         <span class="tooltiptext" id="copy-link-tooltip">Copy link to clipboard</span>
         Copy link
     </button>
@@ -177,35 +168,6 @@
     </form>
 </dialog>
 
-<script src="scripts/editor/color-mode.js"></script>
-
-<script src="scripts/editor/help-image.js"></script>
-
-<script src="scripts/core/clean-query.js"></script>
-<script src="scripts/core/tokenizer.js"></script>
-<script src="scripts/core/parser.js"></script>
-<script src="scripts/ui/render-tree.js"></script>
-<script src="scripts/core/rules/quotes.js"></script>
-<script src="scripts/core/rules/brackets.js"></script>
-<script src="scripts/core/rules/double-operator.js"></script>
-<script src="scripts/core/rules/ambiguous-operators.js"></script>
-<script src="scripts/core/rules/database-syntax.js"></script>
-<script src="scripts/core/rules/index.js"></script>
-<script src="scripts/infra/protocol.js"></script>
-<script src="scripts/infra/clipboard.js"></script>
-<script src="scripts/hosts/standalone-host.js"></script>
-<script src="scripts/hosts/workspace-host.js"></script>
-<script src="scripts/ui/warnings-view.js"></script>
-<script src="scripts/ui/scope-editor.js"></script>
-<script src="scripts/editor/link-state.js"></script>
-<script src="scripts/editor/editor.js"></script>
-<script src="scripts/editor/unfinished-edit.js"></script>
-
-<!-- Only for items of the WORKSPACE: without ws these do nothing. -->
-<script src="scripts/editor/item.js"></script>
-<script src="scripts/editor/item-keyboard.js"></script>
-<script src="scripts/references.js"></script>
-<script src="scripts/editor/item-references.js"></script>
-<script src="scripts/databases.js"></script>
-<script src="scripts/editor/item-database.js"></script>
+<!-- The EDITOR's own code: ES modules, all imported by this one. They need a server (not file://). -->
+<script type="module" src="scripts/editor/main.js"></script>
 </body>

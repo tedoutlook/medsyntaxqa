@@ -2,7 +2,7 @@
 // hosts/standalone-host.js, where it is described. Everything comes from the window, the item's id and the
 // protocol (infra/protocol.js) passed in.
 
-const MedsyntaxWorkspaceHost = (() => {
+export const MedsyntaxWorkspaceHost = (() => {
     function create(win, id, protocol) {
         const workspace = win.parent;
 
@@ -52,8 +52,7 @@ const MedsyntaxWorkspaceHost = (() => {
                 workspace.askBeforeScopeEdit(win);
             },
             // The look of an item: iframe.css (the class ws-embedded on <html> is set in the head of the EDITOR).
-            // editor.js calls this at the end of its start-up, so item-references.js reads the class ws-iframe-body
-            // as "the start-up has finished".
+            // editor.js calls this at the end of its start-up.
             startUp() {
                 const document = win.document;
                 document.body.classList.add('ws-iframe-body');

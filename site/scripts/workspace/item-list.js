@@ -1,7 +1,6 @@
 // The WORKSPACE's list as data: the order of its items, the references (#3) that follow them when the order
-// changes, and Undo of a removal. Loaded by the WORKSPACE after references.js and infra/url-state.js, before
-// workspace.js. No DOM: an item is any object (workspace.js gives it its element and iframe), and an item's state is
-// its EDITOR query string. In Node, tests load it with vm.
+// changes, and Undo of a removal. No DOM: an item is any object (workspace.js gives it its element and
+// iframe), and an item's state is its EDITOR query string.
 //
 //   withItemAt(list, position, item)    a new list with the item at that position
 //   without(list, item)                 a new list without the item
@@ -23,7 +22,10 @@
 //   createUndo()                        {remember(removal), pending(), clear()}: the last removal, while Undo is
 //                                       available. A removal is {queryString, position, replacement}.
 
-const MedsyntaxItemList = (() => {
+import {MedsyntaxUrlState} from '../infra/url-state.js';
+import {renumberText} from '../references.js';
+
+export const MedsyntaxItemList = (() => {
     function withItemAt(list, position, item) {
         return [...list.slice(0, position), item, ...list.slice(position)];
     }

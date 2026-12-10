@@ -1,6 +1,6 @@
 // Rule: an odd number of double or single quotes. No DOM; the interface of a rule is described in index.js.
 
-const MedsyntaxQuotesRule = {
+export const MedsyntaxQuotesRule = {
     id: 'quotes',
     kind: 'syntax',
     breaksStructure: true,

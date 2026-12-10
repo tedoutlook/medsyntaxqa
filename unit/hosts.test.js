@@ -1,18 +1,11 @@
 // Unit tests for the hosts of the EDITOR (site/scripts/hosts/), without a browser: npm run unit-test.
 // Each host gets a fake window, so these show what it does with the page around the EDITOR.
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-
-const context = vm.createContext({URLSearchParams});
-for (const file of ['infra/protocol.js', 'hosts/standalone-host.js', 'hosts/workspace-host.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../site/scripts', file), 'utf8'), context, {filename: file});
-}
-const [MedsyntaxProtocol, MedsyntaxStandaloneHost, MedsyntaxWorkspaceHost] = vm.runInContext(
-    '[MedsyntaxProtocol, MedsyntaxStandaloneHost, MedsyntaxWorkspaceHost]', context);
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {MedsyntaxStandaloneHost} from '../site/scripts/hosts/standalone-host.js';
+import {MedsyntaxWorkspaceHost} from '../site/scripts/hosts/workspace-host.js';
+import {MedsyntaxProtocol} from '../site/scripts/infra/protocol.js';
 
 const origin = 'http://127.0.0.1:8080';
 const interfaceNames = ['linkParams', 'saveLink', 'flushLink', 'replaceStartLink', 'dropPendingLink',
@@ -53,7 +46,6 @@ function fakeWindow({search = '', parent} = {}) {
     return win;
 }
 
-const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test('both hosts have the same interface', () => {
     const standalone = MedsyntaxStandaloneHost.create(fakeWindow());
@@ -160,7 +152,7 @@ test('item: the state goes to the WORKSPACE at once, without ws, and only replac
     host.saveLink(params);
     assert.equal(win.itemQueryString, 'query=b');
     assert.deepEqual(win.history.entries, [{replace: '?ws=7&query=b'}]);
-    assert.deepEqual(plain(workspace.posted), [{targetOrigin: origin,
+    assert.deepEqual(workspace.posted, [{targetOrigin: origin,
         data: {status: 'success', type: 'updateUrl', payload: '7%index%query=b'}}]);
     // From now on it starts from its own newest state, also if the link is behind.
     win.location.search = '?ws=7&query=old';
@@ -191,7 +183,7 @@ test('item: messages, and opened outside the WORKSPACE only its link to itself',
     const host = MedsyntaxWorkspaceHost.create(fakeWindow({parent: workspace}), '1', MedsyntaxProtocol);
     host.reportEditMode(true);
     host.send('moveFocus', -1);
-    assert.deepEqual(plain(workspace.posted.map(({data}) => [data.type, data.payload])),
+    assert.deepEqual(workspace.posted.map(({data}) => [data.type, data.payload]),
         [['setEditMode', true], ['moveFocus', -1]]);
 
     const alone = fakeWindow();
@@ -199,7 +191,7 @@ test('item: messages, and opened outside the WORKSPACE only its link to itself',
     aloneHost.send('moveFocus', 1);
     aloneHost.saveLink(new URLSearchParams('query=a'));
     aloneHost.reportEditMode(false);
-    assert.deepEqual(plain(alone.posted.map(({data}) => data.type)), ['updateUrl', 'setEditMode']);
+    assert.deepEqual(alone.posted.map(({data}) => data.type), ['updateUrl', 'setEditMode']);
 });
 
 test('item: asks the WORKSPACE about other scope edits', () => {
@@ -228,7 +220,7 @@ test('item: start-up adds the look of an item once, and reports no scope edit', 
     host.startUp();
     assert.ok(win.document.body.classList.contains('ws-iframe-body'));
     assert.deepEqual(win.document.head.children.map(({id, href}) => [id, href]), [['iframeCss', './iframe.css']]);
-    assert.deepEqual(plain(workspace.posted.map(({data}) => [data.type, data.payload])),
+    assert.deepEqual(workspace.posted.map(({data}) => [data.type, data.payload]),
         [['setEditMode', false], ['setEditMode', false]]);
     const ran = [];
     host.setUpItem(() => ran.push('item'));

@@ -1,4 +1,4 @@
-// References from one item to another in a query: #3 is the query of item 3. Loaded by the WORKSPACE and by its
+// References from one item to another in a query: #3 is the query of item 3. Used by the WORKSPACE and by its
 // items (the EDITOR with ?ws=<id>). No DOM.
 //
 // A reference is a word of its own, outside quotes. A missing one has a question mark: #3? was item 3 until it was
@@ -14,7 +14,7 @@
 
 const maximumFullQueryLength = 1000000;
 
-// a quoted part as in editor.js (quotedTermRe), or what is before a reference and the reference; with beforeComma,
+// a quoted part as in core/tokenizer.js (quotedTermRe), or what is before a reference and the reference; with beforeComma,
 // a reference with a comma or semicolon right after it
 const referenceOrQuotesRes = {};
 
@@ -44,7 +44,7 @@ function bareNumberFits(text, start, end, checkAfter = true) {
 
 // [{key, marker, start, end}] with key '3', '3?' or '?' and marker '#', 'S' or ''; from start to end is the text
 // with its marker
-function findReferences(text, prefix = '#', beforeComma = false) {
+export function findReferences(text, prefix = '#', beforeComma = false) {
     return [...text.matchAll(referenceOrQuotesRe(prefix, beforeComma))]
         .filter((match) => match[5] !== undefined)
         .map((match) => {
@@ -55,23 +55,23 @@ function findReferences(text, prefix = '#', beforeComma = false) {
 }
 
 // What would be references but for the comma or semicolon after them, with it: ['#1,', '2;']
-function referencesBeforeComma(text, prefix = '#') {
+export function referencesBeforeComma(text, prefix = '#') {
     return findReferences(text, prefix, true).map(({start, end}) => text.slice(start, end + 1));
 }
 
 // The key under which resolveQueries reports a reference: '#3' for a #3 in a database that writes 3 or S3, because
 // it has a problem that 3 itself doesn't have.
-function referenceKey({key, marker}, prefix) {
+export function referenceKey({key, marker}, prefix) {
     return marker === '#' && prefix !== '#' ? '#' + key : key;
 }
 
 // How a reported key is written in a message: #3, 3 or S3.
-function referenceText(key, prefix) {
+export function referenceText(key, prefix) {
     return key.startsWith('#') ? key : prefix + key;
 }
 
 // The new key of a reference. mapping: {'3': '2', '5': '5?', '5?': '5'}; '*?' is for every missing one.
-function renumberedKey(key, mapping) {
+export function renumberedKey(key, mapping) {
     if (Object.hasOwn(mapping, key)) {
         return mapping[key];
     }
@@ -81,7 +81,7 @@ function renumberedKey(key, mapping) {
 // All references at once, so #1 to #2 and #2 to #1 don't run into each other. positions are places in the text,
 // such as the cursor; the result has their new places. The references are found with prefix and written with
 // newPrefix, so #3 becomes 3 in Ovid.
-function renumberText(text, mapping, positions = [], prefix = '#', newPrefix = prefix) {
+export function renumberText(text, mapping, positions = [], prefix = '#', newPrefix = prefix) {
     let result = '';
     let done = 0;
     const newPositions = [...positions];
@@ -138,7 +138,7 @@ function inBrackets(query) {
 //  - references: {key: problem or ''} of its own references
 //  - full: the query with the full queries of its references in it ('' if there is a problem)
 //  - problem: why it can't be used, or ''
-function resolveQueries(queries, prefix = '#') {
+export function resolveQueries(queries, prefix = '#') {
     const own = queries.map((query) => [...new Set(findReferences(query, prefix).map((found) => referenceKey(found, prefix)))]);
     // #3 in Ovid (a problem) leads nowhere.
     const targets = own.map((keys) => keys.map((key) => key.endsWith('?') || key.startsWith('#') ? -1 : key - 1)

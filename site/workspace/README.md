@@ -25,7 +25,7 @@ The WORKSPACE builds each item as an iframe with `src="../index.html?ws=<id>&…
 
 - adds the class `ws-embedded` to `<html>` and loads `site/iframe.css`, the look of an item (with dark mode);
 - hides its own title field and clear, demo and copy buttons: the card header of the WORKSPACE has these instead;
-- runs the item-only scripts (`item.js`, `item-keyboard.js`, `item-references.js`, `item-database.js`), which do nothing without `ws`.
+- runs the item-only modules (`item.js`, `item-keyboard.js`, `item-references.js`, `item-database.js`), which do nothing without `ws`.
 
 Opened without `ws`, the EDITOR is the stand-alone app and does not change because of the WORKSPACE.
 

@@ -8,11 +8,15 @@
 // The visualisation can't hold the tree: hovering walks through its siblings and parents. So the tree is
 // a visually hidden copy that has the focus, and a marker is drawn over the visualisation.
 
+import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
+import {editorHost, scopeEditor, setEditMode, setScopeEditGuard} from './editor.js';
+import {emptyQueryInput, itemLabel, openQueryBox, queryBoxElement, queryBoxFocused} from './item.js';
+
 // The current node: indexes of scopes from the top level. [] is the top node: the whole query, or the item.
 let currentPath = [];
 
 const treeElement = document.createElement('div');
-const markerElement = document.createElement('div');
+export const markerElement = document.createElement('div');
 
 // --- Scopes, from the rendered visualisation
 
@@ -136,7 +140,7 @@ function treeHasFocus() {
     return treeElement.contains(document.activeElement);
 }
 
-function rebuildTree() {
+export function rebuildTree() {
     const hadFocus = treeHasFocus();
     currentPath = validPath(currentPath);
     const root = treeNode([], topNodeLabel());
@@ -150,7 +154,7 @@ function rebuildTree() {
     }
 }
 
-function updateTreeLabel() {
+export function updateTreeLabel() {
     treeElement.setAttribute('aria-label', itemLabel());
     const root = nodeElement([]);
     if (root) {
@@ -177,7 +181,7 @@ function selectNode(path) {
 }
 
 // With the keyboard: the WORKSPACE also centers the item. Not after a click: the page must not move then.
-function selectTopNode() {
+export function selectTopNode() {
     selectNode([]);
     editorHost.send('centerItem', null);
 }
@@ -221,7 +225,7 @@ let markedSince = 0;
 
 // It also runs in a ResizeObserver. There it moves the boxes it has instead of making new ones: iframe-resizer
 // observes every new positioned element, and new ones in each round give WebKit's "ResizeObserver loop" error.
-function drawMarker() {
+export function drawMarker() {
     const shown = treeHasFocus();
     const node = shown ? currentPath.join('.') : null;
     if (node !== markedNode) {
@@ -332,6 +336,11 @@ function onTreeKey(event) {
 
 let editedPath = [];
 
+// The node that a scope edit goes back to
+export function setEditedPath(path) {
+    editedPath = path;
+}
+
 function endScopeEdit() {
     // focusout may not fire when the dynamic input is removed.
     setEditMode(false);
@@ -341,7 +350,7 @@ function endScopeEdit() {
 // The WORKSPACE calls this before a button runs (workspace/unfinished-edit.js): 'accept' the open scope edit
 // (as Enter), 'discard' it, or anything else to keep editing. Returns whether the edit is closed; when it is
 // not, the focus is back in it.
-function settleScopeEdit(choice) {
+export function settleScopeEdit(choice) {
     if (choice === 'accept') {
         scopeEditor.confirm();
     } else if (choice === 'discard') {
@@ -368,7 +377,7 @@ let keyboardScopeEdit = false;
 // {nodes, path, trim}, or {emptyInput: true}: the edit that waits
 let pendingScopeEdit = null;
 
-// The scope editor asks this first (mayStart, editor.js). Opened directly it always may (hosts/standalone-host.js).
+// The scope editor of an item asks this first (setScopeEditGuard, editor.js).
 function scopeEditMayStart(scope) {
     if (!editorHost.otherScopeEditIsOpen()) {
         return true;
@@ -379,7 +388,7 @@ function scopeEditMayStart(scope) {
 }
 
 // Focusing the input of an empty item (item.js) starts an edit too.
-function emptyInputMayFocus() {
+export function emptyInputMayFocus() {
     if (!editorHost.otherScopeEditIsOpen()) {
         return true;
     }
@@ -390,7 +399,7 @@ function emptyInputMayFocus() {
 
 // The WORKSPACE calls this once no other item has a scope edit open. The visualisation may have changed in
 // the meantime (references): then the scope at the same place, if there is one.
-function resumeScopeEdit() {
+export function resumeScopeEdit() {
     const pending = pendingScopeEdit;
     pendingScopeEdit = null;
     if (!pending) {
@@ -420,7 +429,7 @@ function resumeScopeEdit() {
     }
 }
 
-function cancelPendingScopeEdit() {
+export function cancelPendingScopeEdit() {
     pendingScopeEdit = null;
 }
 
@@ -442,7 +451,8 @@ function onScopeEditKey(event) {
 }
 
 // Only in an item (hosts/workspace-host.js)
-editorHost.setUpItem(() => {
+export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
+    setScopeEditGuard(scopeEditMayStart);
     treeElement.id = 'item-tree';
     treeElement.setAttribute('role', 'tree');
     document.body.prepend(treeElement);
@@ -450,7 +460,6 @@ editorHost.setUpItem(() => {
     document.body.append(markerElement);
 
     rebuildTree();
-    $(document).ready(rebuildTree);
     document.addEventListener('medsyntax:rendered', () => {
         // Typing in the query box: back to the item.
         if (queryBoxFocused) {

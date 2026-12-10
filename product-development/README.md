@@ -18,6 +18,6 @@ Documents:
 - [workspace-ux.md](workspace-ux.md): UX requirements for the WORKSPACE: visual style, managing items, and keyboard navigation on top of `keyboard-navigation.md` (built).
 - [prototypes/workspace-ux.html](prototypes/workspace-ux.html): throwaway prototype for it. Opens from disk too.
 - [workspace-minimal-view.md](workspace-minimal-view.md): requirements for a minimal view of the WORKSPACE, without the buttons that change the list (built).
-- [architecture-plan.md](architecture-plan.md): the layered structure of the JavaScript (SOLID), its open points, and why both pages keep classic scripts instead of ES modules.
+- [architecture-plan.md](architecture-plan.md): the layered structure of the JavaScript (SOLID), its open points, and how both pages load their ES modules.
 
 Note: only `site/` is published on GitHub Pages, so files here are not on the website. They are still visible to anyone who can see the repo, so don't put private or confidential material in this folder.

@@ -2,7 +2,7 @@
 import {test, expect, type Page} from './base-test';
 import {
     captureAlerts, emptyItemInput, itemBox, itemFrame, itemQuery, linkQueries, normalise, openWorkspace, titleField,
-    waitForItems, workspaceItem,
+    waitForItems, workspaceItem, workspaceEditMode, withModule,
 } from './helpers';
 
 // Keyboard navigation in the WORKSPACE: product-development/keyboard-navigation.md (its scenarios have a
@@ -373,7 +373,7 @@ test.describe('WORKSPACE keyboard navigation', () => {
         const compact = (text: string) => normalise(text).replace(/ \)/g, ')').replace(/\( /g, '(');
         await expect.poll(async () => compact(await itemQuery(page, 0))).toBe('(aa OR (bb AND ee)) AND dd');
         await expect.poll(async () => compact((await linkQueries(page))[0])).toBe('(aa OR (bb AND ee)) AND dd');
-        await expect.poll(() => page.evaluate(() => (window as any).eval('editMode'))).toBe(false);
+        await expect.poll(() => workspaceEditMode(page)).toBe(false);
     });
 
     test('editing a run keeps what is around it', async ({page}) => {
@@ -396,7 +396,7 @@ test.describe('WORKSPACE keyboard navigation', () => {
             await press(page, key, 0, outer);
             await expect(dynamicInput(page, 0)).toHaveCount(0);
             expect(await itemQuery(page, 0)).toBe(query);
-            await expect.poll(() => page.evaluate(() => (window as any).eval('editMode'))).toBe(false);
+            await expect.poll(() => workspaceEditMode(page)).toBe(false);
         });
 
         test(`cancel an edit of the whole query with ${key}`, async ({page}) => {
@@ -435,7 +435,7 @@ test.describe('WORKSPACE keyboard navigation', () => {
         await press(page, 'Enter', 0, 'A: xx OR (yy AND zz)');
         await expect.poll(async () => tidy(await itemQuery(page, 0))).toBe('xx OR (yy AND zz)');
         await expect.poll(async () => tidy((await linkQueries(page))[0])).toBe('xx OR (yy AND zz)');
-        await expect.poll(() => page.evaluate(() => (window as any).eval('editMode'))).toBe(false);
+        await expect.poll(() => workspaceEditMode(page)).toBe(false);
         await press(page, 'ArrowDown', 0, 'xx OR');
     });
 
@@ -982,7 +982,7 @@ test.describe('WORKSPACE centering', () => {
         await page.waitForTimeout(200); // WebKit loses a wheel event during a scroll
         await page.mouse.wheel(0, 150);
         await expect.poll(() => offCenter(page, 3)).toBeGreaterThan(50);
-        await page.evaluate(() => (window as any).eval('fitItem(items[3])'));
+        await withModule(page, 'workspace/workspace.js', '({fitItem, items}) => fitItem(items[3])');
         expect(await offCenter(page, 3)).toBeGreaterThan(50);
     });
 });
@@ -1039,7 +1039,7 @@ test.describe('WORKSPACE marker colours', () => {
 
         await page.waitForTimeout(800);
         await page.setViewportSize({width: 900, height: 900}); // may draw it again
-        await itemFrame(page, 0).locator('body').evaluate(() => (window as any).drawMarker()); // does
+        await withModule(itemFrame(page, 0), 'editor/item-keyboard.js', '({drawMarker}) => drawMarker()'); // does
         await page.waitForTimeout(100);
         expect((await pulse(page)).name).toBe('marker-pulse');
         expect((await pulse(page)).running).toBe(0);

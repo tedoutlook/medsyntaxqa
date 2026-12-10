@@ -1,5 +1,5 @@
-// The rule list: every check of a query, in the order its findings are shown. No DOM. Loaded after the rule files of
-// this folder (one global each); in Node, tests load them with vm. A new check is a new rule file, listed here.
+// The rule list: every check of a query, in the order its findings are shown. No DOM. A new check is a new rule
+// file in this folder, imported and listed here.
 //
 // A rule: {id, kind, check(query) → findings, breaksStructure?, needsStructure?}
 //   kind             'syntax': the EDITOR's own warnings; 'database': the checks for the WORKSPACE's database
@@ -14,7 +14,13 @@
 // A finding: {rule, key, ...}. key names the warning (in the EDITOR, the element #warning-<key>); rule is the rule's
 // id, added by check. The rest depends on the rule.
 
-const MedsyntaxRules = (() => {
+import {MedsyntaxAmbiguousOperatorsRule} from './ambiguous-operators.js';
+import {MedsyntaxBracketRules} from './brackets.js';
+import {MedsyntaxDatabaseSyntaxRule} from './database-syntax.js';
+import {MedsyntaxDoubleOperatorRule} from './double-operator.js';
+import {MedsyntaxQuotesRule} from './quotes.js';
+
+export const MedsyntaxRules = (() => {
     const rules = [
         MedsyntaxQuotesRule,
         MedsyntaxBracketRules.round,

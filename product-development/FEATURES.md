@@ -42,6 +42,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 ## Sharing
 - Query and title are compressed (LZString) into the URL, so links are shareable
 - Loading a URL restores the query and title
+- What you type before the scripts have loaded stays, unless the link has a query or title itself
 - The EDITOR writes its link 200 ms after the last key, as one Back step, or at once when you leave the field, finish an action, copy the link or leave the page
 - Copy-query and copy-link buttons (clipboard)
 

@@ -1,26 +1,13 @@
 // Unit tests for the rule list (site/scripts/core/rules/), without a browser: npm run unit-test
-//
-// The rules are classic scripts with one global each; they are loaded here as the EDITOR loads them.
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-
-const context = vm.createContext({});
-for (const file of ['core/tokenizer.js', 'core/parser.js', 'core/rules/quotes.js', 'core/rules/brackets.js',
-    'core/rules/double-operator.js', 'core/rules/ambiguous-operators.js', 'core/rules/database-syntax.js',
-    'core/rules/index.js', 'databases.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../site/scripts', file), 'utf8'), context, {filename: file});
-}
-const {MedsyntaxParser, MedsyntaxRules} = vm.runInContext('({MedsyntaxParser, MedsyntaxRules})', context);
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {MedsyntaxParser} from '../site/scripts/core/parser.js';
+import {MedsyntaxRules} from '../site/scripts/core/rules/index.js';
 const {treeText} = MedsyntaxParser;
 
-// JSON round trip: objects made in the vm context are not deepStrictEqual to those made here
-const plain = (value) => JSON.parse(JSON.stringify(value));
 // The findings of the syntax rules, as plain objects (the parts of the tree too)
-const findingsOf = (text) => plain(MedsyntaxRules.check({text, tree: MedsyntaxParser.parse(text)}));
+const findingsOf = (text) => MedsyntaxRules.check({text, tree: MedsyntaxParser.parse(text)});
 // [rule, key] of each finding
 const keysOf = (text) => findingsOf(text).map((finding) => [finding.rule, finding.key]);
 
@@ -105,15 +92,15 @@ test('structureIsBroken: only the findings of quotes and brackets', () => {
 });
 
 test('structureFindings: the text alone, first wrong thing first', () => {
-    assert.deepEqual(plain(MedsyntaxRules.structureFindings('a AND AND b OR c')), []);
-    assert.deepEqual(plain(MedsyntaxRules.structureFindings('"a (b')).map((finding) => finding.rule),
+    assert.deepEqual(MedsyntaxRules.structureFindings('a AND AND b OR c'), []);
+    assert.deepEqual(MedsyntaxRules.structureFindings('"a (b').map((finding) => finding.rule),
         ['quotes', 'round-brackets']);
 });
 
 test('database rules: only with kind database, and only with a database', () => {
     const query = 'heart:ti,ab';
     assert.deepEqual(keysOf(query), []);
-    assert.deepEqual(plain(MedsyntaxRules.check({text: query, database: null}, 'database')), []);
+    assert.deepEqual(MedsyntaxRules.check({text: query, database: null}, 'database'), []);
     const findings = MedsyntaxRules.check({text: query, database: 'pubmed', references: []}, 'database');
     assert.ok(findings.length > 0);
     findings.forEach((finding) => {

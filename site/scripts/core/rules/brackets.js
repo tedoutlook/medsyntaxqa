@@ -1,7 +1,9 @@
 // Rules: round and square brackets that don't balance, or are in the wrong order. No DOM; the interface of a rule is
 // described in index.js. Brackets inside quotes are text, not brackets.
 
-const MedsyntaxBracketRules = (() => {
+import {MedsyntaxTokenizer} from '../tokenizer.js';
+
+export const MedsyntaxBracketRules = (() => {
     // The text with its quoted parts blanked out
     function withoutQuotedText(text) {
         return text.replace(MedsyntaxTokenizer.quotedTermRe, (quoted) => ' '.repeat(quoted.length));

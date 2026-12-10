@@ -1,15 +1,24 @@
 // An EDITOR embedded in the WORKSPACE (?ws=<id>), called an item: what it shows, and its messages.
 // Does nothing in an EDITOR that is opened directly.
+//
+// The item modules import each other in a circle. That works in any order, because importing them starts nothing:
+// they use each other only inside functions, and main.js calls their set-ups.
+
+import {MedsyntaxProtocol} from '../infra/protocol.js';
+import {MedsyntaxScopeEditor} from '../ui/scope-editor.js';
+import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
+import {clearQuery, editorHost, scopeEditor, setEditMode, updateTitle} from './editor.js';
+import {emptyInputMayFocus, selectTopNode, setEditedPath, updateTreeLabel} from './item-keyboard.js';
 
 // The query box shows only while it has the focus, and when there is nothing to visualise.
-const queryBoxElement = document.getElementById('query-input1');
-let queryBoxFocused = false;
+export const queryBoxElement = document.getElementById('query-input1');
+export let queryBoxFocused = false;
 let queryBoxOpen = false;
 
 // An empty item has no query box, but the input of a scope edit (scopeEditor.createInput), in the visualisation:
 // Enter confirms, Escape, Tab or a click outside cancels. Emptying the query box itself keeps the box until
 // it is left.
-function updateQueryView() {
+export function updateQueryView() {
     const isEmpty = queryBoxElement.value.trim() === '';
     if (isEmpty && !queryBoxFocused) {
         queryBoxOpen = false;
@@ -25,7 +34,7 @@ function updateQueryView() {
         input.setAttribute('aria-label', 'Query');
         // A scope edit of the whole item: it ends on the item itself (item-keyboard.js).
         input.addEventListener('focusin', () => {
-            editedPath = [];
+            setEditedPath([]);
             // Only one scope edit in the WORKSPACE (item-keyboard.js): it waits while another item has one.
             if (!emptyInputMayFocus()) {
                 input.blur();
@@ -36,11 +45,11 @@ function updateQueryView() {
     }
 }
 
-function emptyQueryInput() {
+export function emptyQueryInput() {
     return document.querySelector('#dynamic-input.empty-query-input');
 }
 
-function openQueryBox() {
+export function openQueryBox() {
     if (queryBoxElement.value.trim() === '' && !queryBoxFocused) {
         updateQueryView();
         emptyQueryInput().focus();
@@ -54,14 +63,17 @@ function openQueryBox() {
 // The item's title, or its number if it has none
 let itemNumber = 1;
 
-function itemLabel() {
+export function itemLabel() {
     return document.getElementById('query-title1').value.trim() || 'Query ' + itemNumber;
 }
 
 // Only in an item (hosts/workspace-host.js)
-editorHost.setUpItem(() => {
+export const setUpItem = () => editorHost.setUpItem(() => {
     document.addEventListener('medsyntax:rendered', updateQueryView);
-    $(document).ready(updateQueryView);
+
+    // The user can be typing in the query box already, before the modules had loaded.
+    queryBoxFocused = document.activeElement === queryBoxElement;
+    queryBoxOpen = queryBoxFocused;
 
     queryBoxElement.addEventListener('focusin', () => {
         queryBoxFocused = true;
@@ -95,14 +107,12 @@ editorHost.setUpItem(() => {
         updateTitle('query-title1');
         updateTreeLabel();
     });
-    // The WORKSPACE sends these on the iframe's load event, which can come before the start-up in
-    // editor.js (a jQuery ready handler) has put the query of the link in the box. $(…) runs them after it.
-    onMessage('editQuery', () => $(openQueryBox));
-    onMessage('clearQuery', () => $(() => {
+    onMessage('editQuery', () => openQueryBox());
+    onMessage('clearQuery', () => {
         clearQuery();
         // It may have removed an open scope edit, whose focusout may not fire.
         setEditMode(false);
-    }));
+    });
     onMessage('hideQueryBox', () => {
         if (!queryBoxFocused) {
             queryBoxOpen = false;

@@ -1,6 +1,16 @@
 // References to other items (#3) in an item: an EDITOR embedded in the WORKSPACE (?ws=<id>). What is a reference:
 // ../references.js. Does nothing in an EDITOR that is opened directly.
 
+import {MedsyntaxDatabases} from '../databases.js';
+import {MedsyntaxProtocol} from '../infra/protocol.js';
+import {findReferences, referenceKey, referenceText, referencesBeforeComma, renumberText, renumberedKey}
+    from '../references.js';
+import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
+import {editorHost, editorLink, markAsShown, scopeEditor, syntaxCheck} from './editor.js';
+import {itemDatabase, setItemDatabase} from './item-database.js';
+import {drawMarker, markerElement} from './item-keyboard.js';
+import {queryBoxElement} from './item.js';
+
 // From the WORKSPACE: a warning, and {key: {color, ink, title, problem}} for the references in this item's query
 let knownReferences = {};
 let knownWarning = '';
@@ -39,7 +49,7 @@ function visibleReferences() {
 }
 
 // Spans: hovering and the keyboard tree walk through the divs and child nodes of the visualisation.
-function drawReferences() {
+export function drawReferences() {
     document.querySelectorAll('#medsyntax-target1 .item-ref').forEach((chip) => {
         const parent = chip.parentNode;
         chip.replaceWith(...chip.childNodes);
@@ -110,7 +120,7 @@ function drawChips() {
 
 // The WORKSPACE calls this, at once, when item numbers change: its link and the item then never differ. Also when
 // its database changes (from, to: database ids or null), which can change how references are written (#1, 1, S1).
-function renumberItemReferences(mapping, from = itemDatabase, to = from) {
+export function renumberItemReferences(mapping, from = itemDatabase, to = from) {
     const prefix = MedsyntaxDatabases.referencePrefix(from);
     const newPrefix = MedsyntaxDatabases.referencePrefix(to);
     const box = queryBoxElement;
@@ -127,7 +137,7 @@ function renumberItemReferences(mapping, from = itemDatabase, to = from) {
         return;
     }
     if (input) {
-        stringLatestString = box.value; // already shown: rendering it would close the edit
+        markAsShown(box.value); // rendering it would close the edit
         editorLink.save('query', box.value);
         return;
     }
@@ -156,25 +166,12 @@ function renumberScopeEdit(input, mapping, prefix, newPrefix) {
 }
 
 // Only in an item (hosts/workspace-host.js)
-editorHost.setUpItem(() => {
+export const setUpItemReferences = () => editorHost.setUpItem(() => {
     referencesWarning.id = 'warning-references';
     referencesWarning.className = 'warning-medsyntax';
     referencesWarning.hidden = true;
     MedsyntaxWarningsView.element('bracket-open').before(referencesWarning);
 
-    // The query of the link is in the query box now (editor.js): renumberItemReferences works.
-    $(document).ready(() => {
-        // Not if one of the scripts did not load; then the WORKSPACE loads the item again.
-        // The class is the last part of the start-up in editor.js, so nothing stopped it halfway.
-        window.itemIsReady = document.body.classList.contains('ws-iframe-body')
-            && typeof LZString === 'object' && typeof grayscale === 'boolean' && typeof openQueryBox === 'function'
-            && typeof drawMarker === 'function' && typeof renumberText === 'function'
-            && typeof setItemDatabase === 'function' && typeof MedsyntaxTokenizer === 'object'
-            && typeof MedsyntaxParser === 'object' && typeof MedsyntaxRenderTree === 'object'
-            && typeof MedsyntaxProtocol === 'object' && typeof MedsyntaxCleanQuery === 'object'
-            && typeof MedsyntaxScopeEditor === 'object' && typeof MedsyntaxLinkState === 'object'
-            && typeof MedsyntaxWarningsView === 'object' && typeof MedsyntaxClipboard === 'object';
-    });
     chipsElement.id = 'item-refs';
     chipsElement.setAttribute('aria-hidden', 'true'); // the visualisation has the text
     markerElement.before(chipsElement);

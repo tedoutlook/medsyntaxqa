@@ -1,7 +1,7 @@
 // Clean-up of the text of a query, before it is parsed and checked. No DOM, and no messages: the EDITOR tells the user
-// about replaced quotes. Loaded by the EDITOR before editor.js; in Node, tests load it with vm.
+// about replaced quotes.
 
-const MedsyntaxCleanQuery = (() => {
+export const MedsyntaxCleanQuery = (() => {
     // clean(text, {collapseSpaces}) → {text, replacedDoubleQuotes, replacedSingleQuotes}
     //   collapseSpaces  also turn several spaces into one: for a finished action, not while typing
     //   replaced…       whether curly or look-alike quotes were replaced with regular ones
