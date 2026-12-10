@@ -33,6 +33,27 @@ const fadedLine = (page: Page, color: string, towards = 'white') => page.evaluat
     return value;
 }, [color, towards]);
 
+/** Checks a card's border: transparent, over a gradient from the item colour in the top left corner to the faded
+ *  colour, which it reaches halfway: at the top right and bottom left corners (.card in workspace/style.css). */
+const expectCardGradient = async (page: Page, n: number, color: string, faded: string) => {
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+        await expect(card(page, n)).toHaveCSS(`border-${side}-color`, 'rgba(0, 0, 0, 0)');
+    }
+    // Written the way this browser writes it.
+    const gradient = await page.evaluate(([color, faded]) => {
+        const probe = document.createElement('div');
+        probe.style.backgroundImage = 'linear-gradient(var(--card), var(--card)), ' +
+            `linear-gradient(to bottom right, ${color}, ${faded} 50%)`;
+        document.body.append(probe);
+        const value = getComputedStyle(probe).backgroundImage;
+        probe.remove();
+        return value;
+    }, [color, faded]);
+    expect(gradient).toContain('linear-gradient');
+    await expect(card(page, n)).toHaveCSS('background-image', gradient);
+    await expect(card(page, n)).toHaveCSS('background-clip', 'padding-box, border-box');
+};
+
 test.describe('WORKSPACE managing items', () => {
     test.beforeEach(async ({page}) => {
         await openWorkspace(page, [A, B, C]);
@@ -838,17 +859,9 @@ test.describe('WORKSPACE style', () => {
             const color = colors[n % 9];
             await expect(badge(page, n)).toHaveCSS('background-color', color);
             await expect(badge(page, n)).toHaveCSS('color', text[n % 9]);
-            await expect(visual(page, n)).toHaveCSS('border-top-color', await fadedLine(page, color));
-            // The card: the full item colour on the left, faded on the right, and a gradient between them at the top
-            // and bottom (transparent borders over a gradient background).
             const faded = await fadedLine(page, color);
-            await expect(card(page, n)).toHaveCSS('border-left-color', color);
-            await expect(card(page, n)).toHaveCSS('border-right-color', faded);
-            for (const side of ['top', 'bottom']) {
-                await expect(card(page, n)).toHaveCSS(`border-${side}-color`, 'rgba(0, 0, 0, 0)');
-            }
-            await expect(card(page, n)).toHaveCSS('background-image', /linear-gradient.*linear-gradient/);
-            await expect(card(page, n)).toHaveCSS('background-clip', 'padding-box, border-box');
+            await expect(visual(page, n)).toHaveCSS('border-top-color', faded);
+            await expectCardGradient(page, n, color, faded);
         }
     });
 
@@ -863,13 +876,12 @@ test.describe('WORKSPACE style', () => {
         // Black paper, with white text and lighter syntax colours; a hovered scope keeps dark text on orange.
         const paper = 'rgb(0, 0, 0)';
         await expect(visual(page, 0)).toHaveCSS('background-color', paper);
-        // Around it the lighter item colour of dark mode, faded towards a dark grey; the card has the full item
-        // colour on the left, as on the number badge, and the same faded colour on the right.
+        // Around it the lighter item colour of dark mode, faded towards a dark grey; the card's border
+        // runs from the full item colour, as on the number badge, to the same faded colour.
         const lighter = `color-mix(in srgb, ${colors[0]} 55%, white)`; // --item-line of dark mode
         const fadedDark = await fadedLine(page, lighter, '#1b1c1f');
         await expect(visual(page, 0)).toHaveCSS('border-top-color', fadedDark);
-        await expect(card(page, 0)).toHaveCSS('border-left-color', colors[0]);
-        await expect(card(page, 0)).toHaveCSS('border-right-color', fadedDark);
+        await expectCardGradient(page, 0, colors[0], fadedDark);
         await expect(visual(page, 0).locator('.search-string')).toHaveCSS('background-color', paper);
         const lung = visual(page, 0).locator('.term', {hasText: 'lung'});
         await expect(lung).toHaveCSS('color', 'rgb(255, 255, 255)');
@@ -965,8 +977,9 @@ test.describe('WORKSPACE colour switch', () => {
         await choice(page, 'Light').check();
         await expectTheme(page, 'light', 3);
         for (let n = 0; n < 3; n++) {
-            await expect(card(page, n)).toHaveCSS('border-left-color', colors[n]);
-            await expect(visual(page, n)).toHaveCSS('border-top-color', await fadedLine(page, colors[n]));
+            const faded = await fadedLine(page, colors[n]);
+            await expectCardGradient(page, n, colors[n], faded);
+            await expect(visual(page, n)).toHaveCSS('border-top-color', faded);
         }
     });
 
