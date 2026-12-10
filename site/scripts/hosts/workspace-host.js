@@ -43,7 +43,7 @@ const MedsyntaxWorkspaceHost = (() => {
                 }
             },
             // Only one scope edit in the WORKSPACE (workspace/unfinished-edit.js). These need an answer at once,
-            // so they are direct calls, not messages (architecture-plan.md, step 2).
+            // so they are direct calls, not messages (architecture-plan.md, Open points).
             otherScopeEditIsOpen() {
                 return workspace !== win && typeof workspace.otherScopeEditIsOpen === 'function'
                     && workspace.otherScopeEditIsOpen(win);
