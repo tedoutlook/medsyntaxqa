@@ -7,7 +7,7 @@
 
 export const MedsyntaxWarningsView = (() => {
     const structureKeys = ['bracket-open', 'bracket-close', 'square-bracket-open', 'square-bracket-close', 'quotes'];
-    const keys = [...structureKeys, 'double-or', 'double-and', 'ambiguous-and'];
+    const keys = [...structureKeys, 'double-or', 'double-and', 'misplaced-operator', 'ambiguous-and'];
 
     const element = (key) => document.getElementById('warning-' + key);
 

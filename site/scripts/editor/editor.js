@@ -227,12 +227,14 @@ export function syntaxCheck(sourceElementId, targetElementId, force) {
 
     editorLink.save('query', str);
 
-    document.getElementById("demo-button").hidden = true; // move somewhere else
+    document.getElementById("demo-button").hidden = str.trim() !== ''; // move somewhere else
 
     const tree = parseQuery(str);
     // The checks: core/rules/
     time = Date.now();
-    const findings = MedsyntaxRules.check({text: str, tree});
+    // An operator at the end is no mistake yet while the user types in the query box: leaving it checks again (force).
+    const typing = !force && document.activeElement === document.getElementById(sourceElementId);
+    const findings = MedsyntaxRules.check({text: str, tree}).filter((finding) => !(typing && finding.atEnd));
     console.log(randomMarker() + ' rules duration: ' + (Date.now() - time) + 'ms');
     MedsyntaxWarningsView.show(findings);
     renderParsedQuery(tree, targetElementId, findings);
