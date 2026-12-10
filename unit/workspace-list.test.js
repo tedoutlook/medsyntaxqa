@@ -1,25 +1,19 @@
 // Unit tests for the WORKSPACE's link (site/scripts/infra/url-state.js) and its list as data
 // (site/scripts/workspace/item-list.js), without a browser: npm run unit-test.
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import LZString from '../site/scripts/third-party/lzstring.js';
+import {MedsyntaxUrlState} from '../site/scripts/infra/url-state.js';
+import {MedsyntaxItemList} from '../site/scripts/workspace/item-list.js';
 
-const context = vm.createContext({URLSearchParams});
-// LZString and references.js are what the WORKSPACE loads before these two.
-for (const file of ['third-party/lzstring.js', 'references.js', 'infra/url-state.js', 'workspace/item-list.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../site/scripts', file), 'utf8'), context, {filename: file});
-}
-const [LZString, MedsyntaxUrlState, MedsyntaxItemList] = vm.runInContext(
-    '[LZString, MedsyntaxUrlState, MedsyntaxItemList]', context);
+// The pages load it with a classic script tag: a global, used only when a function is called
+globalThis.LZString = LZString;
 
 const compress = (text) => LZString.compressToEncodedURIComponent(text);
 const queryString = (title, query) => new URLSearchParams({querytitle: compress(title), query: compress(query)})
     .toString();
-// Arrays and objects from the vm context have other prototypes: compare them as plain data.
-const deepEqual = (actual, expected) => assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected);
+const {deepEqual} = assert;
 const queryOf = (string) => MedsyntaxUrlState.param(string, 'query');
 
 // --- url-state.js

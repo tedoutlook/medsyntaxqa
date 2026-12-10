@@ -19,11 +19,11 @@ Links hold their state in the URL (compressed with LZString), so nothing is stor
 
 ## Development
 
-The site is plain HTML, CSS and JavaScript (with jQuery), with no build step and no framework. Everything that is published is in `site/`.
+The site is plain HTML, CSS and JavaScript (ES modules, with jQuery), with no build step and no framework. Everything that is published is in `site/`.
 
 ### Requirements
 
-- [Node.js](https://nodejs.org/) (for the dev server and the tests)
+- [Node.js](https://nodejs.org/) 22.12 or later (for the dev server and the tests)
 
 ### Setup
 
@@ -45,7 +45,7 @@ This serves `site/` at http://127.0.0.1:8080/ (set `PORT` to use another port):
 - Editor: http://127.0.0.1:8080/index.html
 - Workspace: http://127.0.0.1:8080/workspace/
 
-Serve the site from `site/`, not from `site/workspace/` on its own: the workspace loads the editor and scripts from the folder above it, and both pages must come from the same server.
+Serve the site from `site/`, not from `site/workspace/` on its own: the workspace loads the editor and scripts from the folder above it, and both pages must come from the same server. Opening `site/index.html` straight from disk does not work: browsers refuse ES modules from `file://`.
 
 ### Tests
 

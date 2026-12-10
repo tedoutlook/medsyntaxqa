@@ -3,7 +3,9 @@
 // accept or discard the button runs. In the WORKSPACE the WORKSPACE asks, for all its items, so only opened
 // directly (hosts/standalone-host.js).
 
-editorHost.setUpStandalone(() => {
+import {editorHost, scopeEditor} from './editor.js';
+
+export const setUpUnfinishedEdit = () => editorHost.setUpStandalone(() => {
     const dialog = document.getElementById('unfinished-edit');
     let waitingButton = null;
     let replayedButton = null;
@@ -21,7 +23,7 @@ editorHost.setUpStandalone(() => {
         replayedButton = null;
     }
 
-    // Before every other click handler, also the inline onclick of the button.
+    // Before every other click handler, also those of the button itself.
     document.addEventListener('click', (event) => {
         const button = event.target.closest && event.target.closest('button');
         if (!button || button === replayedButton || dialog.contains(button)

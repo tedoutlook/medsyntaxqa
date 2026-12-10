@@ -2,7 +2,9 @@
 // No DOM; the interface of a rule is described in index.js. Only when the brackets and quotes are right
 // (needsStructure): otherwise the levels can't be trusted.
 
-const MedsyntaxAmbiguousOperatorsRule = {
+import {MedsyntaxParser} from '../parser.js';
+
+export const MedsyntaxAmbiguousOperatorsRule = {
     id: 'ambiguous-operators',
     kind: 'syntax',
     needsStructure: true,

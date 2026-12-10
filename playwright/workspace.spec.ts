@@ -2,7 +2,7 @@
 import {test, expect, type Page} from './base-test';
 import {
     emptyItemInput, enterItemQuery, itemBox, itemFrame, itemQuery, linkQueries, openItemBox, openWorkspace, waitForItems, workspaceItem,
-    workspaceItems,
+    workspaceItems, workspaceEditMode, withModule,
 } from './helpers';
 
 // WORKSPACE (site/workspace/index.html): a list of EDITOR items, each an iframe of
@@ -80,7 +80,7 @@ test.describe('WORKSPACE', () => {
     });
 
     test('focusing an empty item\'s input puts the WORKSPACE in edit mode', async ({page}) => {
-        const editMode = () => page.evaluate(() => (window as any).eval('editMode'));
+        const editMode = () => workspaceEditMode(page);
         expect(await editMode()).toBe(false);
 
         await emptyItemInput(page, 0).focus();
@@ -260,7 +260,7 @@ test.describe('WORKSPACE work-in-progress warning', () => {
         await expect(notice(page)).toBeVisible();
         await expect(okButton(page)).toBeFocused();
         // workspace.js keeps a typed number for a second after it selected that item
-        expect(await page.evaluate('typedNumber')).toBe('');
+        expect(await withModule(page, 'workspace/workspace.js', '({typedNumber}) => typedNumber')).toBe('');
     });
 
     test('the header button opens it again', async ({page}) => {
@@ -286,7 +286,7 @@ test.describe('WORKSPACE work-in-progress warning', () => {
 });
 
 // WebKit can stop loading an item's scripts during quick changes; the WORKSPACE then loads the item again. Here the
-// test stops one: the first request for editor.js waits, and then fails.
+// test stops one: the first request for editor.js waits, and then fails. Without it, none of its modules run.
 test.describe('WORKSPACE item without its scripts', () => {
     async function breakFirstLoad(page: Page) {
         let release = () => {};

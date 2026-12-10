@@ -1,6 +1,5 @@
-// The WORKSPACE's link: its items, its database choice and its view, in the query string of its URL. Loaded by the
-// WORKSPACE before workspace.js. No DOM; it uses LZString (third-party/lzstring.js) and only the window passed to
-// createLinkWriter. In Node, tests load it with vm.
+// The WORKSPACE's link: its items, its database choice and its view, in the query string of its URL. No DOM;
+// it uses LZString (third-party/lzstring.js, a global) and only the window passed to createLinkWriter.
 //
 // The link holds:
 //   <position, 9 digits>iframequery  each item's EDITOR query string (without ws), compressed with LZString,
@@ -18,7 +17,7 @@
 //   workspaceSearch(search, state)       the link for {queryStrings, database, view}, keeping other parameters
 //   createLinkWriter(win)                write(state): replaces the link, retrying after Safari's limit
 
-const MedsyntaxUrlState = (() => {
+export const MedsyntaxUrlState = (() => {
     const padLength = 9;
     const itemKeySuffix = 'iframequery';
     const itemKeyPattern = new RegExp('^[0-9]{' + padLength + '}' + itemKeySuffix);

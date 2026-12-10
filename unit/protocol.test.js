@@ -1,19 +1,13 @@
 // Unit tests for the messages between the WORKSPACE and its items (site/scripts/infra/protocol.js), without a
 // browser: npm run unit-test
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-
-const context = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../site/scripts/infra/protocol.js'), 'utf8'), context,
-    {filename: 'infra/protocol.js'});
-const MedsyntaxProtocol = vm.runInContext('MedsyntaxProtocol', context);
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import {MedsyntaxProtocol} from '../site/scripts/infra/protocol.js';
 const {toWorkspace, toItem, message, post, updateUrlPayload, parseUpdateUrlPayload, isMessage,
     onWorkspaceMessage} = MedsyntaxProtocol;
-const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const origin = 'http://127.0.0.1:8080';
 
@@ -35,18 +29,18 @@ test('the message types of each direction', () => {
 });
 
 test('message: the format both pages use', () => {
-    assert.deepEqual(plain(message('setEditMode', true)), {status: 'success', type: 'setEditMode', payload: true});
+    assert.deepEqual(message('setEditMode', true), {status: 'success', type: 'setEditMode', payload: true});
     assert.throws(() => message('setEditmode', true), /Unknown message type: setEditmode/);
 });
 
-test('post: to our own origin only', () => {
+test('post: to our own origin only', (t) => {
     const target = fakeWindow();
     post(target, origin, 'focusItem', null);
-    assert.deepEqual(plain(target.posted), [{data: {status: 'success', type: 'focusItem', payload: null},
+    assert.deepEqual(target.posted, [{data: {status: 'success', type: 'focusItem', payload: null},
         targetOrigin: origin}]);
     // An unknown type is logged and not sent: the code that sends it keeps running.
     const errors = [];
-    context.console = {error: (text) => errors.push(text)};
+    t.mock.method(console, 'error', (text) => errors.push(text));
     assert.equal(post(target, origin, 'nothing', null), false);
     assert.equal(target.posted.length, 1);
     assert.deepEqual(errors, ['Unknown message type, not sent: nothing']);
@@ -55,10 +49,10 @@ test('post: to our own origin only', () => {
 test('updateUrl payload: <id>%index%<query string>, and back', () => {
     const queryString = 'query=abc&querytitle=Q';
     assert.equal(updateUrlPayload(3, queryString), '3%index%query=abc&querytitle=Q');
-    assert.deepEqual(plain(parseUpdateUrlPayload(updateUrlPayload(3, queryString))), {id: '3', queryString});
+    assert.deepEqual(parseUpdateUrlPayload(updateUrlPayload(3, queryString)), {id: '3', queryString});
     // Only the first separator counts
-    assert.deepEqual(plain(parseUpdateUrlPayload('3%index%a%index%b')), {id: '3', queryString: 'a%index%b'});
-    assert.deepEqual(plain(parseUpdateUrlPayload('3')), {id: '3', queryString: ''});
+    assert.deepEqual(parseUpdateUrlPayload('3%index%a%index%b'), {id: '3', queryString: 'a%index%b'});
+    assert.deepEqual(parseUpdateUrlPayload('3'), {id: '3', queryString: ''});
 });
 
 test('isMessage: only ours, from the right window and origin', () => {
@@ -93,7 +87,7 @@ test('onWorkspaceMessage: calls the handler with the payload of its type only', 
 // Every type the pages send, listen for or handle, written in the sources, is in the protocol: a typo fails here,
 // not in the browser.
 test('the types in the sources are known', () => {
-    const scripts = path.join(__dirname, '../site/scripts');
+    const scripts = path.join(import.meta.dirname, '../site/scripts');
     const files = fs.readdirSync(scripts, {recursive: true})
         .filter((file) => file.endsWith('.js') && !file.startsWith('third-party'));
     const patterns = [

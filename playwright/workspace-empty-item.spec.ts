@@ -2,7 +2,7 @@
 import {test, expect, type Page} from './base-test';
 import {
     answerUnfinishedEdit, captureAlerts, itemBox, itemFrame, linkQueries, openWorkspace, queryBox, target,
-    unfinishedEditDialog, waitForItems, workspaceItem,
+    unfinishedEditDialog, waitForItems, workspaceItem, workspaceEditMode,
 } from './helpers';
 
 // An empty WORKSPACE item has no query box, but the input of a scope edit (site/scripts/editor/item.js):
@@ -14,7 +14,7 @@ const query = '(heart OR cardiac) AND lung';
 const emptyInput = (page: Page, n: number) => itemFrame(page, n).locator('#dynamic-input.empty-query-input');
 const visual = (page: Page, n: number) => itemFrame(page, n).locator('#medsyntax-target1 #search-string');
 const cardButton = (page: Page, n: number, name: string) => workspaceItem(page, n).locator(`[data-part=${name}]`);
-const editMode = (page: Page) => page.evaluate(() => (window as any).eval('editMode'));
+const editMode = (page: Page) => workspaceEditMode(page);
 
 async function typeInEmptyItem(page: Page, n: number, text: string) {
     await emptyInput(page, n).click();

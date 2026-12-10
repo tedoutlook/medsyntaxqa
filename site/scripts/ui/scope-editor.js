@@ -1,6 +1,6 @@
 // The scope editor: hover over the visualisation to pick a scope, click to edit it in the dynamic input
-// (#dynamic-input), Enter to confirm. Loaded by the EDITOR before editor.js, which creates it (scopeEditor) and passes
-// in what it needs; the item scripts and unfinished-edit.js use that one too. Uses jQuery and core/rules/.
+// (#dynamic-input), Enter to confirm. editor.js creates it (scopeEditor) and passes in what it needs; the item modules
+// and unfinished-edit.js use that one too. Uses jQuery (a global) and core/rules/.
 //
 // create({target, mayStart, onConfirm, onCancel, onEditMode})
 //   target             the element of the visualisation
@@ -19,7 +19,9 @@
 //   createInput(text)  a dynamic input, not yet in the page; size it with fitTextarea once it is
 // fitTextarea(element, updateHeight, targetWidth)   sizes a textarea, also the query box
 
-const MedsyntaxScopeEditor = (() => {
+import {MedsyntaxRules} from '../core/rules/index.js';
+
+export const MedsyntaxScopeEditor = (() => {
     function fitTextarea(element, updateHeight, targetWidth) {
         element.style.height = "50px";
         if (targetWidth > 0) {

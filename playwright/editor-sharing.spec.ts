@@ -1,6 +1,6 @@
 // @ts-check
 import {test, expect, type Page} from './base-test';
-import {enterItemQuery, enterQuery, itemFrame, openItemBox, openWorkspace, queryBox, target} from './helpers';
+import {enterItemQuery, enterQuery, itemFrame, openItemBox, openWorkspace, queryBox, target, withModule} from './helpers';
 
 // EDITOR (site/index.html): sharing via the link. The query and title are
 // compressed with LZString into ?query=…&querytitle=…, and restored on load.
@@ -169,7 +169,7 @@ test.describe('EDITOR link after a pause', () => {
         await page.reload();
         await type(page, 'heart AND lung');
         // Not a click: that would leave the box, which writes the link too.
-        await page.evaluate(() => (window as any).copyLinkToClipboard());
+        await withModule(page, 'editor/editor.js', '({copyLinkToClipboard}) => copyLinkToClipboard()');
         const copied = await page.evaluate(() => (window as any).copied[0]);
         expect(copied).toBe(page.url());
         expect(await linkQuery(page)).toBe('heart AND lung');

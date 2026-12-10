@@ -1,14 +1,12 @@
 // Databases and the syntax checks that depend on them: is this query written in the syntax of the chosen database?
-// Loaded by the WORKSPACE (its database choice) and by its items (the EDITOR with ?ws=<id>). No DOM.
+// Used by the WORKSPACE (its database choice) and by its items (the EDITOR with ?ws=<id>). No DOM.
 //
 // Ported from the "database choice" of Medsyntax Framework: framework/scripts/medsyntax-engine.js on the
 // Medsyntax-Framework branch of https://github.com/mrgtverleg-lgtm/MedsyntaxQA (GPLv3, like this project), as of
 // December 2026. The database list, the syntax families and the messages are unchanged; the general operator checks
 // of that file (two operators in a row, an operator without a term, empty brackets) are left out.
-//
-// Everything is in one global, MedsyntaxDatabases, so its helpers don't meet the EDITOR's own globals.
 
-const MedsyntaxDatabases = (() => {
+export const MedsyntaxDatabases = (() => {
     // Each database: how its syntax looks, which syntax families it accepts, its field codes,
     // and an example of how to write each kind of search there (used in the warnings).
     // refPrefix: how it writes a reference to an earlier search line (references.js): Ovid 1, EBSCO S1; # without it.

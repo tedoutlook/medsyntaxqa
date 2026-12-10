@@ -1,12 +1,11 @@
-// The EDITOR's own warnings: one element per finding key of the syntax rules (core/rules/), #warning-<key>. Loaded by
-// the EDITOR before editor.js, below those elements.
+// The EDITOR's own warnings: one element per finding key of the syntax rules (core/rules/), #warning-<key>.
 //
 //   element(key)          the warning's element
 //   hideAll()             no warnings
 //   show(findings)        only the warnings of these findings
 //   structureIsBroken()   whether a warning about brackets or quotes shows
 
-const MedsyntaxWarningsView = (() => {
+export const MedsyntaxWarningsView = (() => {
     const structureKeys = ['bracket-open', 'bracket-close', 'square-bracket-open', 'square-bracket-close', 'quotes'];
     const keys = [...structureKeys, 'double-or', 'double-and', 'ambiguous-and'];
 

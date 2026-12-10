@@ -1,6 +1,5 @@
-// The EDITOR's state in its link: the query (query) and its title (querytitle), compressed with LZString. No DOM:
-// everything comes from the window and the host (hosts/) passed in. Loaded by the EDITOR before editor.js; in Node,
-// tests load it with vm.
+// The EDITOR's state in its link: the query (query) and its title (querytitle), compressed with LZString
+// (a global). No DOM: everything else comes from the window and the host (hosts/) passed in.
 //
 // create(win, host) →
 //   read(name)     the text of a parameter of the link ('' for none or a broken one)
@@ -9,7 +8,7 @@
 //   restore(show)  Back or Forward changed the link: calls show({query, title}), and what that saves is not written,
 //                  so the history stays
 
-const MedsyntaxLinkState = (() => {
+export const MedsyntaxLinkState = (() => {
     // A parameter of a URL, or null. Not URLSearchParams: malformed percent-encoding gives '', so start-up goes on.
     function urlParam(url, name) {
         const results = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)').exec(url);

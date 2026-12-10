@@ -1,6 +1,5 @@
 // The messages between the WORKSPACE and its items (EDITORs with ?ws=<id>): every type and payload, in one place.
-// Loaded by both pages: by the EDITOR before editor.js, by the WORKSPACE before workspace.js. No DOM; in Node,
-// tests load it with vm.
+// Used by both pages. No DOM.
 //
 // A message is {status: 'success', type, payload}, posted with postMessage to our own origin. Both sides check that
 // it comes from their own origin, and from the window it should come from (the parent, or one of their items).
@@ -26,7 +25,7 @@
 //   editQuery     null: open the query box
 //   clearQuery    null: clear the query
 
-const MedsyntaxProtocol = (() => {
+export const MedsyntaxProtocol = (() => {
     const types = (...names) => Object.freeze(Object.fromEntries(names.map((name) => [name, name])));
     const toWorkspace = types('updateUrl', 'setEditMode', 'moveFocus', 'centerItem', 'selectNumber', 'focusTitle',
         'queryBoxLeft', 'pointerState', 'itemResized');

@@ -1,17 +1,13 @@
 // Unit tests for the EDITOR's state in its link (site/scripts/editor/link-state.js), without a browser:
 // npm run unit-test. The window and the host are fakes.
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import LZString from '../site/scripts/third-party/lzstring.js';
+import {MedsyntaxLinkState} from '../site/scripts/editor/link-state.js';
 
-const context = vm.createContext({URLSearchParams});
-for (const file of ['third-party/lzstring.js', 'editor/link-state.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../site/scripts', file), 'utf8'), context, {filename: file});
-}
-const [LZString, MedsyntaxLinkState] = vm.runInContext('[LZString, MedsyntaxLinkState]', context);
+// The pages load it with a classic script tag: a global, used only when a function is called
+globalThis.LZString = LZString;
 const compressed = (text) => LZString.compressToEncodedURIComponent(text);
 
 // A link state for this query string, and what its host was asked to do

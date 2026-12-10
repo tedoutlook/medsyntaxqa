@@ -2,7 +2,7 @@
 import {test, expect, type Page} from './base-test';
 import {
     answerUnfinishedEdit, captureAlerts, enterItemQuery, enterItemTitle, itemBox, itemFrame, itemQuery, linkQueries, linkTitles,
-    normalise, openItemBox, openWorkspace, titleField, waitForItems, workspaceItem, workspaceItems,
+    normalise, openItemBox, openWorkspace, titleField, waitForItems, workspaceItem, workspaceItems, withModule,
 } from './helpers';
 
 // References between items (#1 AND #3) in the WORKSPACE: REF in product-development/workspace-ux.md.
@@ -484,7 +484,7 @@ test.describe('References: moving items', () => {
                     removed = null;
                 }
                 // The items at once; the link can wait in Safari, which allows 100 changes in 10 seconds.
-                const stored = await page.evaluate(() => (window as any).eval('items.map(itemQuery)'));
+                const stored = await withModule(page, 'workspace/workspace.js', '({items, itemQuery}) => items.map(itemQuery)');
                 expect(stored.map(tidy), `items after step ${step}`).toEqual(list.map(render));
                 if (random(3) === 0) {
                     await waitForItems(page, list.length);
@@ -700,9 +700,10 @@ test.describe('References: an open scope edit (R2)', () => {
         // A user can open only one at a time (workspace-one-scope-edit.spec.ts); the WORKSPACE still asks about
         // every open edit. So the second one skips that check.
         for (const n of [2, 3]) {
-            await itemFrame(page, n).locator('html').evaluate(() => {
-                (window as any).eval('scopeEditMayStart = () => true; startKeyboardScopeEdit([], wholeQueryScope().nodes)');
-            });
+            await withModule(itemFrame(page, n), 'editor/editor.js', `({scopeEditor, setScopeEditGuard}) => {
+                setScopeEditGuard(() => true);
+                scopeEditor.start($('#search-string').contents());
+            }`);
             await expect(dynamicInput(page, n)).toBeVisible();
         }
         await clickNow(page, 0, 'down');
@@ -764,7 +765,11 @@ test.describe('References: typing in the query box (R1, R3)', () => {
         await openWorkspace(page, [...list, {title: 'R', query: '#9 OR abc OR #9 OR def'}]);
         await openItemBox(page, 9);
         await itemBox(page, 9).evaluate((box: HTMLTextAreaElement) => box.setSelectionRange(6, 9)); // abc
-        await page.evaluate(() => (window as any).eval('const added = createItem(""); changeItems([added, ...items], () => placeItem(added, 0)); refreshList()'));
+        await withModule(page, 'workspace/workspace.js', `({items, createItem, changeItems, placeItem, refreshList}) => {
+            const added = createItem('');
+            changeItems([added, ...items], () => placeItem(added, 0));
+            refreshList();
+        }`);
         await expect(itemBox(page, 10)).toHaveValue('#10 OR abc OR #10 OR def');
         await expect(itemBox(page, 10)).toBeFocused();
         expect(await itemBox(page, 10).evaluate((box: HTMLTextAreaElement) =>
@@ -798,19 +803,20 @@ test.describe('References: typing in the query box (R1, R3)', () => {
 
     test('T4. messages on their way during several moves in one go', async ({page}) => {
         await openWorkspace(page, base);
-        await itemFrame(page, 2).locator('#query-input1').evaluate((box: HTMLTextAreaElement) => {
+        await withModule(itemFrame(page, 2), 'editor/editor.js', `({syntaxCheck}) => {
             // Its messages arrive after all the moves.
+            const box = document.getElementById('query-input1');
+            const click = (n, part) => window.parent.document.querySelectorAll('#item-list li.item')[n]
+                .querySelector('[data-part="' + part + '"]').click();
             box.value += ' OR xx';
-            (window as any).eval("syntaxCheck('query-input1', 'medsyntax-target1')");
-            const click = (n: number, part: string) => (window.parent.document.querySelectorAll('#item-list li.item')[n]
-                .querySelector(`[data-part="${part}"]`) as HTMLElement).click();
+            syntaxCheck('query-input1', 'medsyntax-target1');
             click(0, 'down');
             box.value += ' OR yy';
-            (window as any).eval("syntaxCheck('query-input1', 'medsyntax-target1')");
+            syntaxCheck('query-input1', 'medsyntax-target1');
             click(0, 'down');
             click(0, 'down');
             click(3, 'up');
-        });
+        }`);
         await waitForItems(page, 4);
         // a b C D -> b a C D -> a b C D -> b a C D -> b a D C
         await expectQueriesAndReload(page, ['bb', 'aa', '#4 AND #2', '#2 OR #1 OR xx OR yy']);
@@ -991,11 +997,11 @@ test.describe('References: problems (R8)', () => {
         test.slow();
         await openWorkspace(page, [{title: 'T1', query: 'aa OR bb'},
             ...Array.from({length: 24}, (_, n) => ({title: 'T' + (n + 2), query: `#${n + 1} OR #${n + 1}`}))]);
-        const time = await page.evaluate(() => {
+        const time = await withModule(page, 'workspace/workspace.js', `({refreshReferences}) => {
             const start = performance.now();
-            (window as any).eval('refreshReferences()');
+            refreshReferences();
             return performance.now() - start;
-        });
+        }`);
         expect(time).toBeLessThan(500);
         const long = await page.evaluate(() => [...document.querySelectorAll('[data-part="copy-full"]')]
             .findIndex((b) => !(b as HTMLButtonElement).hidden && (b as HTMLButtonElement).disabled));

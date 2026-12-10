@@ -1,4 +1,4 @@
-// Tokens → syntax tree. No DOM. Loaded by the EDITOR after tokenizer.js; in Node, tests load both with vm.
+// Tokens → syntax tree. No DOM.
 //
 // The tree (MedsyntaxParser.parse(query)):
 //   {type: 'query', children}       the whole query
@@ -13,7 +13,9 @@
 // Joined, the texts of the leaves are the query (treeText). The parts and their order are those the regex parser
 // before it made, so the visualisation stays the same (ui/render-tree.js).
 
-const MedsyntaxParser = (() => {
+import {MedsyntaxTokenizer} from './tokenizer.js';
+
+export const MedsyntaxParser = (() => {
     const isOpening = (text) => text === '(' || text === '[';
     const kindOf = (text) => (text === '(' || text === ')' ? 'round' : 'square');
 

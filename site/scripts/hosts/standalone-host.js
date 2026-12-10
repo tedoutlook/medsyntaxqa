@@ -17,7 +17,7 @@
 //   setUpItem(setup)          run setup only in an item
 //   setUpStandalone(setup)    run setup only in an EDITOR opened directly
 
-const MedsyntaxStandaloneHost = (() => {
+export const MedsyntaxStandaloneHost = (() => {
     // Not on every key: Safari allows 100 history changes in 10 seconds, and each step would be a Back step.
     // The link is written after this pause in typing, as one history entry: one Back step.
     const linkPause = 200;

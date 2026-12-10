@@ -1,6 +1,6 @@
 // Shared helpers for the EDITOR (site/index.html) tests. Not a spec file, so
 // Playwright does not run it as tests.
-import {expect, type Dialog, type Locator, type Page} from '@playwright/test';
+import {expect, type Dialog, type FrameLocator, type Locator, type Page} from '@playwright/test';
 
 /** The EDITOR's query text area. */
 export const queryBox = (page: Page) => page.getByRole('textbox', {name: 'query', exact: true});
@@ -16,6 +16,20 @@ export async function enterQuery(page: Page, query: string) {
     await queryBox(page).fill(query);
     await queryBox(page).blur();
 }
+
+/**
+ * Run `use` (the source of a function) with the exports of one of our modules, such as 'workspace/workspace.js', in a
+ * page or an item. It is the module the page itself runs, not a second copy: a page has one per URL.
+ */
+export function withModule(page: Page | FrameLocator, module: string, use: string): Promise<any> {
+    // As text: Playwright would turn an import() in a function into a require().
+    return page.locator('html').evaluate((_, source) => (window as any).eval(source),
+        `import('/scripts/${module}').then(${use})`);
+}
+
+/** The WORKSPACE's edit mode: a title, query box or scope edit has the focus. */
+export const workspaceEditMode = (page: Page): Promise<boolean> =>
+    withModule(page, 'workspace/workspace.js', '({editMode}) => editMode');
 
 /** Collapse whitespace, for comparing queries where spacing is not significant. */
 export const normalise = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -109,11 +123,8 @@ export const emptyItemInput = (page: Page, n: number) =>
 
 /** Whether Enter accepts this query in a scope edit: no unbalanced quotes or brackets (ui/scope-editor.js, core/rules/). */
 async function scopeEditAccepts(page: Page, n: number, query: string) {
-    return itemFrame(page, n).locator('body').evaluate((_, text) => {
-        // A top-level const of a classic script: a global name, but not a property of window
-        // @ts-ignore
-        return MedsyntaxRules.structureFindings(text).length === 0;
-    }, query);
+    return withModule(itemFrame(page, n), 'core/rules/index.js',
+        `({MedsyntaxRules}) => MedsyntaxRules.structureFindings(${JSON.stringify(query)}).length === 0`);
 }
 
 /** Enter a query in empty item n's input, which must accept it, and let it render. */

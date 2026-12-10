@@ -2,8 +2,16 @@
 // for all its items and sends its id in itemState; the checks are in ../databases.js. Does nothing in an EDITOR that is
 // opened directly. The checks run through the rule list (core/rules/, kind 'database').
 
+import {MedsyntaxRules} from '../core/rules/index.js';
+import {MedsyntaxDatabases} from '../databases.js';
+import {MedsyntaxProtocol} from '../infra/protocol.js';
+import {findReferences} from '../references.js';
+import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
+import {editorHost} from './editor.js';
+import {drawReferences} from './item-references.js';
+
 // The id of the WORKSPACE's database, or null: no database, no checks (also before itemState arrives).
-let itemDatabase = null;
+export let itemDatabase = null;
 
 // One warning per kind of finding, after the EDITOR's own warnings.
 const databaseWarnings = document.createElement('div');
@@ -38,7 +46,7 @@ function drawDatabaseFindings() {
 
 // A database (id or null) from the WORKSPACE: in itemState, or at once when it renumbers this item's references
 // (renumberItemReferences). Which words are references can change with it (Ovid: 1, EBSCO: S1).
-function setItemDatabase(database) {
+export function setItemDatabase(database) {
     if (database === itemDatabase) {
         return;
     }
@@ -49,7 +57,7 @@ function setItemDatabase(database) {
 }
 
 // Only in an item (hosts/workspace-host.js)
-editorHost.setUpItem(() => {
+export const setUpItemDatabase = () => editorHost.setUpItem(() => {
     databaseWarnings.id = 'warnings-database';
     databaseWarnings.dataset.database = ''; // the database it checks against
     databaseWarnings.hidden = true;

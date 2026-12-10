@@ -3,6 +3,18 @@
 // follow their item, Undo) is in item-list.js, the link in ../infra/url-state.js.
 //
 // An item's id stays the same while the page is open; its position is its place in `items`.
+//
+// Importing it adds the page's listeners, but makes no items: main.js calls startWorkspace. Uses the globals of the
+// classic scripts in the head: currentTheme (color-mode.js), viewMode, viewModes and applyView (view-mode.js),
+// iframeResize (iframe-resizer).
+
+import {MedsyntaxDatabases} from '../databases.js';
+import {MedsyntaxProtocol} from '../infra/protocol.js';
+import {MedsyntaxUrlState} from '../infra/url-state.js';
+import {renumberText, resolveQueries} from '../references.js';
+import {MedsyntaxItemList} from './item-list.js';
+import {unfinishedEditIsOpen} from './unfinished-edit.js';
+import {wipNoticeIsOpen} from './wip-notice.js';
 
 // 9 item colours; they repeat after the last one, so the digit keys 1-9 each pick a different colour.
 // 1-4: the textarea borders of https://tedgrm.github.io/picomedsyntax/; then blue, orange, dark green, cyan and
@@ -11,7 +23,7 @@ const itemColors = ['#E12A39', '#FFB407', '#89CA26', '#7527A1', '#1F6FD1', '#F27
     '#7A4A2B'];
 
 // true while a title, query box or scope edit has the focus
-let editMode = false;
+export let editMode = false;
 
 const titlePlaceholder = 'Please input a title for your query here...';
 
@@ -39,7 +51,7 @@ const multilineExample = [
     ['Full search, nested', '(#1 OR #2) AND (#4 AND (#5 OR (#6 AND #2)))'],
 ];
 
-let items = [];
+export const items = [];
 let nextItemId = 0;
 const undo = MedsyntaxItemList.createUndo(); // the last removal, while Undo is available
 
@@ -53,7 +65,7 @@ function itemTitle(item) {
     return MedsyntaxItemList.title(item.queryString);
 }
 
-function itemQuery(item) {
+export function itemQuery(item) {
     return MedsyntaxItemList.query(item.queryString);
 }
 
@@ -121,7 +133,7 @@ function renumberItem(item, mapping, willReload, from = chosenDatabaseId(), to =
 // first, so that an iframe that loads because of the change has the new ones.
 //  - newItems: the items after the change; change() makes it
 //  - options: see changeItems in item-list.js (more, moved: the item whose iframe loads again, except)
-function changeItems(newItems, change, options) {
+export function changeItems(newItems, change, options) {
     items.forEach(currentQueryString);
     MedsyntaxItemList.changeItems(items, newItems, renumberItem, options);
     change();
@@ -132,7 +144,7 @@ function resolvedItems() {
 }
 
 // Tells each item about its references, and shows what can be copied.
-function refreshReferences() {
+export function refreshReferences() {
     const resolved = resolvedItems();
     items.forEach((item, position) => {
         const {references, full, problem: ownProblem} = resolved[position];
@@ -183,7 +195,7 @@ function setIcon(button, icon) {
     button.querySelector('.icon').dataset.icon = icon;
 }
 
-function createItem(queryString) {
+export function createItem(queryString) {
     const id = nextItemId++;
     const element = document.createElement('li');
     element.className = 'item';
@@ -226,8 +238,11 @@ function createItem(queryString) {
     frame.addEventListener('load', () => {
         item.loaded = true;
         item.sentReferences = null;
-        // After the item's own ready handlers (jQuery runs them in a timeout of the item), which set itemIsReady.
-        frame.contentWindow.setTimeout(() => repairItem(item), 0);
+        // An item has finished its start-up before its load event (editor/main.js). If not, it loads again, and
+        // what waits for it (focusOnLoad, clearOnLoad) keeps waiting.
+        if (repairItem(item)) {
+            return;
+        }
         frame.contentWindow.addEventListener('wheel', stopCentering, {passive: true});
         sendItemState(item);
         sendToItem(item, 'setTitle', part(item, 'title').value);
@@ -246,22 +261,23 @@ function createItem(queryString) {
 }
 
 // During quick changes, WebKit can stop loading an item's scripts. Then it loads again at once, at most three times,
-// with what was typed in it while it loaded.
+// with what was typed in it while it loaded. Returns whether it does.
 const maxRepairs = 3;
 
 function repairItem(item) {
     const itemWindow = item.frame.contentWindow;
     if (!items.includes(item) || !item.loaded || !itemWindow || itemWindow.itemIsReady || item.repairs >= maxRepairs) {
-        return;
+        return false;
     }
     item.repairs++;
     currentQueryString(item);
     keepTypedQuery(item, itemWindow);
     setFrameSource(item);
     writeLink();
+    return true;
 }
 
-// Without editor.js the item has no state of its own, but its query box is there and takes text.
+// Without its modules the item has no state of its own, but its query box is there and takes text.
 function keepTypedQuery(item, itemWindow) {
     const box = itemWindow.document.getElementById('query-input1');
     if (typeof itemWindow.itemQueryString === 'string' || !box || box.value.trim() === '') {
@@ -309,7 +325,7 @@ function itemOf(element) {
 }
 
 // Put an item in the list at this position. This (re)loads its iframe, and no other.
-function placeItem(item, position) {
+export function placeItem(item, position) {
     const next = items[position];
     items.splice(position, 0, item);
     document.getElementById('item-list').insertBefore(item.element, next ? next.element : null);
@@ -344,7 +360,7 @@ function itemColor(position) {
     return itemColors[position % itemColors.length];
 }
 
-function refreshList() {
+export function refreshList() {
     items.forEach((item, position) => {
         const number = position + 1;
         const color = itemColor(position);
@@ -370,7 +386,7 @@ function refreshList() {
 }
 
 // The item's title, or its number if it has none
-function itemName(item) {
+export function itemName(item) {
     return itemTitle(item) || String(items.indexOf(item) + 1);
 }
 
@@ -410,7 +426,7 @@ function setCollapsed(item, collapsed) {
 
 // iframe-resizer can miss a change, such as while this page is hidden, and then keeps a wrong height. So the
 // item reports changes too, and its real height decides.
-function fitItem(item) {
+export function fitItem(item) {
     const body = item.frame.contentDocument && item.frame.contentDocument.body;
     const height = body ? body.getBoundingClientRect().height : 0;
     if (height > 0) { // 0 while collapsed
@@ -519,7 +535,7 @@ document.addEventListener('keydown', (event) => {
 // there is such an item. The focus goes to another iframe in between, so the number is kept here.
 
 const numberPause = 1000;
-let typedNumber = '';
+export let typedNumber = '';
 let typedNumberTimer = null;
 
 function clearTypedNumber() {
@@ -802,7 +818,7 @@ function hideQueryBoxes() {
     boxesToHide.clear();
 }
 
-function setPointerDown(isDown) {
+export function setPointerDown(isDown) {
     pointerIsDown = isDown;
     if (isDown) {
         stopCentering();
@@ -950,9 +966,11 @@ window.addEventListener('message', (event) => {
 
 // --- Start: the items in the link without the clear ones, but never an empty list
 
-MedsyntaxItemList.keptOnLoad(MedsyntaxUrlState.queryStringsFromLink(window.location.search), referencePrefix())
-    .forEach((queryString, position) => placeItem(createItem(queryString), position));
-if (items.length === 0) {
-    placeItem(createItem(), 0);
+export function startWorkspace() {
+    MedsyntaxItemList.keptOnLoad(MedsyntaxUrlState.queryStringsFromLink(window.location.search), referencePrefix())
+        .forEach((queryString, position) => placeItem(createItem(queryString), position));
+    if (items.length === 0) {
+        placeItem(createItem(), 0);
+    }
+    refreshList();
 }
-refreshList();

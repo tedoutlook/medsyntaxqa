@@ -1,9 +1,8 @@
-// Copying to the clipboard, for the EDITOR's copy buttons. Uses only the elements passed in. Loaded by the EDITOR
-// before editor.js.
+// Copying to the clipboard, for the EDITOR's copy buttons. Uses only the elements passed in.
 //
 // copy(text, input, tooltip)   copies text through the (hidden) input, and says so in the button's tooltip
 
-const MedsyntaxClipboard = (() => {
+export const MedsyntaxClipboard = (() => {
     function copy(text, input, tooltip) {
         input.value = text;
         input.select();
