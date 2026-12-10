@@ -109,7 +109,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 
 ### Code quality
 - [ ] Remove or reduce commented-out `console.log` calls
-- [ ] Restructure the JavaScript in layers (core, ui, infra, hosts): see `architecture-plan.md`. Step 1 (the parser), step 3 (the hosts, `hosts/`), step 4 (the warnings as a rule list, `core/rules/`) and step 5 (`workspace.js` split into `workspace/item-list.js`, `infra/url-state.js` and the view) done; step 2 only for the protocol (`infra/protocol.js`), the direct calls between the pages remain; step 6 (ES modules) dropped, so the EDITOR keeps opening from `file://`
+- [ ] Restructure the JavaScript in layers (core, ui, infra, hosts): see `architecture-plan.md`. Step 1 (the parser), step 3 (the hosts, `hosts/`), step 4 (the warnings as a rule list, `core/rules/`) and step 5 (`workspace.js` split into `workspace/item-list.js`, `infra/url-state.js` and the view) and step 7 (`editor.js` split further) done; step 2 only for the protocol (`infra/protocol.js`), the direct calls between the pages remain; step 6 (ES modules) dropped, so the EDITOR keeps opening from `file://`. The rest is under "Open points" there
 
 ### Docs / housekeeping
 - [ ] Change the issue link in the WORKSPACE's work-in-progress warning (now `tedoutlook/medsyntaxqa/issues`, temporary) to the final issue page, like the header's "Report an issue" link
