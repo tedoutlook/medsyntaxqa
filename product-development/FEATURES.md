@@ -106,7 +106,14 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 
 ### Code quality
 - [ ] Remove or reduce commented-out `console.log` calls
-- [ ] Open points of the JavaScript's layered structure (core, ui, infra, hosts), such as the size of `workspace.js`: see "Open points" in `architecture-plan.md`
+
+### Architecture
+The open points of the JavaScript's structure. The details are in [Open points](architecture-plan.md#open-points) of the architecture plan; when one is done, update both lists.
+
+- [ ] Split `editor/item-keyboard.js` into the keyboard tree, its marker and the scope edits of an item
+- [ ] Split `workspace/workspace.js`, still the whole view of the WORKSPACE, into modules
+- [ ] Remove the copy of the structure rules of `core/rules/` in `references.js` (`hasUnbalancedSyntax`)
+- [ ] Replace the objects around the exports (`MedsyntaxParser`) with plain named exports, file by file
 
 ### Docs / housekeeping
 - [ ] Change the issue link in the WORKSPACE's work-in-progress warning (now `tedoutlook/medsyntaxqa/issues`, temporary) to the final issue page, like the header's "Report an issue" link
