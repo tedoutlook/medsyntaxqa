@@ -367,7 +367,7 @@ let keyboardScopeEdit = false;
 // {nodes, path, trim}, or {emptyInput: true}: the edit that waits
 let pendingScopeEdit = null;
 
-// startScopeEdit (editor.js) asks this first. Opened directly it always may (hosts/standalone-host.js).
+// startScopeEdit (ui/scope-editor.js) asks this first. Opened directly it always may (hosts/standalone-host.js).
 function scopeEditMayStart(scope) {
     if (!editorHost.otherScopeEditIsOpen()) {
         return true;

@@ -912,8 +912,8 @@ test.describe('References: loading (R4, R6)', () => {
 });
 
 test.describe('References: an item that loads without one of its scripts', () => {
-    for (const script of ['lzstring.js', 'color-mode.js', 'protocol.js', 'editor.js', 'item.js', 'item-keyboard.js',
-        'references.js', 'item-references.js']) {
+    for (const script of ['lzstring.js', 'color-mode.js', 'clean-query.js', 'protocol.js', 'scope-editor.js', 'editor.js',
+        'item.js', 'item-keyboard.js', 'references.js', 'item-references.js']) {
         test(`${script}: it loads again, with the numbers of a move in between`, async ({page}) => {
             await openWorkspace(page, base);
             let failures = 0;

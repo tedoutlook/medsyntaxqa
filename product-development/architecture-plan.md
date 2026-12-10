@@ -1,6 +1,6 @@
 # Architecture plan: a cleaner structure for the JavaScript
 
-Status: **steps 1, 2 (protocol), 3, 4 and 5 done; step 6 dropped** (December 2026).
+Status: **steps 1, 2 (protocol), 3, 4 and 5 done; step 6 dropped; step 7 started** (December 2026).
 
 A plan to give the code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/`) a layered structure, guided by the SOLID principles. It planned ES modules too (step 6), which were dropped. The site stays static: no bundler, no framework, no new runtime dependencies.
 
@@ -67,6 +67,8 @@ Each step is its own small feature branch. The Playwright suite must pass after 
    *Done.* `workspace/item-list.js` (`MedsyntaxItemList`) is the list as data: order, the mapping of references when the order changes (`changeItems` takes a `renumber` callback), Undo, and an item's title and query, read from its query string. `infra/url-state.js` (`MedsyntaxUrlState`) reads and writes the link, with the retry after Safari's limit in `createLinkWriter(window)`. Both have no DOM and are unit-tested in Node (`unit/workspace-list.test.js`). `workspace.js` (about 960 lines, was 1,036) keeps the view: elements, iframes, buttons, keys and messages. The link format is unchanged. Left as it was: `items` is still a global array in `workspace.js`, and it still reads an item's newest state directly (`currentQueryString`, step 2).
 6. **Switch to ES modules** (`<script type="module">`), replacing inline `on…` handlers with `addEventListener`. Update the script-order rules in `CLAUDE.md`.
    *Dropped* (December 2026). Steps 1–5 already gave the layers; this step would mostly change how the files are loaded, and it would stop the EDITOR from opening from disk (see below). In a check with Chromium, Firefox and WebKit, the EDITOR opened from `file://` worked in all three (query, visualisation, link), so that is a working use that modules would end. The WORKSPACE did not work from `file://` in any of them (origin `null` blocks its messages and its calls into items, and Chromium blocks the icons), with or without modules. The scripts stay classic, with one global namespace per file where they have one.
+7. **Split `editor.js`** further, with classic scripts: the query clean-up, the scope editor, the link state, the warnings view and the clipboard.
+   *Clean-up and scope editor done:* `core/clean-query.js` (`MedsyntaxCleanQuery`) has no DOM and has unit tests; the alerts about replaced quotes stay in `syntaxCheck`. `ui/scope-editor.js` holds the scope editor's functions under the same global names, because the item scripts and `unfinished-edit.js` call them. *Still to do:* a narrower interface for the scope editor (with its state in one place), `editor/link-state.js`, `ui/warnings-view.js` and `infra/clipboard.js`.
 
 Steps 1–5 can be done with the current classic scripts; step 6 would only have changed how the files are loaded.
 

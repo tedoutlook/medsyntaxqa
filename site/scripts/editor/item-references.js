@@ -171,7 +171,8 @@ editorHost.setUpItem(() => {
             && typeof drawMarker === 'function' && typeof renumberText === 'function'
             && typeof setItemDatabase === 'function' && typeof MedsyntaxTokenizer === 'object'
             && typeof MedsyntaxParser === 'object' && typeof MedsyntaxRenderTree === 'object'
-            && typeof MedsyntaxProtocol === 'object';
+            && typeof MedsyntaxProtocol === 'object' && typeof MedsyntaxCleanQuery === 'object'
+            && typeof startScopeEdit === 'function';
     });
     chipsElement.id = 'item-refs';
     chipsElement.setAttribute('aria-hidden', 'true'); // the visualisation has the text
