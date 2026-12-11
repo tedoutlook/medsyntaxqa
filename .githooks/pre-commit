@@ -1,0 +1,18 @@
+#!/bin/sh
+# Git pre-commit hook: runs the unit tests (npm run unit-test) when the commit
+# changes a file they can catch: site/scripts/ (not third-party/), unit/ or
+# package.json. A failure stops the commit. Skip it once with git commit --no-verify.
+# Git finds it through core.hooksPath=.githooks, which npm install sets (the
+# prepare script in package.json).
+#
+# The tests run on the working tree, so unstaged changes count too.
+
+git diff --cached --name-only --diff-filter=ACMRD \
+    | grep -v '^site/scripts/third-party/' \
+    | grep -qE '^(site/scripts/|unit/|package\.json$)' \
+    || exit 0
+
+if ! output=$(npm run --silent unit-test 2>&1); then
+    printf '%s\n\nUnit tests failed (npm run unit-test): commit stopped.\n' "$output" >&2
+    exit 1
+fi

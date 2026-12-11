@@ -10,6 +10,17 @@
   "hooks": {
     "PostToolUse": [
       {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/unit-test-after-edit.sh\"",
+            "timeout": 60,
+            "statusMessage": "Running unit tests…"
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
