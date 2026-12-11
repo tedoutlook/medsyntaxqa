@@ -31,7 +31,7 @@ The WORKSPACE has many buttons: up to eleven icons in every card header, an Add 
 
 | ID | Requirement | Priority |
 |---|---|---|
-| VIEW-1 | The header has a switch "View" with two options, Full and Minimal, next to the colour switch and built the same way (a radio group with visible labels, `site/scripts/workspace/color-mode.js` shows the pattern). It shows in both views, at the same place. | Must |
+| VIEW-1 | The header has a switch "View" with two options, Full and Minimal, next to the colour switch and built the same way (a radio group with visible labels, `site/scripts/workspace/color-mode.js` shows the pattern). It shows in both views, at the same place. Changed by HDR-2 in [workspace-header-section.md](workspace-header-section.md): View is beside Database now. | Must |
 | VIEW-2 | Changing the view never reloads an iframe, and leaves every item's title, query, current node and query box alone. | Must |
 | VIEW-3 | With a scope edit open in any item, changing the view first shows the unfinished-edit dialog, as ITEM-9 says, in both directions. Keep editing (or Escape) cancels the change: the switch shows the old view again, and the focus goes back into the edit. Accept edit and Discard edit settle the edit, then the view changes. | Must |
 | VIEW-4 | After the change the focus stays on the switch. | Must |
@@ -45,7 +45,7 @@ The WORKSPACE has many buttons: up to eleven icons in every card header, an Add 
 | VIEW-7 | In minimal, the Add button below every card (ITEM-16), "+ Add query at the top", "Show example", "Show a multiline search example" (ITEM-15) and Undo (ITEM-2) are gone. | Must |
 | VIEW-8 | Gone means out of the Tab order and out of the accessibility tree too (`hidden` or `display: none`), not just invisible. | Must |
 | VIEW-9 | In minimal, the user can still edit titles in the card header (ITEM-14), and queries through the scope editor, the query box (ITEM-11, but see VIEW-15) and the input of an empty item. References, their chips and warnings, and the database warnings work as in full. | Must |
-| VIEW-10 | The rest of the header stays in minimal: the database choice, the colour switch, the links and the work-in-progress button. | Must |
+| VIEW-10 | The rest of the header stays in minimal: the database choice, the colour dropdown, the links and the work-in-progress button. Changed by HDR-15 in [workspace-header-section.md](workspace-header-section.md): the colour dropdown and the tool links are in the header section, in both views. | Must |
 | VIEW-11 | Switching to minimal expands every collapsed item. They stay expanded when the user switches back to full. | Must |
 | VIEW-12 | Switching to minimal ends a pending Undo, as add does (ITEM-3). Its message is gone, also after switching back. | Must |
 | VIEW-13 | A WORKSPACE without items, or with only clear items, is one clear item in minimal too (ITEM-5, ITEM-10), and the user can type its query and title. The example buttons don't show, even though every item is clear. | Must |

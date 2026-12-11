@@ -2,7 +2,7 @@
 import {test, expect, type Page} from './base-test';
 import {
     answerUnfinishedEdit, captureAlerts, emptyItemInput, enterItemQuery, enterItemTitle, enterQuery, itemBox, itemFrame, itemQuery, linkQueries, linkTitles,
-    openItemBox, openWorkspace, removalPrompts, stableMiddle, titleField, waitForItems, workspaceItem, workspaceItems, workspaceEditMode,
+    openHeaderSection, openItemBox, openWorkspace, removalPrompts, stableMiddle, titleField, waitForItems, workspaceItem, workspaceItems, workspaceEditMode,
 } from './helpers';
 
 // WORKSPACE UX: product-development/workspace-ux.md. The numbers are its scenarios; 14-17 are in
@@ -848,10 +848,13 @@ test.describe('WORKSPACE style', () => {
         await page.goto('/workspace/');
         await expect(page.getByRole('heading', {level: 1})).toHaveText('MedSyntaxMulti');
         await expect(page.getByText('Workspace for multiline searches')).toBeVisible();
+        // "Report an issue" shows at once; the other links are in the header section.
+        await expect(page.getByRole('link', {name: 'Report an issue (opens in a new tab)', exact: true})).toBeVisible();
+        await openHeaderSection(page);
         const links = [
-            ['MedSyntax Editor', '../index.html'],
-            ['MedSyntax Framework', 'https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/'],
-            ['Report an issue', 'https://github.com/tedgrm/medsyntaxexperimental/issues'],
+            ['MedSyntax Editor (opens in a new tab)', 'https://www.medsyntax.org'],
+            ['MedSyntax Framework (opens in a new tab)', 'https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/'],
+            ['Report an issue (opens in a new tab)', 'https://github.com/tedgrm/medsyntaxexperimental/issues'],
         ];
         for (const [name, href] of links) {
             const link = page.getByRole('link', {name, exact: true});
@@ -881,7 +884,8 @@ test.describe('WORKSPACE style', () => {
         await openWorkspace(page, [A]);
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(211, 211, 211)');
         await page.emulateMedia({colorScheme: 'dark'});
-        await page.getByRole('radio', {name: 'System', exact: true}).check();
+        await openHeaderSection(page);
+        await page.getByLabel('Colours', {exact: true}).selectOption('system');
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
         await expect(itemFrame(page, 0).locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
 
@@ -936,7 +940,12 @@ test.describe('WORKSPACE style', () => {
 });
 
 test.describe('WORKSPACE colour switch', () => {
-    const choice = (page: Page, name: string) => page.getByRole('radio', {name, exact: true});
+    const colours = (page: Page) => page.getByLabel('Colours', {exact: true});
+    const choose = async (page: Page, name: string) => {
+        await openHeaderSection(page); // Colours is in it
+        await colours(page).selectOption({label: name});
+    };
+    const expectChoice = (page: Page, name: string) => expect(colours(page)).toHaveValue(name.toLowerCase());
     const key = 'medsyntaxqa-color-mode';
 
     async function expectTheme(page: Page, theme: string, count: number) {
@@ -961,9 +970,9 @@ test.describe('WORKSPACE colour switch', () => {
     test('30. each choice changes the page and all items, and the link stays the same', async ({page}) => {
         await openWorkspace(page, [A, B]);
         const url = page.url();
-        await expect(choice(page, 'Light')).toBeChecked();
+        await expectChoice(page, 'Light');
         for (const name of ['Dark', 'Greyscale', 'Light']) {
-            await choice(page, name).check();
+            await choose(page, name);
             await expectTheme(page, name.toLowerCase(), 2);
         }
         expect(page.url()).toBe(url);
@@ -971,7 +980,7 @@ test.describe('WORKSPACE colour switch', () => {
 
     test('Greyscale gives every item the same grey lines, not a grey per item colour', async ({page}) => {
         await openWorkspace(page, [A, B, C]);
-        await choice(page, 'Greyscale').check();
+        await choose(page, 'Greyscale');
         await expectTheme(page, 'greyscale', 3);
         const grey = 'rgb(94, 94, 94)'; // --field-line
         // As in colour: the card has the full grey, the visualisation a faded one.
@@ -986,7 +995,7 @@ test.describe('WORKSPACE colour switch', () => {
         await expect(itemBox(page, 1)).toHaveCSS('border-top-color', grey);
 
         // Back in colour, each item has its own again.
-        await choice(page, 'Light').check();
+        await choose(page, 'Light');
         await expectTheme(page, 'light', 3);
         for (let n = 0; n < 3; n++) {
             const faded = await fadedLine(page, colors[n]);
@@ -998,31 +1007,32 @@ test.describe('WORKSPACE colour switch', () => {
     test('Light is the default, also with a dark system setting', async ({page}) => {
         await page.emulateMedia({colorScheme: 'dark'});
         await openWorkspace(page, [A]);
-        await expect(choice(page, 'Light')).toBeChecked();
+        await expectChoice(page, 'Light');
+        await expect(colours(page).locator('option')).toHaveText(['Light', 'Dark', 'Greyscale', 'System']);
         await expectTheme(page, 'light', 1);
     });
 
     test('System follows the system setting at once; another choice ignores it', async ({page}) => {
         await openWorkspace(page, [A]);
-        await choice(page, 'System').check();
+        await choose(page, 'System');
         await expectTheme(page, 'light', 1);
         await page.emulateMedia({colorScheme: 'dark'});
         await expectTheme(page, 'dark', 1);
-        await choice(page, 'Light').check();
+        await choose(page, 'Light');
         await expectTheme(page, 'light', 1);
         await page.emulateMedia({colorScheme: 'light'});
         await page.emulateMedia({colorScheme: 'dark'});
         await expectTheme(page, 'light', 1);
-        await choice(page, 'System').check();
+        await choose(page, 'System');
         await expectTheme(page, 'dark', 1);
     });
 
     test('the choice survives a reload, and new items get it', async ({page}) => {
         await openWorkspace(page, [A]);
-        await choice(page, 'Dark').check();
+        await choose(page, 'Dark');
         await page.reload();
         await waitForItems(page, 1);
-        await expect(choice(page, 'Dark')).toBeChecked();
+        await expectChoice(page, 'Dark');
         await expectTheme(page, 'dark', 1);
         await button(page, '+ Add query after 1').click();
         await waitForItems(page, 2);
@@ -1034,7 +1044,7 @@ test.describe('WORKSPACE colour switch', () => {
         await itemFrame(page, 0).locator('html').evaluate((html) => html.setAttribute('data-not-reloaded', ''));
         await openItemBox(page, 0);
         await itemBox(page, 0).fill('(unfinished');
-        await choice(page, 'Dark').check();
+        await choose(page, 'Dark');
         await expectTheme(page, 'dark', 1);
         await expect(itemBox(page, 0)).toHaveValue('(unfinished');
         await expect(itemFrame(page, 0).locator('html')).toHaveAttribute('data-not-reloaded', '');
@@ -1043,7 +1053,7 @@ test.describe('WORKSPACE colour switch', () => {
     test('an unknown stored choice, or blocked storage, gives Light', async ({page}) => {
         await page.addInitScript((name) => localStorage.setItem(name, 'purple'), key);
         await openWorkspace(page, [A]);
-        await expect(choice(page, 'Light')).toBeChecked();
+        await expectChoice(page, 'Light');
 
         await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
             get() {
@@ -1052,8 +1062,8 @@ test.describe('WORKSPACE colour switch', () => {
         }));
         await page.reload();
         await waitForItems(page, 1);
-        await expect(choice(page, 'Light')).toBeChecked();
-        await choice(page, 'Dark').check();
+        await expectChoice(page, 'Light');
+        await choose(page, 'Dark');
         await expectTheme(page, 'dark', 1);
     });
 

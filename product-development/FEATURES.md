@@ -17,7 +17,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
   - Proximity/NEAR operators
   - Embase-style field syntax
 - Colour or greyscale display mode
-- Menu with contact, issues, licence, the MedSyntax Framework, the WORKSPACE and PicoMedSyntax, the MedSyntax Framework and the WORKSPACE also as links next to the menu button (not in items); the WORKSPACE header links to the EDITOR, the MedSyntax Framework and the issues
+- Menu with contact, issues, licence, the MedSyntax Framework, the WORKSPACE and PicoMedSyntax, the MedSyntax Framework and the WORKSPACE also as links next to the menu button (not in items); the WORKSPACE header links to www.medsyntax.org (as "MedSyntax Editor"), the MedSyntax Framework and the issues
 
 ## Syntax checks (warnings)
 - Unbalanced `(` / `)` brackets
@@ -56,13 +56,13 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - The classic look of the EDITOR (light grey, whitesmoke, Tahoma, dark orange hover) with a charcoal accent, also in dark mode, where the visualisation and an empty item's input are on dark paper
 - Title per item in its card header, and a Show example button with four PICO queries while every item is clear
 - Items and the header fill the width of the window, also when zoomed out (no maximum width)
-- Number and colour per item; a switch for system, light (the default), dark or greyscale colours, remembered in the browser
+- Number and colour per item; a dropdown for light (the default), dark, greyscale or system colours, next to the database choice, remembered in the browser
 - The query box shows while editing; otherwise only the visualisation
 - An empty item has no query box but the scope editor's input: Enter enters the query, Escape, Tab or a click outside cancels, unbalanced brackets or quotes keep it open (tests: `workspace-empty-item.spec.ts`)
 - Opening the page or loading an example leaves nothing selected; a number key or Tab starts keyboard navigation
 - Keyboard navigation through items and scopes, and scope editing without a mouse
 - 9 item colours (badge and card border), contrasting with their neighbours and repeating after item 9, so the digit keys 1–9 each pick a different colour
-- "Scope editor" fold-out next to "Keyboard keys" in the header: the EDITOR's animated manual (`medsyntax_demo_1.gif`) and a three-step quick guide
+- "Scope editor manual" fold-out below "Keyboard keys manual" in the header: the EDITOR's animated manual (`medsyntax_demo_1.gif`) and a three-step quick guide
 - Selecting an item selects its whole query as a scope; Enter edits it in the scope editor
 - The keyboard marker has dashes and a glow in the item's colour; the glow pulses when the selection moves
 - The query that the keyboard selects is centered in the viewport
@@ -71,6 +71,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - References in the syntax of the chosen database: Ovid (and PsycINFO via Ovid) writes `1`, EBSCO `S1`, the others `#1`. `#1` is seen as a reference in every database. Choosing a database with another form rewrites the references in every item (and ends a pending Undo); renumbering and the multiline example use the database's form. A `#1` typed in Ovid or EBSCO is a red chip with a warning ("Ovid writes a reference as 1") and blocks Copy full query, until renumbering, opening the link or another database rewrites it. In Ovid a bare number is a reference only if neither neighbour is a plain word: `1 OR 2`, `(1 AND diabetes)`, `1 adj3 2` and `limit 1 to english` are, `type 2 diabetes` is not (a `#1` between words stays `#1` when Ovid is chosen). In every database a comma or semicolon right after a reference (`#1, #2`) makes it none, with a hint to write OR or AND (tests: `workspace-reference-syntax.spec.ts`)
 - Items without a title and query are dropped on reload
 - A View switch in the header, Full or Minimal: minimal hides every button that changes the list (card buttons, Add, examples, Undo), expands collapsed items and keeps queries and titles editable. Saved in the link as `view=minimal`; every link without it opens in full (tests: `workspace-minimal-view.spec.ts`)
+- A collapsible section "Links, colours & help" in the header with the tool links, Colours, Keyboard keys manual and Scope editor manual; View, Database and "Report an issue" stay visible. Collapsed for a new visitor, then remembered in the browser, like its two help panels; Escape inside it collapses it (tests: `workspace-header-section.spec.ts`)
 
 ## Embedding
 - iframe-resizer support for embedding in other pages

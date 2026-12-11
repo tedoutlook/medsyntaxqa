@@ -11,7 +11,7 @@ import {itemBox, itemFrame, itemQuery, linkQueries, queryBox, target, titleField
 
 const scripts = 'site/scripts';
 // Loaded by the classic script tags in the head of the WORKSPACE; not modules
-const classic = ['workspace/color-mode.js', 'workspace/view-mode.js'];
+const classic = ['workspace/color-mode.js', 'workspace/view-mode.js', 'workspace/header-section.js'];
 
 /** Every module that `entry` imports, directly or not, itself included: paths in site/scripts/. */
 function modulesOf(entry: string, found = new Set<string>()): string[] {

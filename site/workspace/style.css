@@ -35,14 +35,14 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(-
 a { color: var(--link); }
 
 header { padding: 18px 0 6px; }
-.brand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-/* A wordmark: no fill, border or rounded corners, so it doesn't look like a button. */
-.brand-mark { color: var(--link); font-size: 1.6rem; font-weight: 700; line-height: 1.25; padding-right: 14px; border-right: 2px solid var(--field-line); }
-.brand p { font-style: italic; }
-h1 { font-size: 1.25rem; margin: 0; line-height: 1.25; }
-.brand p { margin: 0; color: var(--muted); font-size: .9rem; }
-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: .9rem; }
-nav [aria-current] { color: var(--ink); font-weight: 600; text-decoration: none; }
+/* The heading is one wordmark, "MedSyntax" bold and "Multi" regular and softer, with the line below it. A wordmark:
+   no fill, border or rounded corners, so it doesn't look like a button. */
+.brand { display: flex; flex-direction: column; gap: 4px; }
+h1 { color: var(--link); font-size: 1.6rem; font-weight: 700; margin: 0; line-height: 1.25; }
+.wordmark-multi { font-weight: normal; color: var(--muted); }
+.brand p { margin: 0; color: var(--muted); font-size: .9rem; font-style: italic; }
+/* "Report an issue", after the work-in-progress button: both are about the experimental state. */
+.issue-link { margin-left: 10px; }
 
 main.wrap { padding-top: 18px; padding-bottom: 90px; }
 /* Like the EDITOR's menu button (.dropbtn): 5px corners, dark orange on hover. */
@@ -128,39 +128,55 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .tips-hidden .icon-button:not(.tip-shown)::before, .tips-hidden .icon-button:not(.tip-shown)::after { visibility: hidden; }
 
 @media (max-width: 420px) {
-    .brand { gap: 6px 10px; }
-    .brand-mark { font-size: 1.15rem; padding-right: 10px; }
+    h1 { font-size: 1.3rem; }
 }
-/* The colour switch and the view switch (scripts/workspace/color-mode.js, view-mode.js). */
-/* Colours, View and the two help buttons side by side; they wrap on a narrow screen. Aligned at the top, so an open
-   help panel grows downwards and leaves the switches where they are. */
-.display-choices { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 24px; margin-top: 10px; }
+/* View and Database on one row; they wrap on a narrow screen. */
+.header-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; margin-top: 10px; font-size: .9rem; }
+/* The section "Links, colours & help" (scripts/workspace/header-section.js): open when <html> has
+   data-header-section="open", set in the head before the first paint. Collapsed, display: none also takes its
+   contents out of the Tab order and the accessibility tree. */
+/* A light box as wide as the items, also when collapsed: then it holds only the toggle, so it reads as a folded-up
+   panel, and opening it makes the box grow downwards. The toggle stays where it is. */
+.header-section { margin-top: 6px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 5px; font-size: .9rem; }
+:root[data-header-section="open"] .header-section { padding-bottom: 10px; }
+#header-section-toggle { font: inherit; color: var(--ink); background: none; border: 0; padding: 2px 0; cursor: pointer; }
+#header-section-toggle:hover { text-decoration: underline; }
+:root[data-header-section="open"] #header-section-toggle { font-weight: 600; }
+/* The arrow is drawn, not a character, so it stays out of the button's accessible name. */
+#header-section-toggle::before { content: ""; display: inline-block; margin: 0 .45em .1em .1em; border-left: .4em solid currentColor; border-block: .3em solid transparent; transition: transform .15s; }
+:root[data-header-section="open"] #header-section-toggle::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { #header-section-toggle::before { transition: none; } }
+#header-section-content { display: none; }
+/* The links, the colours, Keyboard keys manual and Scope editor manual each on a line of their own, in that order. */
+:root[data-header-section="open"] #header-section-content { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 24px; margin-top: 6px; padding-left: 1.1em; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
+/* The colour dropdown and the view switch (scripts/workspace/color-mode.js, view-mode.js). */
 :is(.color-modes, .view-modes) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: .9rem; }
-:is(#color-modes-label, #view-modes-label) { margin-right: 6px; }
-:is(.color-modes, .view-modes) label { position: relative; cursor: pointer; }
-:is(.color-modes, .view-modes) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-:is(.color-modes, .view-modes) label span { display: block; padding: 2px 10px; background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; }
-:is(.color-modes, .view-modes) label:hover input:not(:checked) + span { background: var(--hover); border-color: var(--hover); color: var(--hover-ink); }
-:is(.color-modes, .view-modes) input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-:is(.color-modes, .view-modes) input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+:is(.color-modes label, #view-modes-label) { margin-right: 6px; }
+/* The colour dropdown looks like the database choice. */
+:is(.color-modes, .database-control) select { font: inherit; color: var(--ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; padding: 2px 6px; cursor: pointer; }
+.color-modes select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.view-modes label { position: relative; cursor: pointer; }
+.view-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.view-modes label span { display: block; padding: 2px 10px; background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; }
+.view-modes label:hover input:not(:checked) + span { background: var(--hover); border-color: var(--hover); color: var(--hover-ink); }
+.view-modes input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.view-modes input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* The minimal view: no button that changes the list. display: none also takes them out of the Tab order and the
    accessibility tree. */
 :root[data-view="minimal"] :is(.item-head .actions, #add-first-item, #show-example, #show-multiline-example, #undo-toast) { display: none !important; }
 /* The database choice (scripts/workspace/workspace.js). */
-.database-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; font-size: .9rem; }
-.database-choice select { font: inherit; color: var(--ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; padding: 2px 6px; cursor: pointer; }
+.database-control { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .database-sub { color: var(--muted); }
-/* "Keyboard keys" and "Scope editor" side by side; an open one grows in place and leaves the other where it is. */
-/* In the row of .display-choices: it takes the rest of the line (at least 300px, else it wraps below), so an open
-   panel fills that space instead of jumping to a line of its own. */
-.header-help { display: flex; align-items: flex-start; gap: 8px 12px; flex: 1 1 300px; min-width: 0; }
-.header-help .keys:not([open]) { flex-shrink: 0; }
-@media (max-width: 600px) { .header-help { flex-wrap: wrap; } }
+/* "Keyboard keys manual" and below it "Scope editor manual", below the colours. */
+.header-help { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex-basis: 100%; min-width: 0; }
+/* Open, a panel takes the full width, so the animation can grow to it. */
+.header-help .keys[open] { align-self: stretch; }
 .keys { font-size: .9rem; }
 .keys summary { cursor: pointer; width: fit-content; padding: 3px 12px; background: var(--accent); color: var(--accent-ink); border-radius: 5px; }
 .keys summary:hover { background: var(--hover); color: var(--hover-ink); }
 .keys :is(ul, ol) { margin: 6px 0 0; padding-left: 20px; }
-.scope-manual img { display: block; width: min(560px, 100%); height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 5px; }
+.scope-manual img { display: block; width: min(917px, 100%); height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 5px; }
 .keys label { display: block; width: fit-content; margin-top: 6px; }
 
 .is-collapsed .item-editor { display: none; }

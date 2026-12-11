@@ -1,6 +1,6 @@
 // @ts-check
 import {test, expect} from './base-test';
-import {openItemBox, openWorkspace} from './helpers';
+import {openHeaderSection, openItemBox, openWorkspace, waitForItems} from './helpers';
 
 // WORKSPACE layout: screenshots, light, dark and greyscale. After an intended change:
 // npx playwright test workspace-layout --update-snapshots, look at the new images, and commit them.
@@ -15,12 +15,17 @@ for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const vi
             {title: 'With a warning', query: '(heart OR lung'},
             {title: 'Open query box', query: 'kidney OR renal'},
         ]);
-        // Light is the default; dark through the system setting, greyscale through the switch.
+        // Light is the default; dark through the system setting, greyscale as a stored choice. The dropdown is in the
+        // header section, which stays collapsed here.
         if (colorScheme === 'dark') {
             await page.emulateMedia({colorScheme: 'dark'});
-            await page.getByRole('radio', {name: 'System', exact: true}).check();
+            await page.evaluate(() => localStorage.setItem('medsyntaxqa-color-mode', 'system'));
         } else if (colorScheme === 'greyscale') {
-            await page.getByRole('radio', {name: 'Greyscale', exact: true}).check();
+            await page.evaluate(() => localStorage.setItem('medsyntaxqa-color-mode', 'greyscale'));
+        }
+        if (colorScheme !== 'light') {
+            await page.reload();
+            await waitForItems(page, 4);
         }
         if (view === 'minimal') {
             // No Edit query button: the box of item 4 stays closed.
@@ -36,3 +41,18 @@ for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const vi
         await expect(page).toHaveScreenshot(name, {fullPage: true, maxDiffPixelRatio: 0});
     });
 }
+
+// The header section "Links, colours & help" open, with Keyboard keys manual open in it, in light full view.
+test('WORKSPACE layout, light, header section open', async ({page}) => {
+    await openWorkspace(page, [{title: 'Heart', query: '(heart OR (cardiac AND lung)) AND child*[tiab]'}]);
+    await openHeaderSection(page);
+    await page.getByText('Keyboard keys manual', {exact: true}).click();
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#item-list iframe')].every((frame) =>
+        Math.abs((frame as HTMLIFrameElement).offsetHeight
+            - (frame as HTMLIFrameElement).contentDocument!.body.offsetHeight) < 3))).toBe(true);
+    // No focus outline or hover colour on the clicked toggles
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page).toHaveScreenshot('workspace-header-section-open-light.png', {fullPage: true, maxDiffPixelRatio: 0});
+});
