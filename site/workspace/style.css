@@ -55,7 +55,9 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .btn.danger:hover:enabled { background: var(--danger-bg); border-color: var(--danger-ink); color: var(--danger-ink); }
 
 #item-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
-.item { --item-line: var(--item-color); --card-line: var(--item-color); min-width: 0; }
+/* --item-color and --item-ink (the badge number: white or dark, for contrast) are set per item by refreshList in
+   workspace.js; this --item-ink is only the default before that, and lets editors resolve the name. */
+.item { --item-ink: var(--badge-dark-ink); --item-line: var(--item-color); --card-line: var(--item-color); min-width: 0; }
 /* A thick border in the full item colour (in dark mode too, like the number badge), stronger than the faded border
    around the visualisation inside it (../iframe.css). */
 .card { background: var(--card); border: 3px solid var(--card-line); border-radius: 10px; padding: 8px 10px; }
