@@ -44,7 +44,7 @@ h1 { color: var(--link); font-size: 1.6rem; font-weight: 700; margin: 0; line-he
 /* "Report an issue", after the work-in-progress button: both are about the experimental state. */
 .issue-link { margin-left: 10px; }
 
-main.wrap { padding-top: 18px; padding-bottom: 90px; }
+main.wrap { padding-top: 12px; padding-bottom: 90px; }
 /* Like the EDITOR's menu button (.dropbtn): 5px corners, dark orange on hover. */
 .btn { font: inherit; font-size: .9rem; color: var(--ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; padding: 5px 12px; min-height: 32px; cursor: pointer; }
 .btn:hover:enabled, a.btn:hover { background: var(--hover); border-color: var(--hover); color: var(--hover-ink); }
@@ -58,7 +58,7 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .item { --item-line: var(--item-color); --card-line: var(--item-color); min-width: 0; }
 /* A thick border in the full item colour (in dark mode too, like the number badge), stronger than the faded border
    around the visualisation inside it (../iframe.css). */
-.card { background: var(--card); border: 5px solid var(--card-line); border-radius: 10px; padding: 8px 10px; }
+.card { background: var(--card); border: 3px solid var(--card-line); border-radius: 10px; padding: 8px 10px; }
 /* As lines on a dark card, the darker colours must be lighter. */
 :root[data-theme="dark"] .item { --item-line: color-mix(in srgb, var(--item-color) 55%, white); }
 /* In light and dark the border fades from the top left: the full item colour in that corner, and the faded colour of
@@ -135,10 +135,12 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 /* The section "Links, colours & help" (scripts/workspace/header-section.js): open when <html> has
    data-header-section="open", set in the head before the first paint. Collapsed, display: none also takes its
    contents out of the Tab order and the accessibility tree. */
-/* A light box as wide as the items, also when collapsed: then it holds only the toggle, so it reads as a folded-up
-   panel, and opening it makes the box grow downwards. The toggle stays where it is. */
+/* A light box as wide as the items when open. Collapsed, only the toggle shows: the border is transparent (its top
+   and sides keep their width, so the toggle stays where it is), and the bottom border and padding go, so the buttons
+   below come closer. Opening it makes the box grow downwards. */
 .header-section { margin-top: 6px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 5px; font-size: .9rem; }
 :root[data-header-section="open"] .header-section { padding-bottom: 10px; }
+:root:not([data-header-section="open"]) .header-section { border-color: transparent; border-bottom-width: 0; padding-bottom: 0; }
 #header-section-toggle { font: inherit; color: var(--ink); background: none; border: 0; padding: 2px 0; cursor: pointer; }
 #header-section-toggle:hover { text-decoration: underline; }
 :root[data-header-section="open"] #header-section-toggle { font-weight: 600; }
