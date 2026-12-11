@@ -34,13 +34,17 @@ test.describe('WORKSPACE', () => {
         expect(errors).toEqual([]);
     });
 
-    test('the header shows the animated scope editor manual next to the keyboard keys', async ({page}) => {
+    test('the header shows the animated scope editor manual below the keyboard keys manual', async ({page}) => {
         await openHeaderSection(page);
         const keys = page.locator('summary', {hasText: 'Keyboard keys manual'});
         const manual = page.locator('summary', {hasText: 'Scope editor manual'});
         const animation = page.locator('.scope-manual img');
         await expect(manual).toBeVisible();
-        expect((await manual.boundingBox())!.y).toBe((await keys.boundingBox())!.y);
+        // One below the other, aligned on the left.
+        const keysBox = (await keys.boundingBox())!;
+        const manualBox = (await manual.boundingBox())!;
+        expect(manualBox.y).toBeGreaterThanOrEqual(keysBox.y + keysBox.height);
+        expect(Math.abs(manualBox.x - keysBox.x)).toBeLessThan(1);
         await expect(animation).toBeHidden();
 
         await manual.click();
