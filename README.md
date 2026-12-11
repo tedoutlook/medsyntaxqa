@@ -19,7 +19,7 @@ Links hold their state in the URL (compressed with LZString), so nothing is stor
 
 ## Development
 
-The site is plain HTML, CSS and JavaScript (ES modules, with jQuery), with no build step and no framework. Everything that is published is in `site/`.
+The site is plain HTML, CSS and JavaScript (ES modules, with jQuery), with no build step and no framework: `site/` is served as it is. Everything that is published comes from `site/` (see [Deployment](#deployment) for the versioned copy).
 
 ### Requirements
 
