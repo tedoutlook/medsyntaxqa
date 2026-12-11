@@ -45,7 +45,7 @@ The WORKSPACE has many buttons: up to eleven icons in every card header, an Add 
 | VIEW-7 | In minimal, the Add button below every card (ITEM-16), "+ Add query at the top", "Show example", "Show a multiline search example" (ITEM-15) and Undo (ITEM-2) are gone. | Must |
 | VIEW-8 | Gone means out of the Tab order and out of the accessibility tree too (`hidden` or `display: none`), not just invisible. | Must |
 | VIEW-9 | In minimal, the user can still edit titles in the card header (ITEM-14), and queries through the scope editor, the query box (ITEM-11, but see VIEW-15) and the input of an empty item. References, their chips and warnings, and the database warnings work as in full. | Must |
-| VIEW-10 | The rest of the header stays in minimal: the database choice, the colour switch, the links and the work-in-progress button. | Must |
+| VIEW-10 | The rest of the header stays in minimal: the database choice, the colour dropdown, the links and the work-in-progress button. | Must |
 | VIEW-11 | Switching to minimal expands every collapsed item. They stay expanded when the user switches back to full. | Must |
 | VIEW-12 | Switching to minimal ends a pending Undo, as add does (ITEM-3). Its message is gone, also after switching back. | Must |
 | VIEW-13 | A WORKSPACE without items, or with only clear items, is one clear item in minimal too (ITEM-5, ITEM-10), and the user can type its query and title. The example buttons don't show, even though every item is clear. | Must |

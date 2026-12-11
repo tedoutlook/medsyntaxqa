@@ -46,8 +46,7 @@ applyTheme();
 systemIsDark.addEventListener('change', applyTheme);
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('input[name="color-mode"]').forEach((radio) => {
-        radio.checked = radio.value === colorMode;
-        radio.addEventListener('change', () => setColorMode(radio.value));
-    });
+    const colorModeChoice = document.getElementById('color-mode');
+    colorModeChoice.value = colorMode;
+    colorModeChoice.addEventListener('change', () => setColorMode(colorModeChoice.value));
 });

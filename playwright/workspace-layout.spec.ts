@@ -15,12 +15,12 @@ for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const vi
             {title: 'With a warning', query: '(heart OR lung'},
             {title: 'Open query box', query: 'kidney OR renal'},
         ]);
-        // Light is the default; dark through the system setting, greyscale through the switch.
+        // Light is the default; dark through the system setting, greyscale through the dropdown.
         if (colorScheme === 'dark') {
             await page.emulateMedia({colorScheme: 'dark'});
-            await page.getByRole('radio', {name: 'System', exact: true}).check();
+            await page.getByLabel('Colours', {exact: true}).selectOption('system');
         } else if (colorScheme === 'greyscale') {
-            await page.getByRole('radio', {name: 'Greyscale', exact: true}).check();
+            await page.getByLabel('Colours', {exact: true}).selectOption('greyscale');
         }
         if (view === 'minimal') {
             // No Edit query button: the box of item 4 stays closed.

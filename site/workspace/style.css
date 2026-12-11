@@ -131,24 +131,29 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
     .brand { gap: 6px 10px; }
     .brand-mark { font-size: 1.15rem; padding-right: 10px; }
 }
-/* The colour switch and the view switch (scripts/workspace/color-mode.js, view-mode.js). */
-/* Colours, View and the two help buttons side by side; they wrap on a narrow screen. Aligned at the top, so an open
+/* The colour dropdown and the view switch (scripts/workspace/color-mode.js, view-mode.js). */
+/* View and the two help buttons side by side; they wrap on a narrow screen. Aligned at the top, so an open
    help panel grows downwards and leaves the switches where they are. */
 .display-choices { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 24px; margin-top: 10px; }
 :is(.color-modes, .view-modes) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: .9rem; }
-:is(#color-modes-label, #view-modes-label) { margin-right: 6px; }
-:is(.color-modes, .view-modes) label { position: relative; cursor: pointer; }
-:is(.color-modes, .view-modes) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-:is(.color-modes, .view-modes) label span { display: block; padding: 2px 10px; background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; }
-:is(.color-modes, .view-modes) label:hover input:not(:checked) + span { background: var(--hover); border-color: var(--hover); color: var(--hover-ink); }
-:is(.color-modes, .view-modes) input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-:is(.color-modes, .view-modes) input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+:is(.color-modes label, #view-modes-label) { margin-right: 6px; }
+/* The colour dropdown looks like the database choice. */
+:is(.color-modes, .database-choice) select { font: inherit; color: var(--ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; padding: 2px 6px; cursor: pointer; }
+.color-modes select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.view-modes label { position: relative; cursor: pointer; }
+.view-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.view-modes label span { display: block; padding: 2px 10px; background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; }
+.view-modes label:hover input:not(:checked) + span { background: var(--hover); border-color: var(--hover); color: var(--hover-ink); }
+.view-modes input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.view-modes input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* The minimal view: no button that changes the list. display: none also takes them out of the Tab order and the
    accessibility tree. */
 :root[data-view="minimal"] :is(.item-head .actions, #add-first-item, #show-example, #show-multiline-example, #undo-toast) { display: none !important; }
 /* The database choice (scripts/workspace/workspace.js). */
-.database-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; font-size: .9rem; }
-.database-choice select { font: inherit; color: var(--ink); background: var(--box); border: 1px solid var(--field-line); border-radius: 5px; padding: 2px 6px; cursor: pointer; }
+/* The database and the colours side by side, as far apart as the controls of .display-choices; the colours wrap
+   below on a narrow screen. */
+.database-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; margin-top: 10px; font-size: .9rem; }
+.database-control { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .database-sub { color: var(--muted); }
 /* "Keyboard keys" and "Scope editor" side by side; an open one grows in place and leaves the other where it is. */
 /* In the row of .display-choices: it takes the rest of the line (at least 300px, else it wraps below), so an open

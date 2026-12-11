@@ -42,20 +42,13 @@
             </div>
         </div>
         <nav aria-label="MedSyntax tools">
-            <a href="../index.html" target="_blank" rel="noopener">MedSyntax Editor</a>
+            <a href="https://www.medsyntax.org" target="_blank" rel="noopener">MedSyntax Editor</a>
             <a aria-current="page">MedSyntaxMulti</a>
             <a href="https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/" target="_blank" rel="noopener">MedSyntax Framework</a>
             <a href="https://github.com/tedgrm/medsyntaxexperimental/issues" target="_blank" rel="noopener">Report an issue</a>
         </nav>
-        <!-- Colours, View and the two help buttons on one line; they wrap on a narrow screen. -->
+        <!-- View and the two help buttons on one line; they wrap on a narrow screen. -->
         <div class="display-choices">
-            <div class="color-modes" role="radiogroup" aria-labelledby="color-modes-label">
-                <span id="color-modes-label">Colours</span>
-                <label><input type="radio" name="color-mode" value="system"><span>System</span></label>
-                <label><input type="radio" name="color-mode" value="light" checked><span>Light</span></label>
-                <label><input type="radio" name="color-mode" value="dark"><span>Dark</span></label>
-                <label><input type="radio" name="color-mode" value="greyscale"><span>Greyscale</span></label>
-            </div>
             <!-- Minimal: no button that changes the list (scripts/workspace/view-mode.js, workspace.js). -->
             <div class="view-modes" role="radiogroup" aria-labelledby="view-modes-label">
                 <span id="view-modes-label">View</span>
@@ -88,13 +81,26 @@
             </details>
             </div>
         </div>
-        <!-- One database for every query: the items check their syntax against it (../scripts/databases.js). -->
+        <!-- One database for every query: the items check their syntax against it (../scripts/databases.js). The colours
+             of the page and its items sit beside it. -->
         <div class="database-choice">
-            <label for="database-choice">Database</label>
-            <select id="database-choice" aria-describedby="database-choice-sub">
-                <option value="">No database</option>
-            </select>
-            <span id="database-choice-sub" class="database-sub">No syntax checks for a database</span>
+            <div class="database-control">
+                <label for="database-choice">Database</label>
+                <select id="database-choice" aria-describedby="database-choice-sub">
+                    <option value="">No database</option>
+                </select>
+                <span id="database-choice-sub" class="database-sub">No syntax checks for a database</span>
+            </div>
+            <!-- Light is the default (scripts/workspace/color-mode.js). -->
+            <div class="color-modes">
+                <label for="color-mode">Colours</label>
+                <select id="color-mode">
+                    <option value="light" selected>Light</option>
+                    <option value="dark">Dark</option>
+                    <option value="greyscale">Greyscale</option>
+                    <option value="system">System</option>
+                </select>
+            </div>
         </div>
     </div>
 </header>

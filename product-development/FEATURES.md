@@ -17,7 +17,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
   - Proximity/NEAR operators
   - Embase-style field syntax
 - Colour or greyscale display mode
-- Menu with contact, issues, licence, the MedSyntax Framework, the WORKSPACE and PicoMedSyntax, the MedSyntax Framework and the WORKSPACE also as links next to the menu button (not in items); the WORKSPACE header links to the EDITOR, the MedSyntax Framework and the issues
+- Menu with contact, issues, licence, the MedSyntax Framework, the WORKSPACE and PicoMedSyntax, the MedSyntax Framework and the WORKSPACE also as links next to the menu button (not in items); the WORKSPACE header links to www.medsyntax.org (as "MedSyntax Editor"), the MedSyntax Framework and the issues
 
 ## Syntax checks (warnings)
 - Unbalanced `(` / `)` brackets
@@ -56,7 +56,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - The classic look of the EDITOR (light grey, whitesmoke, Tahoma, dark orange hover) with a charcoal accent, also in dark mode, where the visualisation and an empty item's input are on dark paper
 - Title per item in its card header, and a Show example button with four PICO queries while every item is clear
 - Items and the header fill the width of the window, also when zoomed out (no maximum width)
-- Number and colour per item; a switch for system, light (the default), dark or greyscale colours, remembered in the browser
+- Number and colour per item; a dropdown for light (the default), dark, greyscale or system colours, next to the database choice, remembered in the browser
 - The query box shows while editing; otherwise only the visualisation
 - An empty item has no query box but the scope editor's input: Enter enters the query, Escape, Tab or a click outside cancels, unbalanced brackets or quotes keep it open (tests: `workspace-empty-item.spec.ts`)
 - Opening the page or loading an example leaves nothing selected; a number key or Tab starts keyboard navigation

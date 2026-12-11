@@ -163,7 +163,7 @@ test.describe('WORKSPACE number keys', () => {
     test('from a card button, the colour switch and an item without focus in its tree', async ({page}) => {
         await button(page, 'Duplicate query 1').focus();
         await press(page, '2', 1, topB);
-        await page.getByRole('radio', {name: 'Light', exact: true}).focus();
+        await page.getByLabel('Colours', {exact: true}).focus();
         await press(page, '3', 2, topC);
         await itemFrame(page, 2).locator('body').evaluate(() => (document.activeElement as HTMLElement).blur());
         await expect.poll(() => currentNode(page)).toBe('');
@@ -812,14 +812,20 @@ test.describe('WORKSPACE keyboard navigation', () => {
         }
     });
 
-    test('the arrow keys change the colours, without moving through items', async ({page}) => {
-        await page.getByRole('radio', {name: 'Light', exact: true}).focus();
-        for (const name of ['Dark', 'Greyscale']) {
-            await page.keyboard.press('ArrowRight');
-            await expect(page.getByRole('radio', {name, exact: true})).toBeChecked();
-            await expect(page.getByRole('radio', {name, exact: true})).toBeFocused();
-            await expect(page.locator('html')).toHaveAttribute('data-theme', name.toLowerCase());
+    // A <select> handles its own arrow keys, differently per browser (WebKit on macOS opens its menu), so they are not
+    // pressed here.
+    test('the colour dropdown keeps the focus: the item keys do nothing on it, and a choice moves no item', async ({page}) => {
+        const colours = page.getByLabel('Colours', {exact: true});
+        await colours.focus();
+        for (const key of ['t', 'Escape']) {
+            await page.keyboard.press(key);
+            await expect(colours).toBeFocused();
+            await expect(colours).toHaveValue('light');
         }
+        await colours.selectOption('dark');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await expect(colours).toBeFocused();
+        expect(await currentNode(page)).toBe('');
     });
 
     test('the marker of an item or scope is dashes in the item colour on white with a glow, and takes no space', async ({page}) => {
