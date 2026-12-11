@@ -1,7 +1,7 @@
 // @ts-check
 import {test, expect, type Page} from './base-test';
 import {
-    emptyItemInput, enterItemQuery, itemBox, itemFrame, itemQuery, linkQueries, openItemBox, openWorkspace, waitForItems, workspaceItem,
+    emptyItemInput, enterItemQuery, itemBox, itemFrame, itemQuery, linkQueries, openHeaderSection, openItemBox, openWorkspace, waitForItems, workspaceItem,
     workspaceItems, workspaceEditMode, withModule,
 } from './helpers';
 
@@ -35,6 +35,7 @@ test.describe('WORKSPACE', () => {
     });
 
     test('the header shows the animated scope editor manual next to the keyboard keys', async ({page}) => {
+        await openHeaderSection(page);
         const keys = page.locator('summary', {hasText: 'Keyboard keys'});
         const manual = page.locator('summary', {hasText: 'Scope editor'});
         const animation = page.locator('.scope-manual img');

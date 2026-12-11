@@ -48,7 +48,7 @@ test.describe('the view switch', () => {
         await expect.poll(() => linkView(page)).toBe('minimal');
         // The rest of the header stays.
         await expect(page.getByLabel('Database', {exact: true})).toBeVisible();
-        await expect(page.getByLabel('Colours', {exact: true})).toBeVisible();
+        await expect(page.getByRole('button', {name: 'Links, colours & help', exact: true})).toBeVisible();
         // Tab: a card's title, then its item, then the next title.
         await titleField(page, 0).focus();
         await page.keyboard.press('Tab');

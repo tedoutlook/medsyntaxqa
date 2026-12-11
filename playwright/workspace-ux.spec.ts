@@ -2,7 +2,7 @@
 import {test, expect, type Page} from './base-test';
 import {
     answerUnfinishedEdit, captureAlerts, emptyItemInput, enterItemQuery, enterItemTitle, enterQuery, itemBox, itemFrame, itemQuery, linkQueries, linkTitles,
-    openItemBox, openWorkspace, removalPrompts, stableMiddle, titleField, waitForItems, workspaceItem, workspaceItems, workspaceEditMode,
+    openHeaderSection, openItemBox, openWorkspace, removalPrompts, stableMiddle, titleField, waitForItems, workspaceItem, workspaceItems, workspaceEditMode,
 } from './helpers';
 
 // WORKSPACE UX: product-development/workspace-ux.md. The numbers are its scenarios; 14-17 are in
@@ -848,6 +848,9 @@ test.describe('WORKSPACE style', () => {
         await page.goto('/workspace/');
         await expect(page.getByRole('heading', {level: 1})).toHaveText('MedSyntaxMulti');
         await expect(page.getByText('Workspace for multiline searches')).toBeVisible();
+        // "Report an issue" shows at once; the other links are in the header section.
+        await expect(page.getByRole('link', {name: 'Report an issue', exact: true})).toBeVisible();
+        await openHeaderSection(page);
         const links = [
             ['MedSyntax Editor', 'https://www.medsyntax.org'],
             ['MedSyntax Framework', 'https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/'],
@@ -881,6 +884,7 @@ test.describe('WORKSPACE style', () => {
         await openWorkspace(page, [A]);
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(211, 211, 211)');
         await page.emulateMedia({colorScheme: 'dark'});
+        await openHeaderSection(page);
         await page.getByLabel('Colours', {exact: true}).selectOption('system');
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
         await expect(itemFrame(page, 0).locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
@@ -937,7 +941,10 @@ test.describe('WORKSPACE style', () => {
 
 test.describe('WORKSPACE colour switch', () => {
     const colours = (page: Page) => page.getByLabel('Colours', {exact: true});
-    const choose = (page: Page, name: string) => colours(page).selectOption({label: name});
+    const choose = async (page: Page, name: string) => {
+        await openHeaderSection(page); // Colours is in it
+        await colours(page).selectOption({label: name});
+    };
     const expectChoice = (page: Page, name: string) => expect(colours(page)).toHaveValue(name.toLowerCase());
     const key = 'medsyntaxqa-color-mode';
 

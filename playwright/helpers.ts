@@ -179,6 +179,21 @@ export async function enterItemTitle(page: Page, n: number, title: string) {
     await titleField(page, n).fill(title);
 }
 
+/** The toggle of the WORKSPACE header's section "Links, colours & help". */
+export const headerSectionToggle = (page: Page) => page.getByRole('button', {name: 'Links, colours & help', exact: true});
+
+/**
+ * Open the WORKSPACE header's section "Links, colours & help" (the tool links, Colours, Keyboard keys and Scope
+ * editor), if it isn't open yet. It stays open after a reload (localStorage).
+ */
+export async function openHeaderSection(page: Page) {
+    const toggle = headerSectionToggle(page);
+    if (await toggle.getAttribute('aria-expanded') !== 'true') {
+        await toggle.click();
+    }
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
 /** Open a WORKSPACE with these items in its link, and wait for them. */
 export async function openWorkspace(page: Page, items: {title?: string, query?: string}[]) {
     removalPrompts(page);

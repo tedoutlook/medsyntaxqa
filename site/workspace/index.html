@@ -8,6 +8,7 @@
     <title>MedSyntaxMulti</title>
     <script src="../scripts/workspace/color-mode.js"></script>
     <script src="../scripts/workspace/view-mode.js"></script>
+    <script src="../scripts/workspace/header-section.js"></script>
     <link rel="stylesheet" href="style.css">
     <!-- Every module of this page (main.js and all it imports), so the browser loads them at once instead of level by
          level. Keep it the same as the imports: a missing one only loads later. -->
@@ -38,52 +39,19 @@
             <span class="brand-mark">MedSyntax</span>
             <div>
                 <h1>MedSyntaxMulti</h1>
-                <p>Workspace for multiline searches <button type="button" id="show-wip-notice" aria-haspopup="dialog">v0.2 · work in progress</button></p>
+                <p>Workspace for multiline searches <button type="button" id="show-wip-notice" aria-haspopup="dialog">v0.2 · work in progress</button>
+                    <a class="issue-link" href="https://github.com/tedgrm/medsyntaxexperimental/issues" target="_blank" rel="noopener">Report an issue</a></p>
             </div>
         </div>
-        <nav aria-label="MedSyntax tools">
-            <a href="https://www.medsyntax.org" target="_blank" rel="noopener">MedSyntax Editor</a>
-            <a aria-current="page">MedSyntaxMulti</a>
-            <a href="https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/" target="_blank" rel="noopener">MedSyntax Framework</a>
-            <a href="https://github.com/tedgrm/medsyntaxexperimental/issues" target="_blank" rel="noopener">Report an issue</a>
-        </nav>
-        <!-- View and the two help buttons on one line; they wrap on a narrow screen. -->
-        <div class="display-choices">
+        <!-- What decides how the list looks and which warnings show: View and Database, on one row. -->
+        <div class="header-choices">
             <!-- Minimal: no button that changes the list (scripts/workspace/view-mode.js, workspace.js). -->
             <div class="view-modes" role="radiogroup" aria-labelledby="view-modes-label">
                 <span id="view-modes-label">View</span>
                 <label><input type="radio" name="view-mode" value="full" checked><span>Full</span></label>
                 <label><input type="radio" name="view-mode" value="minimal"><span>Minimal</span></label>
             </div>
-            <div class="header-help">
-            <details class="keys">
-                <summary>Keyboard keys</summary>
-                <p>Type the number of a query, or press Tab until a query (or an item without a valid query) has a dashed outline. Then:</p>
-                <ul>
-                    <li><b>Alt+Up / Alt+Down</b>: previous / next item, from an item or a scope. A collapsed item expands.</li>
-                    <li><b>Down / Up</b>: into the query or scope / out of it. <b>Left / Right</b>: previous / next scope, or out of the scope around them if there is none; on a whole query, its last / first scope.</li>
-                    <li><b>Enter</b>: edit the outlined query or scope. Enter then confirms, Escape or Tab cancels. An empty query goes to its input; a query with an error opens its query box instead.</li>
-                    <li><b>T</b>: on a whole query or an item, go to the title. <b>Escape</b> in the title or query: back to the whole query.</li>
-                    <li><b>1, 2, 3 …</b>: the query with that number, from anywhere except a text field. For 12, type 1 and 2 quickly.</li>
-                </ul>
-                <label><input type="checkbox" id="number-keys" checked> Number keys work on the whole page</label>
-            </details>
-            <!-- The EDITOR's animated manual of the scope editor (../medsyntax_demo_1.gif, also in ../index.html). -->
-            <details class="keys scope-manual">
-                <summary>Scope editor</summary>
-                <img src="../medsyntax_demo_1.gif" width="917" height="563" loading="lazy"
-                     alt="Animation: hover over a query to pick a scope, click to edit it, press Enter to confirm">
-                <ol>
-                    <li><b>Hover</b> over a query: the highlighted part is the scope you will edit.</li>
-                    <li><b>Click</b> to open the edit field for that scope, and type.</li>
-                    <li><b>Enter</b> confirms the edit. <b>Click outside</b> or <b>Escape</b> cancels it.</li>
-                </ol>
-            </details>
-            </div>
-        </div>
-        <!-- One database for every query: the items check their syntax against it (../scripts/databases.js). The colours
-             of the page and its items sit beside it. -->
-        <div class="database-choice">
+            <!-- One database for every query: the items check their syntax against it (../scripts/databases.js). -->
             <div class="database-control">
                 <label for="database-choice">Database</label>
                 <select id="database-choice" aria-describedby="database-choice-sub">
@@ -91,15 +59,53 @@
                 </select>
                 <span id="database-choice-sub" class="database-sub">No syntax checks for a database</span>
             </div>
-            <!-- Light is the default (scripts/workspace/color-mode.js). -->
-            <div class="color-modes">
-                <label for="color-mode">Colours</label>
-                <select id="color-mode">
-                    <option value="light" selected>Light</option>
-                    <option value="dark">Dark</option>
-                    <option value="greyscale">Greyscale</option>
-                    <option value="system">System</option>
-                </select>
+        </div>
+        <!-- The rest, collapsed unless the user opened it: remembered in the browser (scripts/workspace/header-section.js,
+             which also shows it open before the first paint). -->
+        <div class="header-section">
+            <button type="button" id="header-section-toggle" aria-expanded="false" aria-controls="header-section-content">Links, colours &amp; help</button>
+            <div id="header-section-content">
+                <nav aria-label="MedSyntax tools">
+                    <a href="https://www.medsyntax.org" target="_blank" rel="noopener">MedSyntax Editor</a>
+                    <a aria-current="page">MedSyntaxMulti</a>
+                    <a href="https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/" target="_blank" rel="noopener">MedSyntax Framework</a>
+                </nav>
+                <!-- Light is the default (scripts/workspace/color-mode.js). -->
+                <div class="color-modes">
+                    <label for="color-mode">Colours</label>
+                    <select id="color-mode">
+                        <option value="light" selected>Light</option>
+                        <option value="dark">Dark</option>
+                        <option value="greyscale">Greyscale</option>
+                        <option value="system">System</option>
+                    </select>
+                </div>
+                <!-- Each remembers whether it is open (header-section.js). -->
+                <div class="header-help">
+                    <details class="keys keys-help">
+                        <summary>Keyboard keys</summary>
+                        <p>Type the number of a query, or press Tab until a query (or an item without a valid query) has a dashed outline. Then:</p>
+                        <ul>
+                            <li><b>Alt+Up / Alt+Down</b>: previous / next item, from an item or a scope. A collapsed item expands.</li>
+                            <li><b>Down / Up</b>: into the query or scope / out of it. <b>Left / Right</b>: previous / next scope, or out of the scope around them if there is none; on a whole query, its last / first scope.</li>
+                            <li><b>Enter</b>: edit the outlined query or scope. Enter then confirms, Escape or Tab cancels. An empty query goes to its input; a query with an error opens its query box instead.</li>
+                            <li><b>T</b>: on a whole query or an item, go to the title. <b>Escape</b> in the title or query: back to the whole query.</li>
+                            <li><b>1, 2, 3 …</b>: the query with that number, from anywhere except a text field. For 12, type 1 and 2 quickly.</li>
+                        </ul>
+                        <label><input type="checkbox" id="number-keys" checked> Number keys work on the whole page</label>
+                    </details>
+                    <!-- The EDITOR's animated manual of the scope editor (../medsyntax_demo_1.gif, also in ../index.html). -->
+                    <details class="keys scope-manual">
+                        <summary>Scope editor</summary>
+                        <img src="../medsyntax_demo_1.gif" width="917" height="563" loading="lazy"
+                             alt="Animation: hover over a query to pick a scope, click to edit it, press Enter to confirm">
+                        <ol>
+                            <li><b>Hover</b> over a query: the highlighted part is the scope you will edit.</li>
+                            <li><b>Click</b> to open the edit field for that scope, and type.</li>
+                            <li><b>Enter</b> confirms the edit. <b>Click outside</b> or <b>Escape</b> cancels it.</li>
+                        </ol>
+                    </details>
+                </div>
             </div>
         </div>
     </div>

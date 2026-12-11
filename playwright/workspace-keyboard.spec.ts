@@ -1,7 +1,7 @@
 // @ts-check
 import {test, expect, type Page} from './base-test';
 import {
-    captureAlerts, emptyItemInput, itemBox, itemFrame, itemQuery, linkQueries, normalise, openWorkspace, titleField,
+    captureAlerts, emptyItemInput, itemBox, itemFrame, itemQuery, linkQueries, normalise, openHeaderSection, openWorkspace, titleField,
     waitForItems, workspaceItem, workspaceEditMode, withModule,
 } from './helpers';
 
@@ -163,6 +163,7 @@ test.describe('WORKSPACE number keys', () => {
     test('from a card button, the colour switch and an item without focus in its tree', async ({page}) => {
         await button(page, 'Duplicate query 1').focus();
         await press(page, '2', 1, topB);
+        await openHeaderSection(page);
         await page.getByLabel('Colours', {exact: true}).focus();
         await press(page, '3', 2, topC);
         await itemFrame(page, 2).locator('body').evaluate(() => (document.activeElement as HTMLElement).blur());
@@ -259,12 +260,13 @@ test.describe('WORKSPACE number keys', () => {
 
     test('switched off, they work only in navigation mode, also after a reload', async ({page}) => {
         const numberKeys = page.getByRole('checkbox', {name: 'Number keys work on the whole page'});
+        await openHeaderSection(page);
         await page.getByText('Keyboard keys').click();
         await expect(numberKeys).toBeChecked();
         await numberKeys.uncheck();
         await page.reload();
         await waitForItems(page, 3);
-        await page.getByText('Keyboard keys').click();
+        // The header section and Keyboard keys are still open.
         await expect(numberKeys).not.toBeChecked();
         const duplicate = button(page, 'Duplicate query 1');
         await duplicate.focus();
@@ -813,15 +815,14 @@ test.describe('WORKSPACE keyboard navigation', () => {
     });
 
     // A <select> handles its own arrow keys, differently per browser (WebKit on macOS opens its menu), so they are not
-    // pressed here.
+    // pressed here. Escape collapses the header section it is in (workspace-header-section.spec.ts).
     test('the colour dropdown keeps the focus: the item keys do nothing on it, and a choice moves no item', async ({page}) => {
+        await openHeaderSection(page);
         const colours = page.getByLabel('Colours', {exact: true});
         await colours.focus();
-        for (const key of ['t', 'Escape']) {
-            await page.keyboard.press(key);
-            await expect(colours).toBeFocused();
-            await expect(colours).toHaveValue('light');
-        }
+        await page.keyboard.press('t');
+        await expect(colours).toBeFocused();
+        await expect(colours).toHaveValue('light');
         await colours.selectOption('dark');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
         await expect(colours).toBeFocused();

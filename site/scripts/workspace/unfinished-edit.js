@@ -118,10 +118,12 @@ export function askBeforeScopeEdit(itemWindow) {
 }
 
 export function setUpUnfinishedEdit() {
-    // Before every other click handler.
+    // Before every other click handler. Not for the header section's toggle: it changes nothing in the list
+    // (header-section.js).
     document.addEventListener('click', (event) => {
         const button = event.target.closest && event.target.closest('button, input[name="view-mode"]');
-        if (!button || button === unfinishedEditReplay || button.closest('dialog') || !items.some(openScopeEdit)) {
+        if (!button || button === unfinishedEditReplay || button.id === 'header-section-toggle' || button.closest('dialog')
+            || !items.some(openScopeEdit)) {
             return;
         }
         event.preventDefault();
