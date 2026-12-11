@@ -36,8 +36,8 @@ test.describe('WORKSPACE', () => {
 
     test('the header shows the animated scope editor manual next to the keyboard keys', async ({page}) => {
         await openHeaderSection(page);
-        const keys = page.locator('summary', {hasText: 'Keyboard keys'});
-        const manual = page.locator('summary', {hasText: 'Scope editor'});
+        const keys = page.locator('summary', {hasText: 'Keyboard keys manual'});
+        const manual = page.locator('summary', {hasText: 'Scope editor manual'});
         const animation = page.locator('.scope-manual img');
         await expect(manual).toBeVisible();
         expect((await manual.boundingBox())!.y).toBe((await keys.boundingBox())!.y);

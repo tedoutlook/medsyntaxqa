@@ -183,8 +183,8 @@ export async function enterItemTitle(page: Page, n: number, title: string) {
 export const headerSectionToggle = (page: Page) => page.getByRole('button', {name: 'Links, colours & help', exact: true});
 
 /**
- * Open the WORKSPACE header's section "Links, colours & help" (the tool links, Colours, Keyboard keys and Scope
- * editor), if it isn't open yet. It stays open after a reload (localStorage).
+ * Open the WORKSPACE header's section "Links, colours & help" (the tool links, Colours, Keyboard keys manual and Scope
+ * editor manual), if it isn't open yet. It stays open after a reload (localStorage).
  */
 export async function openHeaderSection(page: Page) {
     const toggle = headerSectionToggle(page);

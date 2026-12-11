@@ -849,12 +849,12 @@ test.describe('WORKSPACE style', () => {
         await expect(page.getByRole('heading', {level: 1})).toHaveText('MedSyntaxMulti');
         await expect(page.getByText('Workspace for multiline searches')).toBeVisible();
         // "Report an issue" shows at once; the other links are in the header section.
-        await expect(page.getByRole('link', {name: 'Report an issue', exact: true})).toBeVisible();
+        await expect(page.getByRole('link', {name: 'Report an issue (opens in a new tab)', exact: true})).toBeVisible();
         await openHeaderSection(page);
         const links = [
-            ['MedSyntax Editor', 'https://www.medsyntax.org'],
-            ['MedSyntax Framework', 'https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/'],
-            ['Report an issue', 'https://github.com/tedgrm/medsyntaxexperimental/issues'],
+            ['MedSyntax Editor (opens in a new tab)', 'https://www.medsyntax.org'],
+            ['MedSyntax Framework (opens in a new tab)', 'https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/'],
+            ['Report an issue (opens in a new tab)', 'https://github.com/tedgrm/medsyntaxexperimental/issues'],
         ];
         for (const [name, href] of links) {
             const link = page.getByRole('link', {name, exact: true});

@@ -8,7 +8,7 @@ The WORKSPACE's header takes up a lot of space and attention: the tool links, Vi
 
 ## Decisions
 
-- **In the section:** the links MedSyntax Editor, MedSyntaxMulti (the current page) and MedSyntax Framework, the Colours dropdown, and the two help disclosures Keyboard keys and Scope editor.
+- **In the section:** the links MedSyntax Editor and MedSyntax Framework, the Colours dropdown, and the two help disclosures Keyboard keys manual and Scope editor manual.
 - **Stays visible:** the brand, the heading, "Workspace for multiline searches", the work-in-progress button, "Report an issue", View and Database. View and Database decide what the list looks like and which warnings show, so hiding them would hide why the page looks as it does.
 - "Report an issue" moves next to the work-in-progress button: both are about the experimental state of the WORKSPACE.
 - View and Database share one row.
@@ -29,7 +29,7 @@ The WORKSPACE's header takes up a lot of space and attention: the tool links, Vi
 
 | ID | Requirement | Priority |
 |---|---|---|
-| HDR-1 | The header shows, always: the brand mark, the heading MedSyntaxMulti, the line "Workspace for multiline searches" with the work-in-progress button and, after it, the "Report an issue" link (same address, new tab, as now). This changes STYLE-1: the link to the EDITOR is in the section. | Must |
+| HDR-1 | The header shows, always: the heading MedSyntaxMulti as one wordmark ("MedSyntax" bold, "Multi" regular and softer; it replaces the separate brand mark), the line "Workspace for multiline searches" with the work-in-progress button and, after it, the "Report an issue" link (same address, new tab, as now). This changes STYLE-1: the link to the EDITOR is in the section. | Must |
 | HDR-2 | Below it, View and Database are on one row, in that order. They wrap onto two lines on a narrow screen, never sideways (A11Y-7). This changes VIEW-1: View is no longer next to the colour dropdown. | Must |
 | HDR-3 | The section's toggle is the last line of the header, below View and Database. | Must |
 
@@ -38,7 +38,7 @@ The WORKSPACE's header takes up a lot of space and attention: the tool links, Vi
 | ID | Requirement | Priority |
 |---|---|---|
 | HDR-4 | The toggle reads "Links, colours & help", with an arrow that shows whether the section is open, like the help disclosures now. Its accessible name is that text; its state is announced as expanded or collapsed. | Must |
-| HDR-5 | Open, the section shows, in this order: the three tool links (MedSyntaxMulti marked as the current page), the Colours dropdown, and the Keyboard keys and Scope editor disclosures. Collapsed, none of them is in the Tab order or the accessibility tree. | Must |
+| HDR-5 | Open, the section shows, in this order: the two tool links (MedSyntax Editor and MedSyntax Framework; the WORKSPACE doesn't link to itself), the Colours dropdown, and the Keyboard keys manual and Scope editor manual disclosures. Collapsed, none of them is in the Tab order or the accessibility tree. | Must |
 | HDR-6 | Keyboard keys and Scope editor keep their contents and behaviour, including the "Number keys work on the whole page" switch. Each is collapsed for a new visitor; after that, opening or collapsing it is remembered in the browser (`localStorage`, one key each), as HDR-7 says for the section. Collapsing the section hides them, open or not; opening it again, or a reload, shows them as they were. | Must |
 | HDR-7 | A new visitor sees the section collapsed. Opening or collapsing it is remembered in the browser (`localStorage`) and used on the next load, in every tab. If it can't be stored, the state lasts until the page closes. | Must |
 | HDR-8 | A remembered open section shows open from the first paint: the page doesn't flash collapsed first, and the list doesn't jump down after loading. | Must |
@@ -86,7 +86,7 @@ Every test that uses the tool links, the Colours dropdown, Keyboard keys, Scope 
 - The toggle is a `<button aria-expanded aria-controls>`, not a `<details>`: a closed `<details>` can't be shown open by CSS, so it would flash collapsed before a script opens it (HDR-8). It behaves as a disclosure. Its arrow is drawn with CSS borders, so it is not part of the button's accessible name.
 - The unfinished-edit guard leaves the toggle alone by its id (`header-section-toggle`).
 - Escape on an open Colours list (drawn by the browser) can't be tested with Playwright; the handler leaves an Escape that something else already handled (`defaultPrevented`) alone.
-- With Keyboard keys open, Scope editor stands at the right end of the row (`.header-help`, unchanged).
+- Keyboard keys manual and Scope editor manual stand one below the other, below Colours (`.header-help`); an open one takes the full width. The section is a box with a light border, as wide as the items, open or collapsed: collapsed it holds only the toggle.
 
 ## Technical notes
 

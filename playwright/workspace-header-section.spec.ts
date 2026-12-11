@@ -6,7 +6,7 @@ import {
 } from './helpers';
 
 // The WORKSPACE header's section "Links, colours & help" (product-development/workspace-header-section.md): the tool
-// links, Colours, Keyboard keys and Scope editor, collapsed for a new visitor and remembered in the browser. View,
+// links, Colours, Keyboard keys manual and Scope editor manual, collapsed for a new visitor and remembered in the browser. View,
 // Database and "Report an issue" stay visible. The numbers are its scenarios.
 
 const A = {title: 'A', query: 'heart OR lung'};
@@ -23,8 +23,8 @@ const viewRadio = (page: Page, name: 'Full' | 'Minimal') => page.getByRole('radi
 /** What the section holds is visible (open) or gone, also for the keyboard and screen readers (collapsed). */
 async function expectSectionOpen(page: Page, open: boolean) {
     await expect(headerSectionToggle(page)).toHaveAttribute('aria-expanded', String(open));
-    for (const part of [link(page, 'MedSyntax Editor'), link(page, 'MedSyntax Framework'), colours(page),
-        page.getByText('Keyboard keys', {exact: true}), page.getByText('Scope editor', {exact: true})]) {
+    for (const part of [link(page, 'MedSyntax Editor (opens in a new tab)'), link(page, 'MedSyntax Framework (opens in a new tab)'), colours(page),
+        page.getByText('Keyboard keys manual', {exact: true}), page.getByText('Scope editor manual', {exact: true})]) {
         await (open ? expect(part).toBeVisible() : expect(part).toBeHidden());
     }
     // display: none takes them out of the accessibility tree as well
@@ -38,7 +38,7 @@ test.beforeEach(async ({page}) => {
 test('1. a new visitor sees it collapsed; View, Database and Report an issue stay', async ({page}) => {
     await expectSectionOpen(page, false);
     await expect(headerSectionToggle(page)).toBeVisible();
-    await expect(link(page, 'Report an issue')).toBeVisible();
+    await expect(link(page, 'Report an issue (opens in a new tab)')).toBeVisible();
     await expect(viewRadio(page, 'Full')).toBeVisible();
     await expect(page.getByLabel('Database', {exact: true})).toBeVisible();
     // View and Database on one row
@@ -53,7 +53,7 @@ test('2. opening it shows its contents with both help panels collapsed; the stat
     await expectSectionOpen(page, true);
     await expect(keysHelp(page)).not.toHaveAttribute('open');
     await expect(scopeManual(page)).not.toHaveAttribute('open');
-    await expect(link(page, 'MedSyntax Editor')).toHaveAttribute('target', '_blank');
+    await expect(link(page, 'MedSyntax Editor (opens in a new tab)')).toHaveAttribute('target', '_blank');
 
     await page.reload();
     await waitForItems(page, 3);
@@ -71,7 +71,7 @@ test('a remembered open section is open from the first paint', async ({page}) =>
     await page.route(/\/scripts\/workspace\/main\.js/, () => {});
     await page.reload({waitUntil: 'commit'});
     await expect(page.locator('html')).toHaveAttribute('data-header-section', 'open');
-    await expect(link(page, 'MedSyntax Editor')).toBeVisible();
+    await expect(link(page, 'MedSyntax Editor (opens in a new tab)')).toBeVisible();
 });
 
 test('3. other tabs open it as remembered', async ({page, context}) => {
@@ -111,7 +111,7 @@ test('5. with a scope edit open, the toggle asks nothing', async ({page}) => {
 
 test('6. the help panels keep their own state, also after a reload; the number-keys switch works', async ({page}) => {
     await openHeaderSection(page);
-    await page.getByText('Keyboard keys', {exact: true}).click();
+    await page.getByText('Keyboard keys manual', {exact: true}).click();
     await expect(keysHelp(page)).toHaveAttribute('open');
     await headerSectionToggle(page).click();
     await expectSectionOpen(page, false);
@@ -123,14 +123,14 @@ test('6. the help panels keep their own state, also after a reload; the number-k
     await waitForItems(page, 3);
     await expect(keysHelp(page)).toHaveAttribute('open');
     await expect(scopeManual(page)).not.toHaveAttribute('open');
-    await page.getByText('Scope editor', {exact: true}).click();
-    await page.getByText('Keyboard keys', {exact: true}).click();
+    await page.getByText('Scope editor manual', {exact: true}).click();
+    await page.getByText('Keyboard keys manual', {exact: true}).click();
     await page.reload();
     await waitForItems(page, 3);
     await expect(keysHelp(page)).not.toHaveAttribute('open');
     await expect(scopeManual(page)).toHaveAttribute('open');
 
-    await page.getByText('Keyboard keys', {exact: true}).click();
+    await page.getByText('Keyboard keys manual', {exact: true}).click();
     await numberKeys(page).uncheck();
     await headerSectionToggle(page).focus();
     await page.keyboard.press('2');
@@ -140,7 +140,7 @@ test('6. the help panels keep their own state, also after a reload; the number-k
 
 test('7. Escape inside the section collapses it and focuses the toggle; the help panels keep their state', async ({page}) => {
     await openHeaderSection(page);
-    await page.getByText('Keyboard keys', {exact: true}).click();
+    await page.getByText('Keyboard keys manual', {exact: true}).click();
     await numberKeys(page).focus();
     await page.keyboard.press('Escape');
     await expectSectionOpen(page, false);
@@ -149,7 +149,7 @@ test('7. Escape inside the section collapses it and focuses the toggle; the help
     await expect(keysHelp(page)).toHaveAttribute('open');
 
     // From the (closed) Colours dropdown and a link too. An open dropdown list is drawn by the browser: not tested.
-    for (const part of [colours(page), link(page, 'MedSyntax Framework')]) {
+    for (const part of [colours(page), link(page, 'MedSyntax Framework (opens in a new tab)')]) {
         await openHeaderSection(page);
         await part.focus();
         await page.keyboard.press('Escape');
@@ -178,7 +178,7 @@ test('9. keyboard: Tab order, Enter and Space on the toggle, and a digit from it
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
     await page.getByRole('button', {name: 'v0.2 · work in progress'}).focus();
     await page.keyboard.press(tab);
-    await expect(link(page, 'Report an issue')).toBeFocused();
+    await expect(link(page, 'Report an issue (opens in a new tab)')).toBeFocused();
     await page.keyboard.press(tab);
     await expect(viewRadio(page, 'Full')).toBeFocused();
     await page.keyboard.press(tab);
@@ -190,7 +190,7 @@ test('9. keyboard: Tab order, Enter and Space on the toggle, and a digit from it
     await expectSectionOpen(page, true);
     await expect(headerSectionToggle(page)).toBeFocused();
     await page.keyboard.press(tab);
-    await expect(link(page, 'MedSyntax Editor')).toBeFocused();
+    await expect(link(page, 'MedSyntax Editor (opens in a new tab)')).toBeFocused();
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
     await page.keyboard.press(' ');
     await expectSectionOpen(page, false);
@@ -234,8 +234,8 @@ test('12. no horizontal scroll at 375px wide, open or collapsed, in both views',
         }
     }
     await openHeaderSection(page);
-    await page.getByText('Keyboard keys', {exact: true}).click();
-    await page.getByText('Scope editor', {exact: true}).click();
+    await page.getByText('Keyboard keys manual', {exact: true}).click();
+    await page.getByText('Scope editor manual', {exact: true}).click();
     await expect.poll(overflow).toBeLessThanOrEqual(0);
 });
 
@@ -250,7 +250,7 @@ test('blocked storage: collapsed, and the toggle still works until the page clos
     await expectSectionOpen(page, false);
     await headerSectionToggle(page).click();
     await expectSectionOpen(page, true);
-    await page.getByText('Keyboard keys', {exact: true}).click();
+    await page.getByText('Keyboard keys manual', {exact: true}).click();
     await expect(keysHelp(page)).toHaveAttribute('open');
 });
 

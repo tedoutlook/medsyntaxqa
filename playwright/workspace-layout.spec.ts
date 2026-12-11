@@ -42,11 +42,11 @@ for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const vi
     });
 }
 
-// The header section "Links, colours & help" open, with Keyboard keys open in it, in light full view.
+// The header section "Links, colours & help" open, with Keyboard keys manual open in it, in light full view.
 test('WORKSPACE layout, light, header section open', async ({page}) => {
     await openWorkspace(page, [{title: 'Heart', query: '(heart OR (cardiac AND lung)) AND child*[tiab]'}]);
     await openHeaderSection(page);
-    await page.getByText('Keyboard keys', {exact: true}).click();
+    await page.getByText('Keyboard keys manual', {exact: true}).click();
     await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#item-list iframe')].every((frame) =>
         Math.abs((frame as HTMLIFrameElement).offsetHeight
             - (frame as HTMLIFrameElement).contentDocument!.body.offsetHeight) < 3))).toBe(true);

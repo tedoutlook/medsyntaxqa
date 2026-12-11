@@ -36,12 +36,10 @@
 <header>
     <div class="wrap">
         <div class="brand">
-            <span class="brand-mark">MedSyntax</span>
-            <div>
-                <h1>MedSyntaxMulti</h1>
-                <p>Workspace for multiline searches <button type="button" id="show-wip-notice" aria-haspopup="dialog">v0.2 · work in progress</button>
-                    <a class="issue-link" href="https://github.com/tedgrm/medsyntaxexperimental/issues" target="_blank" rel="noopener">Report an issue</a></p>
-            </div>
+            <!-- One wordmark: "Multi" lighter, so it reads as the multi version of MedSyntax. -->
+            <h1>MedSyntax<span class="wordmark-multi">Multi</span></h1>
+            <p>Workspace for multiline searches <button type="button" id="show-wip-notice" aria-haspopup="dialog">v0.2 · work in progress</button>
+                <a class="issue-link" href="https://github.com/tedgrm/medsyntaxexperimental/issues" target="_blank" rel="noopener">Report an issue <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a></p>
         </div>
         <!-- What decides how the list looks and which warnings show: View and Database, on one row. -->
         <div class="header-choices">
@@ -66,9 +64,8 @@
             <button type="button" id="header-section-toggle" aria-expanded="false" aria-controls="header-section-content">Links, colours &amp; help</button>
             <div id="header-section-content">
                 <nav aria-label="MedSyntax tools">
-                    <a href="https://www.medsyntax.org" target="_blank" rel="noopener">MedSyntax Editor</a>
-                    <a aria-current="page">MedSyntaxMulti</a>
-                    <a href="https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/" target="_blank" rel="noopener">MedSyntax Framework</a>
+                    <a href="https://www.medsyntax.org" target="_blank" rel="noopener">MedSyntax Editor <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+                    <a href="https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/" target="_blank" rel="noopener">MedSyntax Framework <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
                 </nav>
                 <!-- Light is the default (scripts/workspace/color-mode.js). -->
                 <div class="color-modes">
@@ -83,7 +80,7 @@
                 <!-- Each remembers whether it is open (header-section.js). -->
                 <div class="header-help">
                     <details class="keys keys-help">
-                        <summary>Keyboard keys</summary>
+                        <summary>Keyboard keys manual</summary>
                         <p>Type the number of a query, or press Tab until a query (or an item without a valid query) has a dashed outline. Then:</p>
                         <ul>
                             <li><b>Alt+Up / Alt+Down</b>: previous / next item, from an item or a scope. A collapsed item expands.</li>
@@ -96,7 +93,7 @@
                     </details>
                     <!-- The EDITOR's animated manual of the scope editor (../medsyntax_demo_1.gif, also in ../index.html). -->
                     <details class="keys scope-manual">
-                        <summary>Scope editor</summary>
+                        <summary>Scope editor manual</summary>
                         <img src="../medsyntax_demo_1.gif" width="917" height="563" loading="lazy"
                              alt="Animation: hover over a query to pick a scope, click to edit it, press Enter to confirm">
                         <ol>

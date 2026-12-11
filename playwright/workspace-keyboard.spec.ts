@@ -261,12 +261,12 @@ test.describe('WORKSPACE number keys', () => {
     test('switched off, they work only in navigation mode, also after a reload', async ({page}) => {
         const numberKeys = page.getByRole('checkbox', {name: 'Number keys work on the whole page'});
         await openHeaderSection(page);
-        await page.getByText('Keyboard keys').click();
+        await page.getByText('Keyboard keys manual', {exact: true}).click();
         await expect(numberKeys).toBeChecked();
         await numberKeys.uncheck();
         await page.reload();
         await waitForItems(page, 3);
-        // The header section and Keyboard keys are still open.
+        // The header section and Keyboard keys manual are still open.
         await expect(numberKeys).not.toBeChecked();
         const duplicate = button(page, 'Duplicate query 1');
         await duplicate.focus();
