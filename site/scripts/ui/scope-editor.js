@@ -13,6 +13,7 @@
 //   start(scope)       replaces these neighbouring parts (jQuery) of the visualisation with the dynamic input. Returns
 //                      whether it started.
 //   confirm()          accepts the edit, as Enter. Returns false if it can't be (an alert says why): it stays open.
+//                      Also false, and nothing happens, when no edit is open.
 //   cancel()           undoes the edit
 //   input()            the dynamic input in the page, or null
 //   isBlank()          whether that is the input of an empty item (item.js) with nothing typed in it
@@ -144,8 +145,10 @@ export const MedsyntaxScopeEditor = (() => {
         }
 
         function confirm() {
-            if (isBlank()) {
-                return false; // nothing to enter
+            // Nothing to enter: no edit is open (Back or Forward can render the query while the EDITOR's
+            // unfinished-edit dialog asks about one; found by Bombadil), or only an empty item's blank input.
+            if (!input() || isBlank()) {
+                return false;
             }
             const emptyItem = $("#dynamic-input").hasClass('empty-query-input');
             const dyText = $("#dynamic-input").val();
