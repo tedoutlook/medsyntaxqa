@@ -81,7 +81,9 @@ export const linkFollowsItems = always(
             item.query !== null
             && same(item.query, inLink[position].query)
             && same(item.title, inLink[position].title));
-    }).within(5, 'seconds'),
+    // 15 seconds: after a reload with many items Bombadil can record no state for 7 seconds, and its last state is
+    // from before the WORKSPACE wrote its link. A link that is lost stays wrong, so it is still found.
+    }).within(15, 'seconds'),
 );
 
 // --- Actions ---
