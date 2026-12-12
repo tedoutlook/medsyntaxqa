@@ -79,6 +79,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 ## Tooling
 - jQuery fallbacks in the EDITOR and WORKSPACE: code.jquery.com, then jsDelivr, then cdnjs, then a local copy; the CDN files are checked with an SRI hash
 - Playwright end-to-end tests (`npm run pw-test`, `npm run pw-test-ui`), also as Claude Code skills (`/.pw-test-chromium`, `/.pw-test-all`, `/.pw-test-gui`, `/.pw-codegen`, `/.pw-report`)
+- Property-based testing of the EDITOR with Bombadil (`npm run bombadil`, `bombadil/editor.spec.ts`): random clicks, typing, scope edits, Back, Forward and Reload, with checks for script errors, one scope edit at most, and a link that keeps up with the query
 - A build of the site on the Desktop, to upload to another web server by hand (Claude Code skill `/.build-desktop`, which runs `deploy/build.sh`)
 - Claude Code hooks that report how long each shell command took (`.claude/settings.json`, needs `jq`)
 - GitHub Pages deployment via `.github/workflows/static.yml` (publishes only `site/`, with the commit in the names of scripts, stylesheets and item pages, so browsers don't mix files of two versions, also in a WORKSPACE that stays open: `deploy/`)
@@ -104,6 +105,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 
 ### Testing
 - [ ] Run Playwright tests in GitHub Actions
+- [ ] Bombadil: a spec for the WORKSPACE, and more EDITOR properties (warnings that match the query, Back and Forward restoring the query)
 
 ### Code quality
 - [ ] Remove or reduce commented-out `console.log` calls
