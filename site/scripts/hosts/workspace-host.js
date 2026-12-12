@@ -1,8 +1,7 @@
 // The host of an item: an EDITOR embedded in the WORKSPACE (?ws=<id>#<its EDITOR query string>; the state is after
 // the #, so the server never gets it, whatever its length. Opened with it in the query string, ?ws=<id>&…, it reads it
-// there). The same interface as
-// hosts/standalone-host.js, where it is described. Everything comes from the window, the item's id, the protocol
-// (infra/protocol.js) and the direct calls (infra/direct-calls.js) passed in.
+// there). The same interface as hosts/standalone-host.js, where it is described. Everything comes from the window,
+// the item's id, the protocol (infra/protocol.js) and the direct calls (infra/direct-calls.js) passed in.
 
 export const MedsyntaxWorkspaceHost = (() => {
     function create(win, id, protocol, directCalls) {
