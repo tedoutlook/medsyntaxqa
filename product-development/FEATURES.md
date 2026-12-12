@@ -101,7 +101,7 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [ ] Copy full query doesn't check the combined query against a database: length limits and field syntax can still make it invalid
 - [ ] A chip's tooltip can't be reached with the keyboard, and only its number and colour link it to its card. Not tested with a real screen reader
 - [ ] Apostrophes count as quotes (intended, see Syntax checks): `Crohn's` makes a referenced query "unbalanced", and text between two apostrophes is quoted, so a `#1` in it is no reference
-- [ ] An item's iframe still carries its own query and title in its query string (`../index.html?ws=<id>&…`), like an EDITOR link: one item whose compressed query and title pass about 8 KB (GitHub Pages; 16 KB on `server.js`) does not load (the server answers 414 or 431) and the WORKSPACE shows its reload notice
+- [ ] A link of the EDITOR opened directly still has its query and title in its query string: one whose compressed query and title pass about 8 KB (GitHub Pages; 16 KB on `server.js`) gets a 414 or 431. In the WORKSPACE, items have them after the `#`
 - [ ] After over 100 changes in 10 seconds in Safari, or 200 in Chrome, the link lags behind until the browser allows a change again (`createLinkWriter` retries every second); a reload in that time gives an older, but consistent, list
 - [ ] WebKit can stop loading an item's scripts during quick changes; the item now loads again at once (at most three times), but why WebKit stops the loads is not fixed
 

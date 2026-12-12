@@ -1,6 +1,6 @@
 // @ts-check
 import {test, expect} from './base-test';
-import {itemQuery, linkState, queryBox, titleField, waitForItems} from './helpers';
+import {itemQuery, linkState, titleField, waitForItems} from './helpers';
 import links from '../unit/cases/links.json';
 
 // Every link format the EDITOR and the WORKSPACE ever wrote still opens, with the same queries, titles, database and
@@ -11,11 +11,9 @@ import links from '../unit/cases/links.json';
 for (const {name, link, title, query} of links.editor) {
     test(`EDITOR link: ${name}`, async ({page}) => {
         await page.goto('/index.html' + link);
-        await expect(queryBox(page)).toHaveValue(query);
-        await expect(page.locator('#query-title1')).toHaveValue(title);
-        // Opened inside a WORKSPACE item, the same query string gives the same.
-        await page.goto('/index.html' + link.replace(/^\?/, '?ws=1&'));
+        // Also in an item (?ws=…), where the query box and the title field are hidden.
         await expect(page.locator('#query-input1')).toHaveValue(query);
+        await expect(page.locator('#query-title1')).toHaveValue(title);
     });
 }
 

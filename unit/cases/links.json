@@ -12,6 +12,18 @@
       "link": "?querytitle=Foewpg1gzgLgTgQxmA5gSzEA&query=BQCwpghgTgLgBAeQEpwEQGNoBMCWF2oDaMeARgLoCUcAggHIAicANgK4B2A5gFRA",
       "title": "Zoekstrategie",
       "query": "(heart OR \"cardiac\"[tiab]) AND lung*"
+    },
+    {
+      "name": "an item's address, its state in the query string (until December 2026)",
+      "link": "?ws=1&querytitle=Foewpg1gzgLgTgQxmA5gSzEA&query=BQCwpghgTgLgBAeQEpwEQGNoBMCWF2oDaMeARgLoCUcAggHIAicANgK4B2A5gFRA",
+      "title": "Zoekstrategie",
+      "query": "(heart OR \"cardiac\"[tiab]) AND lung*"
+    },
+    {
+      "name": "an item's address, its state after the # (December 2026)",
+      "link": "?ws=1#querytitle=Foewpg1gzgLgTgQxmA5gSzEA&query=BQCwpghgTgLgBAeQEpwEQGNoBMCWF2oDaMeARgLoCUcAggHIAicANgK4B2A5gFRA",
+      "title": "Zoekstrategie",
+      "query": "(heart OR \"cardiac\"[tiab]) AND lung*"
     }
   ],
   "workspace": [

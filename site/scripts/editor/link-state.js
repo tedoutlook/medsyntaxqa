@@ -9,9 +9,10 @@
 //                  so the history stays
 
 export const MedsyntaxLinkState = (() => {
-    // A parameter of a URL, or null. Not URLSearchParams: malformed percent-encoding gives '', so start-up goes on.
+    // A parameter of a URL, in its query string or else after its # (an item: hosts/workspace-host.js), or null. Not
+    // URLSearchParams: malformed percent-encoding gives '', so start-up goes on.
     function urlParam(url, name) {
-        const results = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)').exec(url);
+        const results = new RegExp('[?&#]' + name + '(=([^&#]*)|&|#|$)').exec(url);
         if (!results) {
             return null;
         }
