@@ -40,6 +40,14 @@ export function updateQueryView() {
                 input.blur();
             }
         });
+        // Typing in it starts the edit too. The focus can come back without a focusin (found by Bombadil: two
+        // empty items with text), so the guard is also asked here, before the text goes in.
+        input.addEventListener('beforeinput', (event) => {
+            if (input.value.trim() === '' && !emptyInputMayFocus()) {
+                event.preventDefault();
+                input.blur();
+            }
+        });
         target.append(input);
         MedsyntaxScopeEditor.fitTextarea(input, true, $(target).width());
     }

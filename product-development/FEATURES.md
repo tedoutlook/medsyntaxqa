@@ -37,7 +37,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - Click to open a dynamic input field for that scope
 - `Enter` confirms the edit; clicking outside cancels it
 - A button pressed while a scope edit is open first asks about it: Accept edit, Discard edit or Keep editing (`unfinished-edit.js`; in the WORKSPACE for every item with an open edit)
-- In the WORKSPACE only one scope edit is open at a time: starting one in another item first asks about the open one with the same dialog (ITEM-19; tests: `workspace-one-scope-edit.spec.ts`)
+- In the WORKSPACE only one scope edit is open at a time: starting one in another item, or typing in an empty item's input, first asks about the open one with the same dialog (ITEM-19; tests: `workspace-one-scope-edit.spec.ts`)
 - Animated demo GIF and quick guide in the help modal
 
 ## Sharing
@@ -101,7 +101,6 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [ ] A chip's tooltip can't be reached with the keyboard, and only its number and colour link it to its card. Not tested with a real screen reader
 - [ ] Apostrophes count as quotes (intended, see Syntax checks): `Crohn's` makes a referenced query "unbalanced", and text between two apostrophes is quoted, so a `#1` in it is no reference
 - [ ] After over 100 changes in 10 seconds in Safari, or 200 in Chrome, the link lags behind until the browser allows a change again (`createLinkWriter` retries every second); a reload in that time gives an older, but consistent, list
-- [ ] Two scope edits can be open at once: the empty inputs of two items, both with text, while the `#unfinished-edit` dialog asks about one of them. Found twice by Bombadil (`atMostOneScopeEdit` in `bombadil/workspace.spec.ts`) after quick clicks, Escape and typing; not yet reproduced by hand (Escape, Keep editing, then typing behaves well)
 - [ ] WebKit can stop loading an item's scripts during quick changes; the item now loads again at once (at most three times), but why WebKit stops the loads is not fixed
 
 ### Testing
