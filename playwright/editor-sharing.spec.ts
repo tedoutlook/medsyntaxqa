@@ -240,10 +240,10 @@ test.describe('EDITOR link in a WORKSPACE item', () => {
         await openItemBox(page, 0);
         await page.keyboard.press('End');
         await page.keyboard.type(' AND lung', {delay: 20});
-        // At once, without waiting for a pause: the WORKSPACE and the item's own link
+        // At once, without waiting for a pause: the WORKSPACE and the item's own link (its state is after the #)
         expect(await itemFrame(page, 0).locator('html').evaluate(() => (window as any).medsyntaxItemCalls.queryString())).toContain('query=');
         expect(await itemFrame(page, 0).locator('html').evaluate(() => (window as any).LZString
-            .decompressFromEncodedURIComponent(new URLSearchParams(location.search).get('query') || ''))).toBe('heart AND lung');
+            .decompressFromEncodedURIComponent(new URLSearchParams(location.hash.slice(1)).get('query') || ''))).toBe('heart AND lung');
         await enterItemQuery(page, 0, 'lung');
         expect(await page.evaluate(() => history.length)).toBe(length);
     });

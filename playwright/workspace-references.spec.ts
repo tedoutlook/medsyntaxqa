@@ -920,7 +920,7 @@ test.describe('References: an item that loads without one of its scripts', () =>
             let failures = 0;
             await page.route(new RegExp('/' + script.replace('.', '\\.') + '$'), async (route) => {
                 const frame = route.request().frame();
-                if (failures < 1 && frame !== page.mainFrame() && frame.url().includes('ws=2&')) {
+                if (failures < 1 && frame !== page.mainFrame() && new URL(frame.url()).searchParams.get('ws') === '2') {
                     failures++;
                     await route.abort();
                 } else {
