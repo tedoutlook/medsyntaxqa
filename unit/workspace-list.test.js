@@ -49,28 +49,52 @@ test('workspaceSearch leaves out db for no database and view for full', () => {
     assert.equal(search, '?');
 });
 
-test('the link writer retries after Safari refuses a change, with the newest state', () => {
+// A window whose history refuses changes as Safari does (an exception) or as Chrome does (ignored), while refuse is
+// set; otherwise it changes the link, like a browser.
+function linkWindow(refusal) {
     const timers = new Map();
     let nextTimer = 1;
-    let refuse = true;
     const written = [];
-    const win = {location: {search: '?other=x'},
+    const win = {refuse: true, timers, written, location: {search: '?other=x'},
         history: {replaceState(state, title, url) {
-            if (refuse) {
-                throw new Error('SecurityError');
+            if (win.refuse) {
+                if (refusal === 'safari') {
+                    throw new Error('SecurityError');
+                }
+                return;
             }
             written.push(url);
+            win.location.search = url === '?' ? '' : url;
         }},
         setTimeout(fn) { timers.set(nextTimer, fn); return nextTimer++; },
         clearTimeout(id) { timers.delete(id); }};
+    return win;
+}
+
+for (const refusal of ['safari', 'chrome']) {
+    test(`the link writer retries after ${refusal} refuses a change, with the newest state`, () => {
+        const win = linkWindow(refusal);
+        const write = MedsyntaxUrlState.createLinkWriter(win);
+        write({queryStrings: ['query=a'], database: null, view: 'full'});
+        write({queryStrings: ['query=b'], database: null, view: 'full'});
+        assert.equal(win.timers.size, 1);
+        win.refuse = false;
+        [...win.timers.values()][0]();
+        assert.equal(win.written.length, 1);
+        deepEqual(MedsyntaxUrlState.queryStringsFromLink(win.written[0]), ['query=b']);
+        assert.equal(win.timers.size, 0);
+    });
+}
+
+test('the link writer does not retry a change that was made, also an empty link', () => {
+    const win = linkWindow('chrome');
+    win.refuse = false;
     const write = MedsyntaxUrlState.createLinkWriter(win);
-    write({queryStrings: ['query=a'], database: null, view: 'full'});
-    write({queryStrings: ['query=b'], database: null, view: 'full'});
-    assert.equal(timers.size, 1);
-    refuse = false;
-    [...timers.values()][0]();
-    assert.equal(written.length, 1);
-    deepEqual(MedsyntaxUrlState.queryStringsFromLink(written[0]), ['query=b']);
+    write({queryStrings: ['query=a'], database: 'ovid', view: 'minimal'});
+    win.location.search = '';
+    write({queryStrings: [], database: null, view: 'full'});
+    deepEqual(win.written.at(-1), '?');
+    assert.equal(win.timers.size, 0);
 });
 
 // --- item-list.js

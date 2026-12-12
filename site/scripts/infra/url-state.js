@@ -15,7 +15,8 @@
 //   queryStringsFromLink(search)         the items' query strings in a link, in order
 //   linkParam(search, name)              a plain parameter of a link (db, view), or null
 //   workspaceSearch(search, state)       the link for {queryStrings, database, view}, keeping other parameters
-//   createLinkWriter(win)                write(state): replaces the link, retrying after Safari's limit
+//   createLinkWriter(win)                write(state): replaces the link, retrying after the limit of Safari (an
+//                                        exception) or Chrome (the link stays as it was)
 
 export const MedsyntaxUrlState = (() => {
     const padLength = 9;
@@ -76,15 +77,25 @@ export const MedsyntaxUrlState = (() => {
         return '?' + params.toString();
     }
 
+    const withoutQuestionMark = (search) => search.replace(/^\?/, '');
+
     function createLinkWriter(win) {
         let retry = null;
         let latest = null;
 
+        // Safari refuses a change after its limit with an exception. Chrome (200 changes in 10 seconds) ignores it
+        // without one, so the link is checked too.
         function writeLatest() {
             win.clearTimeout(retry);
+            const search = workspaceSearch(win.location.search, latest);
+            let written = false;
             try {
-                win.history.replaceState(null, null, workspaceSearch(win.location.search, latest));
+                win.history.replaceState(null, null, search);
+                written = withoutQuestionMark(win.location.search) === withoutQuestionMark(search);
             } catch (error) {
+                written = false;
+            }
+            if (!written) {
                 retry = win.setTimeout(writeLatest, retryDelay);
             }
         }

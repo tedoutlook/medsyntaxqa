@@ -15,6 +15,7 @@
     "pw-test-gui": "playwright test --ui",
     "pw-codegen": "playwright codegen",
     "bombadil": "bombadil browser test --headless --width 1920 --height 1080 --time-limit 2m --exit-on-violation --allow-url \"http://127.0.0.1:8080/index.html*\" http://127.0.0.1:8080/index.html bombadil/editor.spec.ts",
+    "bombadil-workspace": "bombadil browser test --headless --width 1920 --height 1080 --time-limit 3m --exit-on-violation --allow-url \"http://127.0.0.1:8080/workspace/*\" http://127.0.0.1:8080/workspace/ bombadil/workspace.spec.ts",
     "unit-test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"unit/**/*.test.js\""
   }
 }

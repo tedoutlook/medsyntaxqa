@@ -79,7 +79,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 ## Tooling
 - jQuery fallbacks in the EDITOR and WORKSPACE: code.jquery.com, then jsDelivr, then cdnjs, then a local copy; the CDN files are checked with an SRI hash
 - Playwright end-to-end tests (`npm run pw-test`, `npm run pw-test-ui`), also as Claude Code skills (`/.pw-test-chromium`, `/.pw-test-all`, `/.pw-test-gui`, `/.pw-codegen`, `/.pw-report`)
-- Property-based testing of the EDITOR with Bombadil (`npm run bombadil`, `bombadil/editor.spec.ts`): random clicks, typing, scope edits, Back, Forward and Reload, with checks for script errors, one scope edit at most, and a link that keeps up with the query
+- Property-based testing of the EDITOR with Bombadil (`npm run bombadil`, `bombadil/editor.spec.ts`): random clicks, typing, scope edits, Back, Forward and Reload, with checks for script errors, one scope edit at most, and a link that keeps up with the query. Also of the WORKSPACE (`npm run bombadil-workspace`, `bombadil/workspace.spec.ts`), with its items: one scope edit at most in all items, always an item, badges numbered in order, and a link that keeps up with every item's query and title
 - A build of the site on the Desktop, to upload to another web server by hand (Claude Code skill `/.build-desktop`, which runs `deploy/build.sh`)
 - Claude Code hooks that report how long each shell command took (`.claude/settings.json`, needs `jq`)
 - GitHub Pages deployment via `.github/workflows/static.yml` (publishes only `site/`, with the commit in the names of scripts, stylesheets and item pages, so browsers don't mix files of two versions, also in a WORKSPACE that stays open: `deploy/`)
@@ -100,12 +100,14 @@ Not covered by the WORKSPACE's references between items (REF in `product-develop
 - [ ] Copy full query doesn't check the combined query against a database: length limits and field syntax can still make it invalid
 - [ ] A chip's tooltip can't be reached with the keyboard, and only its number and colour link it to its card. Not tested with a real screen reader
 - [ ] Apostrophes count as quotes (intended, see Syntax checks): `Crohn's` makes a referenced query "unbalanced", and text between two apostrophes is quoted, so a `#1` in it is no reference
-- [ ] After over 100 changes in 10 seconds in Safari the link lags behind; a reload in that time gives an older, but consistent, list
+- [ ] After over 100 changes in 10 seconds in Safari, or 200 in Chrome, the link lags behind until the browser allows a change again (`createLinkWriter` retries every second); a reload in that time gives an older, but consistent, list
+- [ ] An uncaught `TypeError` in an item, `nodeElement(currentPath)` is null in `updateTabStop` (`editor/item-keyboard.js`): a click on the visualisation can set `currentPath` to a scope that the hidden keyboard tree doesn't have (yet). Found by Bombadil (`noUncaughtExceptions` in `bombadil/workspace.spec.ts`) after quick clicks and typing; not yet reproduced by hand
+- [ ] Two scope edits can be open at once: the empty inputs of two items, both with text, while the `#unfinished-edit` dialog asks about one of them. Found twice by Bombadil (`atMostOneScopeEdit` in `bombadil/workspace.spec.ts`) after quick clicks, Escape and typing; not yet reproduced by hand (Escape, Keep editing, then typing behaves well)
 - [ ] WebKit can stop loading an item's scripts during quick changes; the item now loads again at once (at most three times), but why WebKit stops the loads is not fixed
 
 ### Testing
 - [ ] Run Playwright tests in GitHub Actions
-- [ ] Bombadil: a spec for the WORKSPACE, and more EDITOR properties (warnings that match the query, Back and Forward restoring the query)
+- [ ] Bombadil: more properties for the EDITOR and the WORKSPACE (warnings that match the query, Back and Forward restoring the query)
 
 ### Code quality
 - [ ] Remove or reduce commented-out `console.log` calls
