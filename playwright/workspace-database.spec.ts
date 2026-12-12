@@ -3,6 +3,7 @@ import {test, expect, type Page} from './base-test';
 import {
     enterItemQuery, enterQuery, itemFrame, itemQuery, linkQueries, linkTitles, openWorkspace, queryBox, titleField,
     waitForItems, workspaceItem, workspaceItems,
+    linkState, reopenWithLinkParams,
 } from './helpers';
 
 // The database choice of the WORKSPACE: one database for all items, as db=<id> in the link; each item checks its
@@ -14,13 +15,12 @@ const databaseChoice = (page: Page) => page.getByLabel('Database', {exact: true}
 /** The database warnings of item n (#warnings-database), by kind of finding. */
 const databaseWarnings = (page: Page, n: number) => itemFrame(page, n).locator('#warnings-database .warning-database');
 
-const linkDatabase = (page: Page) => page.evaluate(() => new URLSearchParams(location.search).get('db'));
+const linkDatabase = async (page: Page) => (await linkState(page)).database;
 
 /** Open a WORKSPACE with these items, and with extra parameters (such as db=embase) in its link. */
 async function openWorkspaceWith(page: Page, items: {title?: string, query?: string}[], extra: string) {
     await openWorkspace(page, items);
-    await page.goto(page.url() + '&' + extra);
-    await waitForItems(page, items.length);
+    await reopenWithLinkParams(page, Object.fromEntries(new URLSearchParams(extra)), items.length);
 }
 
 /** Item n shows exactly these kinds of database finding (data-finding), in this order, once it checks against the

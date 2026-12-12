@@ -11,3 +11,4 @@ OBSERVATIONS
 - Testing:
   - Example-based testing for happy flows: for all the things you want to happen
   - Property-based testing for all the things you didn’t think of: all the possibilities for unhappy paths
+  - Bombadil temporal properties: `always(P)` checks an invariant across explored states; `always(eventually(Q).within(t))` checks that `Q` becomes true within `t` from each state.

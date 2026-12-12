@@ -1,6 +1,7 @@
-// The host of an item: an EDITOR embedded in the WORKSPACE (?ws=<id>). The same interface as
-// hosts/standalone-host.js, where it is described. Everything comes from the window, the item's id, the protocol
-// (infra/protocol.js) and the direct calls (infra/direct-calls.js) passed in.
+// The host of an item: an EDITOR embedded in the WORKSPACE (?ws=<id>#<its EDITOR query string>; the state is after
+// the #, so the server never gets it, whatever its length. Opened with it in the query string, ?ws=<id>&…, it reads it
+// there). The same interface as hosts/standalone-host.js, where it is described. Everything comes from the window,
+// the item's id, the protocol (infra/protocol.js) and the direct calls (infra/direct-calls.js) passed in.
 
 export const MedsyntaxWorkspaceHost = (() => {
     function create(win, id, protocol, directCalls) {
@@ -12,7 +13,8 @@ export const MedsyntaxWorkspaceHost = (() => {
         return {
             // The item's newest state: the link of the iframe can be behind it (Safari refuses some changes).
             linkParams() {
-                return new URLSearchParams(queryString === null ? win.location.search : queryString);
+                return new URLSearchParams(queryString !== null ? queryString
+                    : win.location.hash ? win.location.hash.slice(1) : win.location.search);
             },
             saveLink(queryParams) {
                 while (queryParams.get('ws') != null) {
@@ -21,7 +23,7 @@ export const MedsyntaxWorkspaceHost = (() => {
                 queryString = queryParams.toString();
                 // Only replace: an item must not add to the browser history of the WORKSPACE.
                 try {
-                    win.history.replaceState(null, null, '?ws=' + encodeURIComponent(id) + '&' + queryString);
+                    win.history.replaceState(null, null, '?ws=' + encodeURIComponent(id) + '#' + queryString);
                 } catch (error) {
                     // Safari allows 100 changes in 10 seconds; the WORKSPACE keeps the state.
                 }

@@ -6,8 +6,9 @@ import {
 } from './helpers';
 
 // WORKSPACE (site/workspace/index.html): a list of EDITOR items, each an iframe of
-// ../index.html?ws=<id>&…. The whole list is kept in the WORKSPACE link as
-// <9-digit index>iframequery=<compressed EDITOR query string>.
+// ../index.html?ws=<id>#<its query string>. The whole list is kept after the # of the WORKSPACE link, as
+// items=<every item's query string in one JSON array, compressed with LZString> (site/scripts/infra/url-state.js;
+// older link formats: links-compatibility.spec.ts).
 // More about its UX: workspace-ux.spec.ts. Keyboard: workspace-keyboard.spec.ts.
 
 const query1 = '(heart OR cardiac) AND lung';
@@ -56,7 +57,7 @@ test.describe('WORKSPACE', () => {
     });
 
     test('starts with one clear item, in its link too', async ({page}) => {
-        await expect(workspaceItem(page, 0).locator('iframe')).toHaveAttribute('src', '../index.html?ws=0&');
+        await expect(workspaceItem(page, 0).locator('iframe')).toHaveAttribute('src', '../index.html?ws=0#');
         await expect(removeButton(page, 0)).toBeDisabled();
         await expect(addButton(page, 0)).toBeVisible();
         await expect(topAddButton(page)).toBeVisible();

@@ -140,13 +140,18 @@ function treeHasFocus() {
     return treeElement.contains(document.activeElement);
 }
 
-export function rebuildTree() {
-    const hadFocus = treeHasFocus();
-    currentPath = validPath(currentPath);
+// The tree of the scopes in the visualisation as it is now
+function buildTree() {
     const root = treeNode([], topNodeLabel());
     appendScopes(root, topScopes(), []);
     treeElement.replaceChildren(root);
     updateTreeLabel();
+}
+
+export function rebuildTree() {
+    const hadFocus = treeHasFocus();
+    currentPath = validPath(currentPath);
+    buildTree();
     if (hadFocus) {
         selectNode(currentPath);
     } else {
@@ -162,7 +167,13 @@ export function updateTreeLabel() {
     }
 }
 
+// The current node gets the tab stop. currentPath comes from the visualisation (a click, validPath), and the tree is
+// built after each rendering: when the visualisation changed since (found by Bombadil), the tree is built again.
 function updateTabStop() {
+    if (!nodeElement(currentPath)) {
+        currentPath = validPath(currentPath);
+        buildTree();
+    }
     treeElement.querySelectorAll('[role=treeitem]').forEach((node) => {
         node.tabIndex = -1;
     });

@@ -1,0 +1,90 @@
+{
+  "about": [
+    "Frozen links of every link format the EDITOR and the WORKSPACE ever wrote, with what they must open.",
+    "Shared and bookmarked links hold people's search strategies: they must keep opening, whatever changes.",
+    "Never regenerate, change or delete a link here to make a test pass. When a link format changes, add a link",
+    "written by the code before the change (and one by the new code), and keep every older one.",
+    "Used by unit/links.test.js and playwright/links-compatibility.spec.ts."
+  ],
+  "editor": [
+    {
+      "name": "query and querytitle, compressed with LZString (since 2023)",
+      "link": "?querytitle=Foewpg1gzgLgTgQxmA5gSzEA&query=BQCwpghgTgLgBAeQEpwEQGNoBMCWF2oDaMeARgLoCUcAggHIAicANgK4B2A5gFRA",
+      "title": "Zoekstrategie",
+      "query": "(heart OR \"cardiac\"[tiab]) AND lung*"
+    },
+    {
+      "name": "written by the June 2025 EDITOR (URLSearchParams: + as %2B), non-ASCII title",
+      "link": "?querytitle=Foewpg1gzgLgTgQxmA5gSzAAgJeYD%2BaDIBJoDgEAjgK4jJSC4BEA&query=BTAEBsEsCMCcENaXgOwFSgPICVQCJIUAzAe1gFt4AXSElUAZwAcBTAY2Sgar1AEpQAQQByAEVBgocRBhHjg5FgBNIbeOCy54apS3Kr%2BAuRNEBRfFISwAnqDKQWKKtVopeOUFRbaAFhgFGYqAATAAMAIwAnAD04aHRAMzhAFwJoemxwYnhANqi1CyggMgEoAAKAK7QUGo0dAC6QA",
+      "title": "Zoekstrategie é ü – “quotes”",
+      "query": "(( librarian* OR \"information specialist\" ) AND ( librar* AND (medical OR academic )) AND (DE \"library orientation\" OR teach* ) ) AND 2019/10/31:3000/12/31[Date – Publication]"
+    },
+    {
+      "name": "an item's address, its state in the query string (until December 2026)",
+      "link": "?ws=1&querytitle=Foewpg1gzgLgTgQxmA5gSzEA&query=BQCwpghgTgLgBAeQEpwEQGNoBMCWF2oDaMeARgLoCUcAggHIAicANgK4B2A5gFRA",
+      "title": "Zoekstrategie",
+      "query": "(heart OR \"cardiac\"[tiab]) AND lung*"
+    },
+    {
+      "name": "an item's address, its state after the # (December 2026)",
+      "link": "?ws=1#querytitle=Foewpg1gzgLgTgQxmA5gSzEA&query=BQCwpghgTgLgBAeQEpwEQGNoBMCWF2oDaMeARgLoCUcAggHIAicANgK4B2A5gFRA",
+      "title": "Zoekstrategie",
+      "query": "(heart OR \"cardiac\"[tiab]) AND lung*"
+    }
+  ],
+  "workspace": [
+    {
+      "name": "items in the query string (<position>iframequery, May 2026)",
+      "link": "?000000000iframequery=I4VwpgTgngLgljANmAvAQQPZoOYDECyAIgExoDyAwiGsQEKFoAy2AygAzZkDuAUgEpoAZKEhQUtAJoBFLgBNsPbAE5sAI2wAHBVzRSAEgGtaAaRa0AomlyWAGmhYAvAFaEoUtIgAeWB8YdpVKVwDABZaADsJNBsWNCA&000000001iframequery=I4VwpgTgngLgljANmAvAKQJIEEDmAxAWQCEAmLEAYQFsiB5LAZgHUCKmiB2AZSIGlsAZKEhQUBAPYYAijhxccJHABkciHFIDuAUQCaeAAxYtRAKwUAhhS4AHXlF7WsQA&000000002iframequery=I4VwpgTgngLgljANmAvARQGSklFBZNAJQHMAhAQWOIGNiBJAWwHcBhATWKA",
+      "items": [
+        {"title": "P (Population)", "query": "handover OR \"Patient Handoff\"[Mesh]"},
+        {"title": "I (Intervention)", "query": "SBAR[tiab] OR ISBAR[tiab]"},
+        {"title": "", "query": "#1 AND #2"}
+      ],
+      "database": null,
+      "view": "full"
+    },
+    {
+      "name": "items, db and view in the query string (autumn 2026)",
+      "link": "?000000000iframequery=I4VwpgTgngLgljANmAvASQFIEEBkpJQoDCAmgMoDuAFgOYBKNADjQDI0BqWA8lXFgHIYAQgEUgA&000000001iframequery=I4VwpgTgngLgljANmAvAUQFIEEBkpJQoYCaA8gO4BeA5hNQHLAAiADAIpA&000000002iframequery=I4VwpgTgngLgljANmAvARQGSklFBJAdwEEBzMgYxLzgCEBZNIA&db=ovid&view=minimal",
+      "items": [
+        {"title": "A", "query": "diabet*.ti,ab."},
+        {"title": "B", "query": "insulin/"},
+        {"title": "", "query": "1 AND 2"}
+      ],
+      "database": "ovid",
+      "view": "minimal"
+    },
+    {
+      "name": "an item whose query string starts with & (early 2026)",
+      "link": "?000000000iframequery=GQRwrgpgTgngLgSzgGwgXgAoEkDiB3AKQGsBBUSWNAIQE0BVPACwHMAVZgGWapOeYHkAigGEseACI0AYgGMqAJioAvLCSA",
+      "items": [
+        {"title": "Old", "query": "heart AND lung"}
+      ],
+      "database": null,
+      "view": "full"
+    },
+    {
+      "name": "items, db and view after the #, compressed once (December 2026)",
+      "link": "#items=NohEEcFcFMCcE8AuBLRAbaoA0oAKACAClwHsAHSNAQxRIDsBKUAXS2AhgW1AAsq6AJiQBucfAHkASvgA6eGsmh1E%2BABL8hAM01zgAWWgBnHsxaswUOElQZuASSJ3lcUcuT0m5jle4BlAEIAgpLAKFQARswS0nYBwaHIEabM5uyWCCjomDgsbN5cOADEAIz4gQByACL4hQBMZsxAA",
+      "items": [
+        {"title": "P (Population)", "query": "handover OR \"Patient Handoff\"[Mesh]"},
+        {"title": "I (Intervention)", "query": "SBAR[tiab] OR ISBAR[tiab]"},
+        {"title": "", "query": "#1 AND #2"}
+      ],
+      "database": null,
+      "view": "full"
+    },
+    {
+      "name": "the same with db and view (December 2026)",
+      "link": "#items=NohEEcFcFMCcE8AuBLRAbaoA0oCCoBdLYCGBbUAE2QEMAjaRAKgDoUt6XCiwo4lUGCgCFCxUvwrIAdgGdIaGQHpuxEnwQp0mHGPVl4FAIwACXADkAIiYBM3AkA&db=ovid&view=minimal",
+      "items": [
+        {"title": "A", "query": "diabet*.ti,ab."},
+        {"title": "B", "query": "insulin/"},
+        {"title": "", "query": "1 AND 2"}
+      ],
+      "database": "ovid",
+      "view": "minimal"
+    }
+  ]
+}

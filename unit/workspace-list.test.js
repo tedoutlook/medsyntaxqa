@@ -26,51 +26,110 @@ test('param and withParam read and write compressed parameters', () => {
     assert.equal(MedsyntaxUrlState.decompress('not lzstring %%'), '');
 });
 
-test('queryStringsFromLink keeps the order of the positions and drops a leading &', () => {
-    const search = '?000000001iframequery=' + compress('&query=b') + '&db=pubmed&000000000iframequery='
-        + compress('query=a') + '&other=x';
-    deepEqual(MedsyntaxUrlState.queryStringsFromLink(search), ['query=a', 'query=b']);
-    deepEqual(MedsyntaxUrlState.queryStringsFromLink(''), []);
+// The frozen links of every format: links.test.js
+const qa = 'query=' + compress('a');
+const qb = 'query=' + compress('b');
+test('readLink reads the items, db and view after the #, and from the query string in older links', () => {
+    const {search, hash} = MedsyntaxUrlState.workspaceLink('', {queryStrings: [qa, qb],
+        database: 'ovid', view: 'minimal'});
+    deepEqual(MedsyntaxUrlState.readLink(search, hash),
+        {queryStrings: [qa, qb], database: 'ovid', view: 'minimal'});
+    const old = '?000000001iframequery=' + compress('&' + qb) + '&db=pubmed&000000000iframequery='
+        + compress(qa) + '&other=x';
+    deepEqual(MedsyntaxUrlState.readLink(old, ''), {queryStrings: [qa, qb], database: 'pubmed',
+        view: null});
+    deepEqual(MedsyntaxUrlState.readLink('', ''), {queryStrings: [], database: null, view: null});
 });
 
-test('workspaceSearch writes the items, db and view, and keeps other parameters', () => {
-    const search = MedsyntaxUrlState.workspaceSearch('?other=x&000000005iframequery=old&view=full',
-        {queryStrings: ['query=a', 'query=b'], database: 'ovid', view: 'minimal'});
-    const params = new URLSearchParams(search);
-    deepEqual([...params.keys()], ['000000000iframequery', '000000001iframequery', 'db', 'other', 'view']);
-    assert.equal(params.get('db'), 'ovid');
-    assert.equal(params.get('view'), 'minimal');
-    deepEqual(MedsyntaxUrlState.queryStringsFromLink(search), ['query=a', 'query=b']);
+test('an item keeps every parameter, in order, and its query and title are compressed once in the link', () => {
+    const item = 'querytitle=' + compress('Title') + '&query=' + compress('heart AND "lung" #1') + '&other=x';
+    const {hash} = MedsyntaxUrlState.workspaceLink('', {queryStrings: [item, ''], database: null, view: 'full'});
+    deepEqual(MedsyntaxUrlState.readLink('', hash).queryStrings, [item, '']);
+    const items = JSON.parse(LZString.decompressFromEncodedURIComponent(new URLSearchParams(hash.slice(1))
+        .get('items')));
+    deepEqual(items, [[['querytitle', 'Title'], ['query', 'heart AND "lung" #1'], ['other', 'x']], []]);
 });
 
-test('workspaceSearch leaves out db for no database and view for full', () => {
-    const search = MedsyntaxUrlState.workspaceSearch('?db=ovid&view=minimal',
+test('a broken items value gives no items', () => {
+    for (const value of ['', 'not lzstring %%', compress('{"a": 1}'), compress('[[1, 2], "x", [["query"]]]')]) {
+        const {queryStrings} = MedsyntaxUrlState.readLink('', '#items=' + encodeURIComponent(value));
+        assert.ok(Array.isArray(queryStrings));
+        assert.ok(queryStrings.every((string) => MedsyntaxUrlState.param(string, 'query') === ''), value);
+    }
+});
+
+test('workspaceLink moves the items, db and view out of the query string, and keeps other parameters', () => {
+    const link = MedsyntaxUrlState.workspaceLink('?other=x&000000005iframequery=old&view=full&db=embase',
+        {queryStrings: [qa], database: 'ovid', view: 'minimal'});
+    assert.equal(link.search, '?other=x');
+    deepEqual([...new URLSearchParams(link.hash.slice(1)).keys()], ['items', 'db', 'view']);
+    deepEqual(MedsyntaxUrlState.readLink(link.search, link.hash),
+        {queryStrings: [qa], database: 'ovid', view: 'minimal'});
+});
+
+test('workspaceLink leaves out db for no database and view for full', () => {
+    const link = MedsyntaxUrlState.workspaceLink('?db=ovid&view=minimal',
         {queryStrings: [], database: null, view: 'full'});
-    assert.equal(search, '?');
+    assert.equal(link.search, '');
+    deepEqual([...new URLSearchParams(link.hash.slice(1)).keys()], ['items']);
 });
 
-test('the link writer retries after Safari refuses a change, with the newest state', () => {
+// A window whose history refuses changes as Safari does (an exception) or as Chrome does (ignored), while refuse is
+// set; otherwise it changes the link, like a browser.
+function linkWindow(refusal) {
     const timers = new Map();
     let nextTimer = 1;
-    let refuse = true;
     const written = [];
-    const win = {location: {search: '?other=x'},
+    const win = {refuse: true, timers, written, location: {pathname: '/workspace/', search: '?other=x', hash: ''},
         history: {replaceState(state, title, url) {
-            if (refuse) {
-                throw new Error('SecurityError');
+            if (win.refuse) {
+                if (refusal === 'safari') {
+                    throw new Error('SecurityError');
+                }
+                return;
             }
             written.push(url);
+            const parsed = new URL(url, 'http://host');
+            win.location.pathname = parsed.pathname;
+            win.location.search = parsed.search;
+            win.location.hash = parsed.hash;
         }},
         setTimeout(fn) { timers.set(nextTimer, fn); return nextTimer++; },
         clearTimeout(id) { timers.delete(id); }};
+    return win;
+}
+
+const writtenQueryStrings = (url) => {
+    const parsed = new URL(url, 'http://host');
+    return MedsyntaxUrlState.readLink(parsed.search, parsed.hash).queryStrings;
+};
+
+for (const refusal of ['safari', 'chrome']) {
+    test(`the link writer retries after ${refusal} refuses a change, with the newest state`, () => {
+        const win = linkWindow(refusal);
+        const write = MedsyntaxUrlState.createLinkWriter(win);
+        write({queryStrings: [qa], database: null, view: 'full'});
+        write({queryStrings: [qb], database: null, view: 'full'});
+        assert.equal(win.timers.size, 1);
+        win.refuse = false;
+        [...win.timers.values()][0]();
+        assert.equal(win.written.length, 1);
+        assert.ok(win.written[0].startsWith('/workspace/?other=x#items='));
+        deepEqual(writtenQueryStrings(win.written[0]), [qb]);
+        assert.equal(win.timers.size, 0);
+    });
+}
+
+test('the link writer does not retry a change that was made, also one that empties the query string', () => {
+    const win = linkWindow('chrome');
+    win.refuse = false;
+    win.location.search = '?000000000iframequery=' + compress(qa) + '&db=ovid';
     const write = MedsyntaxUrlState.createLinkWriter(win);
-    write({queryStrings: ['query=a'], database: null, view: 'full'});
-    write({queryStrings: ['query=b'], database: null, view: 'full'});
-    assert.equal(timers.size, 1);
-    refuse = false;
-    [...timers.values()][0]();
-    assert.equal(written.length, 1);
-    deepEqual(MedsyntaxUrlState.queryStringsFromLink(written[0]), ['query=b']);
+    write({queryStrings: [qa], database: 'ovid', view: 'minimal'});
+    assert.equal(win.location.search, '');
+    write({queryStrings: [], database: null, view: 'full'});
+    assert.ok(win.written.at(-1).startsWith('/workspace/#items='));
+    assert.equal(win.timers.size, 0);
 });
 
 // --- item-list.js

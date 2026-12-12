@@ -21,7 +21,7 @@ function fakeElement(tag) {
 }
 
 // A window with timers you run by hand, a history that records its changes, and a document with listeners
-function fakeWindow({search = '', parent} = {}) {
+function fakeWindow({search = '', hash = '', parent} = {}) {
     const listeners = (target) => (type, listener) => (target.listeners[type] ||= []).push(listener);
     const head = fakeElement('head');
     const document = {visibilityState: 'visible', listeners: {}, head, body: fakeElement('body'),
@@ -29,7 +29,7 @@ function fakeWindow({search = '', parent} = {}) {
         createElement: fakeElement};
     document.addEventListener = listeners(document);
     const win = {listeners: {}, timers: new Map(), nextTimer: 1, posted: [], history: [], document,
-        location: {origin, search},
+        location: {origin, search, hash},
         setTimeout(fn, delay) { this.timers.set(this.nextTimer, {fn, delay}); return this.nextTimer++; },
         clearTimeout(id) { this.timers.delete(id); },
         runTimers() {
@@ -152,6 +152,14 @@ test('standalone: Back and Forward, no messages, no other scope edits, only stan
     assert.deepEqual(ran, ['standalone']);
 });
 
+test('item: it starts from the state after the # of its address, or else from its query string', () => {
+    const workspace = fakeWindow();
+    const opened = createItemHost(fakeWindow({search: '?ws=7', hash: '#querytitle=t&query=a', parent: workspace}), '7');
+    assert.equal(opened.linkParams(null).toString(), 'querytitle=t&query=a');
+    const older = createItemHost(fakeWindow({search: '?ws=7&query=a', parent: workspace}), '7');
+    assert.equal(older.linkParams(null).toString(), 'ws=7&query=a');
+});
+
 test('item: the state goes to the WORKSPACE at once, without ws, and only replaces the link', () => {
     const workspace = fakeWindow();
     const win = fakeWindow({search: '?ws=7&query=a', parent: workspace});
@@ -164,7 +172,8 @@ test('item: the state goes to the WORKSPACE at once, without ws, and only replac
     params.set('query', 'b');
     host.saveLink(params);
     assert.equal(queryString(), 'query=b');
-    assert.deepEqual(win.history.entries, [{replace: '?ws=7&query=b'}]);
+    // Its state after the #: the server never gets it.
+    assert.deepEqual(win.history.entries, [{replace: '?ws=7#query=b'}]);
     assert.deepEqual(workspace.posted, [{targetOrigin: origin,
         data: {status: 'success', type: 'updateUrl', payload: '7%index%query=b'}}]);
     // From now on it starts from its own newest state, also if the link is behind.

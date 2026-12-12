@@ -21,7 +21,7 @@ MedSyntaxMulti (the WORKSPACE, `site/workspace/index.html`) is not a separate ed
 
 ### Items are EDITORs in iframes
 
-The WORKSPACE builds each item as an iframe with `src="../index.html?ws=<id>&…"`, sized to its content by iframe-resizer. The `ws` parameter tells the EDITOR it is an item. It then:
+The WORKSPACE builds each item as an iframe with `src="../index.html?ws=<id>#<its EDITOR query string>"` (after the `#`, so the server never gets it, whatever its length), sized to its content by iframe-resizer. The `ws` parameter tells the EDITOR it is an item. It then:
 
 - adds the class `ws-embedded` to `<html>` and loads `site/iframe.css`, the look of an item (with dark mode);
 - hides its own title field and clear, demo and copy buttons: the card header of the WORKSPACE has these instead;
@@ -50,7 +50,7 @@ The pages talk with `window.postMessage`, and the WORKSPACE only accepts message
 
 ### Links
 
-Both pages keep their state in the link, compressed with LZString. The EDITOR's link holds one query and title. The WORKSPACE's link holds each item as `<position, 9 digits>iframequery=<the item's EDITOR query string, compressed>`, plus `db` and `view` for the whole list. Items don't get `db` or `view` in their own links.
+Both pages keep their state in the link, compressed with LZString. The EDITOR's link holds one query and title. The WORKSPACE's link holds its state after the `#`: `items` (every item's EDITOR query string, in order, as one JSON array compressed once), plus `db` and `view` for the whole list (`site/scripts/infra/url-state.js`). Older links, with each item as `<position, 9 digits>iframequery=…` and `db` and `view` in the query string, keep opening and are rewritten in the new format. Items don't get `db` or `view` in their own links.
 
 ### Serving
 

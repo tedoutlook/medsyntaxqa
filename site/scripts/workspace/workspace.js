@@ -120,15 +120,9 @@ function renumberItem(item, mapping, willReload, from = chosenDatabaseId(), to =
         return;
     }
     item.queryString = queryString;
-    const place = item.frame.parentNode;
-    if (willReload || !item.frame.isConnected) {
-        setFrameSource(item);
-    } else {
-        // It is loading the old numbers. Out of the page and back: what the old one still sends is ignored.
-        item.frame.remove();
-        setFrameSource(item);
-        place.append(item.frame);
-    }
+    // If it is loading the old numbers, it loads again (out of the page and back): what the old one still sends is
+    // ignored.
+    setFrameSource(item);
 }
 
 // Every change to the order or number of items goes through this: references follow their item. The numbers change
@@ -334,9 +328,22 @@ function setUpTitle(item) {
     });
 }
 
+// The item's state is after the # of its address (hosts/workspace-host.js): the server gets only ?ws=<id>, so no
+// length of query or title gives a 414 or 431. A new address that differs from the old one only after the # loads
+// nothing in an iframe, so one in the page is taken out and put back, which always loads it (iframe-resizer stays).
 function setFrameSource(item) {
     item.loaded = false;
-    item.frame.setAttribute('src', '../index.html?ws=' + item.id + '&' + item.queryString);
+    // Not in the page (a new item, or one being moved): it loads when it is put in.
+    const frame = item.frame;
+    const place = frame.isConnected ? frame.parentNode : null;
+    const next = frame.nextSibling;
+    if (place) {
+        frame.remove();
+    }
+    frame.setAttribute('src', '../index.html?ws=' + item.id + '#' + item.queryString);
+    if (place) {
+        place.insertBefore(frame, next);
+    }
 }
 
 function part(item, name) {
@@ -877,7 +884,8 @@ function showDatabaseSub() {
 }
 
 MedsyntaxDatabases.databases.forEach((database) => databaseChoice.add(new Option(database.label, database.id)));
-databaseChoice.value = MedsyntaxDatabases.byId(MedsyntaxUrlState.linkParam(window.location.search, 'db'))?.id || '';
+databaseChoice.value = MedsyntaxDatabases.byId(MedsyntaxUrlState.readLink(window.location.search,
+    window.location.hash).database)?.id || '';
 showDatabaseSub();
 // The database whose form the references in the queries have (#1, Ovid 1, EBSCO S1).
 let databaseOfReferences = chosenDatabaseId();
@@ -990,7 +998,11 @@ window.addEventListener('message', (event) => {
 // --- Start: the items in the link without the clear ones, but never an empty list
 
 export function startWorkspace() {
-    MedsyntaxItemList.keptOnLoad(MedsyntaxUrlState.queryStringsFromLink(window.location.search), referencePrefix())
+    // The state is after the # (infra/url-state.js): opening a link that differs only there does not load the page
+    // again. Our own changes (replaceState) fire no hashchange, so this is another link.
+    window.addEventListener('hashchange', () => window.location.reload());
+    MedsyntaxItemList.keptOnLoad(
+        MedsyntaxUrlState.readLink(window.location.search, window.location.hash).queryStrings, referencePrefix())
         .forEach((queryString, position) => placeItem(createItem(queryString), position));
     if (items.length === 0) {
         placeItem(createItem(), 0);

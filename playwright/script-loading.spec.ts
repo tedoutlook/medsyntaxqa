@@ -330,8 +330,10 @@ test.describe('WORKSPACE and its items: who is ready first', () => {
         // The module fails until this item loads again. Not only for this item: WebKit makes one request for a preloaded
         // module that several items need.
         let loads = 0;
+        // The item's address is ../index.html?ws=1#<its state>; a request has no #.
         page.on('request', (request) => {
-            if (request.url().includes('/index.html?ws=1&')) {
+            const url = new URL(request.url());
+            if (url.pathname.endsWith('/index.html') && url.searchParams.get('ws') === '1') {
                 loads++;
             }
         });

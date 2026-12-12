@@ -120,12 +120,16 @@ test.describe('WORKSPACE starts with nothing selected', () => {
         await openWorkspace(page, items);
         let release = () => {};
         const gate = new Promise<void>((resolve) => { release = resolve; });
-        await page.route(/\/index\.html\?ws=0&/, async (route) => {
+        // The first item's address is ../index.html?ws=0#<its state>; a request has no #.
+        let held = false;
+        await page.route(/\/index\.html\?ws=0$/, async (route) => {
+            held = true;
             await gate;
             await route.continue();
         });
         await page.reload({waitUntil: 'commit'});
         await titleField(page, 1).focus();
+        await expect.poll(() => held).toBe(true);
         release();
         await waitForItems(page, 3);
         await page.waitForTimeout(300);

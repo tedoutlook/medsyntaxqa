@@ -3,6 +3,7 @@ import {test, expect, type Page} from './base-test';
 import {
     answerUnfinishedEdit, emptyItemInput, enterItemQuery, itemFrame, itemQuery, linkQueries, linkTitles, openItemBox,
     openWorkspace, queryBox, titleField, unfinishedEditDialog, waitForItems, workspaceItem, workspaceItems,
+    linkState, reopenWithLinkParams,
 } from './helpers';
 
 // The WORKSPACE's minimal view (product-development/workspace-minimal-view.md): a View switch, Full or Minimal, in
@@ -15,7 +16,7 @@ const C = {title: 'C', query: '"young child" OR infant'};
 const viewRadio = (page: Page, name: 'Full' | 'Minimal') => page.getByRole('radio', {name, exact: true});
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true});
 const visual = (page: Page, n: number) => itemFrame(page, n).locator('#medsyntax-target1');
-const linkView = (page: Page) => page.evaluate(() => new URLSearchParams(location.search).get('view'));
+const linkView = async (page: Page) => (await linkState(page)).view;
 
 /** Every button that changes the list is shown (full) or gone (minimal), also for keyboard and screen readers. */
 async function expectListButtons(page: Page, shown: boolean) {
@@ -196,8 +197,7 @@ test.describe('the view switch', () => {
 test.describe('the link', () => {
     test('a link without view opens in full, and stays without it', async ({page}) => {
         await openWorkspace(page, [A, B]);
-        await page.goto(page.url() + '&db=pubmed');
-        await waitForItems(page, 2);
+        await reopenWithLinkParams(page, {db: 'pubmed'}, 2);
         await expect(viewRadio(page, 'Full')).toBeChecked();
         await expectListButtons(page, true);
         expect(await linkTitles(page)).toEqual(['A', 'B']);
@@ -226,8 +226,7 @@ test.describe('the link', () => {
             const errors: string[] = [];
             page.on('pageerror', (error) => errors.push(error.message));
             await openWorkspace(page, [A]);
-            await page.goto(page.url() + '&view=' + value);
-            await waitForItems(page, 1);
+            await reopenWithLinkParams(page, {view: value}, 1);
             await expect(viewRadio(page, 'Full')).toBeChecked();
             await expectListButtons(page, true);
             await expect.poll(() => linkView(page)).toBeNull();
