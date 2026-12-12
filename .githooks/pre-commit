@@ -6,6 +6,17 @@
 # prepare script in package.json).
 #
 # The tests run on the working tree, so unstaged changes count too.
+#
+# On every commit it also warns, without stopping the commit, when the test tools
+# were last updated more than 7 days ago (the date in tools/test-tools-updated,
+# written by the skill /.update-test-tools).
+
+updated_file=tools/test-tools-updated
+updated_on=$(tr -d ' \n' 2>/dev/null < "$updated_file")
+if ! node -e 'const t = Date.parse(process.argv[1]); process.exit(t && Date.now() - t <= 7 * 864e5 ? 0 : 1)' "$updated_on" 2>/dev/null; then
+    printf 'Warning: the test tools were last updated on %s (%s): over 7 days ago.\nUpdate them with /.update-test-tools (or npm run update-test-tools). The commit goes on.\n\n' \
+        "${updated_on:-an unknown date}" "$updated_file" >&2
+fi
 
 git diff --cached --name-only --diff-filter=ACMRD \
     | grep -v '^site/scripts/third-party/' \
