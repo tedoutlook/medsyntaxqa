@@ -99,7 +99,7 @@ export const MedsyntaxUrlState = (() => {
     // database: an id or null; view: 'minimal' or anything else for full
     function workspaceLink(search, {queryStrings, database, view}) {
         const searchParams = new URLSearchParams(search);
-        [...searchParams.keys()].filter((key) => key.includes(itemKeySuffix) || key === 'db' || key === 'view')
+        [...searchParams.keys()].filter((key) => oldItemKey.test(key) || key === 'db' || key === 'view')
             .forEach((key) => searchParams.delete(key));
         const hashParams = new URLSearchParams();
         hashParams.set('items', itemsValue(queryStrings));
