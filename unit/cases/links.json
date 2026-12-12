@@ -14,6 +14,12 @@
       "query": "(heart OR \"cardiac\"[tiab]) AND lung*"
     },
     {
+      "name": "written by the June 2025 EDITOR (URLSearchParams: + as %2B), non-ASCII title",
+      "link": "?querytitle=Foewpg1gzgLgTgQxmA5gSzAAgJeYD%2BaDIBJoDgEAjgK4jJSC4BEA&query=BTAEBsEsCMCcENaXgOwFSgPICVQCJIUAzAe1gFt4AXSElUAZwAcBTAY2Sgar1AEpQAQQByAEVBgocRBhHjg5FgBNIbeOCy54apS3Kr%2BAuRNEBRfFISwAnqDKQWKKtVopeOUFRbaAFhgFGYqAATAAMAIwAnAD04aHRAMzhAFwJoemxwYnhANqi1CyggMgEoAAKAK7QUGo0dAC6QA",
+      "title": "Zoekstrategie é ü – “quotes”",
+      "query": "(( librarian* OR \"information specialist\" ) AND ( librar* AND (medical OR academic )) AND (DE \"library orientation\" OR teach* ) ) AND 2019/10/31:3000/12/31[Date – Publication]"
+    },
+    {
       "name": "an item's address, its state in the query string (until December 2026)",
       "link": "?ws=1&querytitle=Foewpg1gzgLgTgQxmA5gSzEA&query=BQCwpghgTgLgBAeQEpwEQGNoBMCWF2oDaMeARgLoCUcAggHIAicANgK4B2A5gFRA",
       "title": "Zoekstrategie",
