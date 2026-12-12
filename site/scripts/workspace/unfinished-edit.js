@@ -23,9 +23,10 @@ export function unfinishedEditIsOpen() {
     return unfinishedEditDialog.open;
 }
 
-// The direct calls of an item that has loaded and is ready, or null
+// The direct calls of an item that is ready, or null. Not only after its load event: an item can be used, and have a
+// scope edit open, as soon as it offers them (found by Bombadil, clicking while items loaded after a reload).
 function readyItemCalls(item) {
-    return item.loaded ? MedsyntaxDirectCalls.ofItem(item.frame.contentWindow) : null;
+    return MedsyntaxDirectCalls.ofItem(item.frame.contentWindow);
 }
 
 function openScopeEdit(item) {

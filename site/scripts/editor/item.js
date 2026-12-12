@@ -40,14 +40,17 @@ export function updateQueryView() {
                 input.blur();
             }
         });
-        // Typing in it starts the edit too. The focus can come back without a focusin (found by Bombadil: two
-        // empty items with text), so the guard is also asked here, before the text goes in.
-        input.addEventListener('beforeinput', (event) => {
-            if (input.value.trim() === '' && !emptyInputMayFocus()) {
-                event.preventDefault();
+        // Typing in it starts the edit too. Text can come in without a focusin (found by Bombadil: two empty items
+        // with text), so the guard is also asked when text comes in, and the text is taken out again before
+        // anything else sees it. Not on beforeinput: text from an input method (or Chrome's DevTools protocol)
+        // can't be cancelled there.
+        input.addEventListener('input', (event) => {
+            if (input.value.trim() !== '' && !emptyInputMayFocus()) {
+                event.stopImmediatePropagation();
+                input.value = '';
                 input.blur();
             }
-        });
+        }, true);
         target.append(input);
         MedsyntaxScopeEditor.fitTextarea(input, true, $(target).width());
     }
