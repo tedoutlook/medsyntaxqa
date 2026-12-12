@@ -118,4 +118,21 @@ test.describe('EDITOR: a button during a scope edit', () => {
         await expect(page.locator('#menu-dropdown')).toHaveClass(/show/);
         await expect.poll(() => query_(page)).toBe('(kidney OR renal) AND lung');
     });
+
+    test('Accept, after Back took the edit away while the dialog was open, just runs the button', async ({page}) => {
+        // Found by Bombadil: confirm threw a TypeError, as there was no edit left to accept.
+        const pageErrors: string[] = [];
+        page.on('pageerror', (error) => pageErrors.push(error.message));
+        await expect.poll(() => page.url()).toContain('query=');
+        await startEdit(page, '(kidney OR renal)');
+        await page.getByRole('button', {name: 'menu'}).click();
+        await expect(unfinishedEditDialog(page)).toBeVisible();
+        await page.goBack();
+        await expect(dynamicInput(page)).toHaveCount(0);
+        await answerUnfinishedEdit(page, 'Accept edit');
+        await expect(page.locator('#menu-dropdown')).toHaveClass(/show/);
+        await expect(dynamicInput(page)).toHaveCount(0);
+        expect(pageErrors).toEqual([]);
+        expect(alerts).toEqual([]);
+    });
 });
