@@ -194,7 +194,8 @@ export async function openHeaderSection(page: Page) {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
-/** Open a WORKSPACE with these items in its link, and wait for them. */
+/** Open a WORKSPACE with these items in its link, and wait for them. The link has the older form (the items in the
+ *  query string), which the WORKSPACE then writes after its #. */
 export async function openWorkspace(page: Page, items: {title?: string, query?: string}[]) {
     removalPrompts(page);
     await page.goto('/workspace/');
@@ -233,38 +234,44 @@ export async function stableMiddle(page: Page, locator: Locator): Promise<{x: nu
     return {x: box.x + box.width / 2, y: box.y + box.height / 2};
 }
 
+/**
+ * What the WORKSPACE link holds, read by the page's own infra/url-state.js (after the #, or in the query string of an
+ * older link): each item's title and query, in order, the database (or null) and the view (or null).
+ */
+export function linkState(page: Page): Promise<{items: {title: string, query: string}[], database: string | null,
+    view: string | null}> {
+    return withModule(page, 'infra/url-state.js', `({MedsyntaxUrlState: U}) => {
+        const state = U.readLink(location.search, location.hash);
+        return {items: state.queryStrings.map((queryString) => ({title: U.param(queryString, 'querytitle'),
+            query: U.param(queryString, 'query')})), database: state.database, view: state.view};
+    }`);
+}
+
 /** The titles stored in the WORKSPACE link, in item order. */
 export async function linkTitles(page: Page): Promise<string[]> {
-    return page.evaluate(() => {
-        const lz = (window as any).LZString;
-        return [...new URLSearchParams(location.search).entries()]
-            .filter(([key]) => /^[0-9]{9}iframequery$/.test(key))
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([, value]) => lz.decompressFromEncodedURIComponent(new URLSearchParams(
-                lz.decompressFromEncodedURIComponent(value) || '').get('querytitle') || '') || '');
-    });
+    return (await linkState(page)).items.map(({title}) => title);
+}
+
+/**
+ * Open the WORKSPACE's present link again, with these parameters (such as db or view) set or added after its #, and
+ * wait for its n items. Opened as a new page: a change after the # alone does not load one.
+ */
+export async function reopenWithLinkParams(page: Page, params: Record<string, string>, n: number) {
+    const url = new URL(page.url());
+    const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
+    Object.entries(params).forEach(([name, value]) => hash.set(name, value));
+    url.hash = hash.toString();
+    await page.goto('about:blank');
+    await page.goto(url.toString());
+    await waitForItems(page, n);
 }
 
 /** The query shown in item n's EDITOR. */
 export const itemQuery = (page: Page, n: number) => itemBox(page, n).inputValue();
 
-/**
- * The queries stored in the WORKSPACE link, in item order. Each
- * <9-digit index>iframequery value is an LZString-compressed EDITOR query
- * string (querytitle=…&query=…) whose query is compressed again.
- */
+/** The queries stored in the WORKSPACE link, in item order. */
 export async function linkQueries(page: Page): Promise<string[]> {
-    return page.evaluate(() => {
-        const lz = (window as any).LZString;
-        return [...new URLSearchParams(location.search).entries()]
-            .filter(([key]) => /^[0-9]{9}iframequery$/.test(key))
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([, value]) => {
-                const editorQueryString = lz.decompressFromEncodedURIComponent(value) || '';
-                const query = new URLSearchParams(editorQueryString).get('query');
-                return query ? lz.decompressFromEncodedURIComponent(query) || '' : '';
-            });
-    });
+    return (await linkState(page)).items.map(({query}) => query);
 }
 
 /** The dialog that asks about an unfinished scope edit before a button runs (EDITOR and WORKSPACE). */

@@ -35,15 +35,30 @@ const itemsOnPage = extract((state) => [...state.document.querySelectorAll('#ite
     };
 }));
 
-// The items in the link (infra/url-state.js): <position, 9 digits>iframequery, each an item's EDITOR query string
-// compressed with LZString, with its own query and querytitle compressed again.
+// The items in the link (infra/url-state.js): after the #, items=<one JSON array, compressed with LZString>, each item
+// an array of [name, text] pairs with its query and querytitle as plain text. Older links (the first one opened can
+// be one): <position, 9 digits>iframequery in the query string, each an item's EDITOR query string compressed with
+// LZString, with its own query and querytitle compressed again.
 const itemsInLink = extract((state) => {
     const lz = (state.window as any).LZString;
     if (!lz) {
         return [];
     }
     const decompress = (value: string | null) => (value && lz.decompressFromEncodedURIComponent(value)) || '';
-    const params = [...new URL(state.window.location.href).searchParams]
+    const url = new URL(state.window.location.href);
+    const items = new URLSearchParams(url.hash.replace(/^#/, '')).get('items');
+    if (items !== null) {
+        try {
+            const list = JSON.parse(decompress(items));
+            return (Array.isArray(list) ? list : []).map((pairs: [string, string][]) => {
+                const item = new Map(Array.isArray(pairs) ? pairs : []);
+                return {query: String(item.get('query') ?? ''), title: String(item.get('querytitle') ?? '')};
+            });
+        } catch (error) {
+            return [];
+        }
+    }
+    const params = [...url.searchParams]
         .filter(([key]) => /^[0-9]{9}iframequery$/.test(key))
         .sort(([a], [b]) => a.localeCompare(b));
     return params.map(([, value]) => {

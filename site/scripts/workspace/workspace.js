@@ -877,7 +877,8 @@ function showDatabaseSub() {
 }
 
 MedsyntaxDatabases.databases.forEach((database) => databaseChoice.add(new Option(database.label, database.id)));
-databaseChoice.value = MedsyntaxDatabases.byId(MedsyntaxUrlState.linkParam(window.location.search, 'db'))?.id || '';
+databaseChoice.value = MedsyntaxDatabases.byId(MedsyntaxUrlState.readLink(window.location.search,
+    window.location.hash).database)?.id || '';
 showDatabaseSub();
 // The database whose form the references in the queries have (#1, Ovid 1, EBSCO S1).
 let databaseOfReferences = chosenDatabaseId();
@@ -990,7 +991,11 @@ window.addEventListener('message', (event) => {
 // --- Start: the items in the link without the clear ones, but never an empty list
 
 export function startWorkspace() {
-    MedsyntaxItemList.keptOnLoad(MedsyntaxUrlState.queryStringsFromLink(window.location.search), referencePrefix())
+    // The state is after the # (infra/url-state.js): opening a link that differs only there does not load the page
+    // again. Our own changes (replaceState) fire no hashchange, so this is another link.
+    window.addEventListener('hashchange', () => window.location.reload());
+    MedsyntaxItemList.keptOnLoad(
+        MedsyntaxUrlState.readLink(window.location.search, window.location.hash).queryStrings, referencePrefix())
         .forEach((queryString, position) => placeItem(createItem(queryString), position));
     if (items.length === 0) {
         placeItem(createItem(), 0);

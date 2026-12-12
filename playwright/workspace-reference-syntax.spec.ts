@@ -2,6 +2,7 @@
 import {test, expect, type Page} from './base-test';
 import {
     enterItemQuery, itemFrame, itemQuery, linkQueries, openWorkspace, waitForItems, workspaceItem,
+    reopenWithLinkParams,
 } from './helpers';
 
 // References between items in the syntax of the WORKSPACE's database: Ovid numbers its search lines 1, EBSCO S1,
@@ -19,8 +20,7 @@ const warning = (page: Page, n: number) => itemFrame(page, n).locator('#warning-
 /** Open a WORKSPACE with these items and db=<database> in its link, once item n checks against that database. */
 async function openWithDatabase(page: Page, items: {title?: string, query?: string}[], database: string) {
     await openWorkspace(page, items);
-    await page.goto(page.url() + '&db=' + database);
-    await waitForItems(page, items.length);
+    await reopenWithLinkParams(page, {db: database}, items.length);
     for (let n = 0; n < items.length; n++) {
         await expect(itemFrame(page, n).locator('#warnings-database')).toHaveAttribute('data-database', database);
     }

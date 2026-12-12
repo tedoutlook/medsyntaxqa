@@ -1,12 +1,14 @@
 // The WORKSPACE's view: full (every button) or minimal (no button that changes the list), as data-view="minimal" on
-// <html>. It is in the link as view=minimal; anything else is full, and workspace.js leaves view out of the link
-// then. Loaded in the head, before anything is shown, so a minimal link never shows the buttons first. The switch's
+// <html>. It is in the link as view=minimal, after the # (older links: in the query string; infra/url-state.js);
+// anything else is full, and workspace.js leaves view out of the link then. Loaded in the head, before anything is shown, so a minimal link never shows the buttons first. The switch's
 // change handler is in workspace.js, because it needs the items.
 
 const viewModes = ['full', 'minimal'];
 
 function viewFromLink() {
-    return new URLSearchParams(window.location.search).get('view') === 'minimal' ? 'minimal' : 'full';
+    const view = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('view')
+        ?? new URLSearchParams(window.location.search).get('view');
+    return view === 'minimal' ? 'minimal' : 'full';
 }
 
 let viewMode = viewFromLink();
