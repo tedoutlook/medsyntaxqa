@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {dirname, join} from 'node:path';
+import {dirname, join, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {extract} from '../tools/code-map/extract.mjs';
 
@@ -66,6 +66,13 @@ test('findings: cycles, cross-layer, unused exports, functions nobody calls', ()
     assert.ok(unusedExports.some((u) => u.file === 'core/twice.js' && u.name === 'upward'));
     assert.ok(uncalled.some((u) => u.id === 'core/count.js::nobodyCallsMe'));
     assert.ok(!uncalled.some((u) => u.id === 'editor/main.js::answer'), 'offered as a direct call');
+});
+
+test('a relative root gives the same map as an absolute one', async () => {
+    const relativeRoot = relative(process.cwd(), join(here, 'code-map-fixture'));
+    assert.ok(!relativeRoot.startsWith('/'));
+    const withoutTime = ({generatedAt, ...map}) => map;
+    assert.deepEqual(withoutTime(await extract({root: relativeRoot})), withoutTime(fixture));
 });
 
 test('site/scripts/: every message type has a sender and a handler, every direct call a target', async () => {
