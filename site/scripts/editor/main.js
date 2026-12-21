@@ -10,8 +10,10 @@ import {setUpColorMode} from './color-mode.js';
 import {editorHost, scopeEditor, setUpEditor, startEditor} from './editor.js';
 import {setUpHelpImage} from './help-image.js';
 import {setUpItemDatabase} from './item-database.js';
-import {cancelPendingScopeEdit, rebuildTree, resumeScopeEdit, setUpItemKeyboard, settleScopeEdit, updateTreeLabel}
-    from './item-keyboard.js';
+import {
+    cancelPendingScopeEdit, emptyInputMayFocus, rebuildTree, resumeScopeEdit, setEditedPath, setUpItemKeyboard,
+    settleScopeEdit, updateTreeLabel,
+} from './item-keyboard.js';
 import {drawReferences, renumberItemReferences, setUpItemReferences} from './item-references.js';
 import {setUpItem, updateQueryView} from './item.js';
 import {setUpMenu} from './menu.js';
@@ -25,7 +27,10 @@ setUpEditor();
 setUpUnfinishedEdit();
 
 // Only for items of the WORKSPACE: without ws these do nothing.
-setUpItem({afterLabelChange: updateTreeLabel});
+setUpItem({
+    afterLabelChange: updateTreeLabel,
+    emptyInput: {onFocus: () => setEditedPath([]), mayFocus: emptyInputMayFocus},
+});
 setUpItemKeyboard();
 setUpItemReferences();
 setUpItemDatabase({afterDatabaseChange: drawReferences});

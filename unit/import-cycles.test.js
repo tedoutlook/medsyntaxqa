@@ -13,9 +13,7 @@ import {fileURLToPath} from 'node:url';
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..', 'site', 'scripts');
 
 // Each cycle as its modules, sorted. Remove one when its cycle is gone; never add one.
-const allowedCycles = [
-    ['editor/item-keyboard.js', 'editor/item.js'],
-];
+const allowedCycles = [];
 
 // The entry modules, one per page: nothing imports them.
 const entries = ['editor/main.js', 'workspace/main.js'];
