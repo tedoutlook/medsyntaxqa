@@ -9,10 +9,13 @@ import {MedsyntaxTimingMarks} from '../infra/timing-marks.js';
 import {findReferences} from '../references.js';
 import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
 import {editorHost} from './editor.js';
-import {drawReferences} from './item-references.js';
 
 // The id of the WORKSPACE's database, or null: no database, no checks (also before itemState arrives).
 export let itemDatabase = null;
+
+// What else follows a change of database: the references (main.js passes drawReferences of item-references.js, which
+// imports this module, so it can't be imported here). Set in setUpItemDatabase.
+let afterDatabaseChange = () => {};
 
 // One warning per kind of finding, after the EDITOR's own warnings.
 const databaseWarnings = document.createElement('div');
@@ -53,13 +56,14 @@ export function setItemDatabase(database) {
         itemDatabase = database;
         databaseWarnings.dataset.database = database || '';
         drawDatabaseFindings();
-        drawReferences();
+        afterDatabaseChange();
     }
     MedsyntaxTimingMarks.end(window, 'databaseWarnings');
 }
 
-// Only in an item (hosts/workspace-host.js)
-export const setUpItemDatabase = () => editorHost.setUpItem(() => {
+// Only in an item (hosts/workspace-host.js). afterDatabaseChange: what else follows a change of database.
+export const setUpItemDatabase = ({afterDatabaseChange: followUp}) => editorHost.setUpItem(() => {
+    afterDatabaseChange = followUp;
     databaseWarnings.id = 'warnings-database';
     databaseWarnings.dataset.database = ''; // the database it checks against
     databaseWarnings.hidden = true;

@@ -12,7 +12,7 @@ import {setUpHelpImage} from './help-image.js';
 import {setUpItemDatabase} from './item-database.js';
 import {cancelPendingScopeEdit, rebuildTree, resumeScopeEdit, setUpItemKeyboard, settleScopeEdit}
     from './item-keyboard.js';
-import {renumberItemReferences, setUpItemReferences} from './item-references.js';
+import {drawReferences, renumberItemReferences, setUpItemReferences} from './item-references.js';
 import {setUpItem, updateQueryView} from './item.js';
 import {setUpMenu} from './menu.js';
 import {setUpUnfinishedEdit} from './unfinished-edit.js';
@@ -28,7 +28,7 @@ setUpUnfinishedEdit();
 setUpItem();
 setUpItemKeyboard();
 setUpItemReferences();
-setUpItemDatabase();
+setUpItemDatabase({afterDatabaseChange: drawReferences});
 
 startEditor();
 

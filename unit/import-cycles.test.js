@@ -14,7 +14,6 @@ const scripts = join(dirname(fileURLToPath(import.meta.url)), '..', 'site', 'scr
 
 // Each cycle as its modules, sorted. Remove one when its cycle is gone; never add one.
 const allowedCycles = [
-    ['editor/item-database.js', 'editor/item-references.js'],
     ['editor/item-keyboard.js', 'editor/item.js'],
     ['workspace/unfinished-edit.js', 'workspace/workspace.js'],
 ];
