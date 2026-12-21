@@ -483,6 +483,7 @@ function showModuleDetails(file) {
     const importsOut = data.imports.filter((i) => i.from === file);
     const importsIn = data.imports.filter((i) => i.to === file);
     const unusedExports = data.findings.unusedExports.filter((u) => u.file === file);
+    const testOnlyExports = data.findings.testOnlyExports.filter((u) => u.file === file);
     details.innerHTML = `
         <h2>${escapeHtml(file)}</h2>
         <p>${m.lines} lines · layer ${escapeHtml(m.layer)} · runs in: ${escapeHtml(m.page)}
@@ -495,6 +496,9 @@ function showModuleDetails(file) {
             .join('')}</ul>
         ${unusedExports.length ? `<h2>Exports nobody imports</h2><ul>${unusedExports.map((u) =>
             `<li><code>${escapeHtml(u.name)}</code></li>`).join('')}</ul>` : ''}
+        ${testOnlyExports.length ? `<h2>Exports only tests read</h2><ul>${testOnlyExports.map((u) =>
+            `<li><code>${escapeHtml(u.name)}</code> <span class="muted">${escapeHtml(u.tests.join(', '))}</span></li>`)
+            .join('')}</ul>` : ''}
         <h2>Imports (${importsOut.length})</h2><ul>${importsOut.map((i) => `<li><a class="go" data-module="${
             escapeHtml(i.to)}">${escapeHtml(i.to)}</a> <span class="muted">${escapeHtml(i.names.join(', '))}</span></li>`)
             .join('')}</ul>
@@ -581,6 +585,9 @@ function findingsPanel() {
             'Distinct functions it calls. A high number is a candidate to split.', true)}
         ${section('Exports nobody imports', f.unusedExports, (u) => `<li>${goModule(u.file)} <code>${
             escapeHtml(u.name)}</code></li>`, 'Used only inside their own module, or not at all: could lose export.')}
+        ${section('Exports only tests read', f.testOnlyExports, (u) => `<li>${goModule(u.file)} <code>${
+            escapeHtml(u.name)}</code> <span class="muted">${escapeHtml(u.tests.join(', '))}</span></li>`,
+            'No module imports them, but a Playwright test reads them through withModule: keep the export.')}
         ${section('Functions nobody calls', f.uncalled, (u) => `<li>${go(u.id)}</li>`,
             'No call, reference, message or direct call reaches it, and no event starts it. Check before removing: a call by a computed name (obj[key]()) is invisible here.')}
         ${section('Unresolved calls', f.unresolved, (u) => `<li>${go(u.from)} <code>${escapeHtml(u.text)}</code>
