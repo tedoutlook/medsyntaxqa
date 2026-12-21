@@ -169,7 +169,7 @@ test.describe('Files that arrive in another order', () => {
     }
 });
 
-// The item modules import each other in a circle, and so do two of the WORKSPACE. Which of them runs first then depends
+// The item modules import each other in a circle (unit/import-cycles.test.js). Which of them runs first then depends
 // on who imports whom first. A module that uses another one while it is being imported breaks in some of those orders.
 test.describe('Modules that run in another order', () => {
     async function startWith(page: Page, entry: string, first: string) {

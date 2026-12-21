@@ -16,8 +16,6 @@ import {MedsyntaxUrlState} from '../infra/url-state.js';
 import {renumberText, resolveQueries} from '../references.js';
 import {MedsyntaxItemList} from './item-list.js';
 import {failLoading, finishLoading, startLoading} from './item-loading.js';
-import {unfinishedEditIsOpen} from './unfinished-edit.js';
-import {wipNoticeIsOpen} from './wip-notice.js';
 
 // 9 item colours; they repeat after the last one, so the digit keys 1-9 each pick a different colour.
 // 1-4: the textarea borders of https://tedgrm.github.io/picomedsyntax/; then blue, orange, dark green, cyan and
@@ -611,6 +609,10 @@ function selectByDigit(digit) {
 const numberKeysStorageKey = 'medsyntaxqa-number-keys';
 const numberKeysSwitch = document.getElementById('number-keys');
 
+// Whether a modal dialog is open (the work-in-progress warning, the unfinished-edit dialog): their modules import
+// this one, so main.js passes it in (startWorkspace).
+let dialogIsOpen = () => false;
+
 function numberKeysEverywhere() {
     return numberKeysSwitch.checked;
 }
@@ -631,7 +633,7 @@ numberKeysSwitch.addEventListener('change', () => {
 document.addEventListener('keydown', (event) => {
     if (!/^[0-9]$/.test(event.key) || event.ctrlKey || event.altKey || event.metaKey || event.repeat
         || event.isComposing || event.target.matches('textarea, input:not([type=radio], [type=checkbox])')
-        || !numberKeysEverywhere() || wipNoticeIsOpen() || unfinishedEditIsOpen()) { // not behind a dialog
+        || !numberKeysEverywhere() || dialogIsOpen()) { // not behind a dialog
         return;
     }
     event.preventDefault();
@@ -1025,7 +1027,9 @@ window.addEventListener('message', (event) => {
 
 // --- Start: the items in the link without the clear ones, but never an empty list
 
-export function startWorkspace() {
+// dialogIsOpen: whether a modal dialog is open, so the number keys do nothing.
+export function startWorkspace({dialogIsOpen: isOpen}) {
+    dialogIsOpen = isOpen;
     // The state is after the # (infra/url-state.js): opening a link that differs only there does not load the page
     // again. Our own changes (replaceState) fire no hashchange, so this is another link.
     window.addEventListener('hashchange', () => window.location.reload());

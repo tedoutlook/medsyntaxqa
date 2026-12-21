@@ -1,8 +1,8 @@
 // The WORKSPACE: no button runs while an item has a scope edit open. The click waits, and a dialog asks, for
 // each open edit from the top down, what to do with it: accept it (as Enter), discard it, or keep editing. Once
 // every edit is accepted or discarded the button runs. Keep editing, or an edit that can't be accepted, stops
-// there, with the focus in that edit. This module and workspace.js import each other, and use each other only
-// inside functions.
+// there, with the focus in that edit. This module imports workspace.js, not the other way round: main.js passes
+// unfinishedEditIsOpen to startWorkspace.
 // The view switch (view-mode.js) counts as a button too. Its radios are clicked by arrow keys as well; a click that
 // waits leaves the old view checked, and the replay checks the new one.
 // Only one scope edit is open at a time: an item that starts one while another item has one open asks

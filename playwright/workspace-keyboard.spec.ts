@@ -246,7 +246,7 @@ test.describe('WORKSPACE number keys', () => {
     });
 
     // Behind a modal dialog, a digit selects nothing, expands nothing and announces nothing (the guard of the
-    // number keys in workspace.js: wipNoticeIsOpen, unfinishedEditIsOpen).
+    // number keys in workspace.js: dialogIsOpen, from workspace/main.js).
     async function expectDigitsIgnored(page: Page, dialog: Locator, openDialog: () => Promise<unknown>) {
         await button(page, 'Collapse query 3').click();
         await expect(button(page, 'Expand query 3')).toBeVisible();
