@@ -9,7 +9,8 @@ import {fileURLToPath} from 'node:url';
 import {extract} from '../tools/code-map/extract.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const fixture = await extract({root: join(here, 'code-map-fixture')});
+const fixture = await extract({root: join(here, 'code-map-fixture'),
+    testDirs: [join(here, 'code-map-fixture-tests')]});
 const node = (id) => fixture.nodes.find((n) => n.id === id);
 const edge = (from, to, kind) => fixture.edges.find((e) => e.from === from && e.to === to && e.kind === kind);
 
@@ -68,19 +69,47 @@ test('findings: cycles, cross-layer, unused exports, functions nobody calls', ()
     assert.ok(!uncalled.some((u) => u.id === 'editor/main.js::answer'), 'offered as a direct call');
 });
 
+test('tests: what they read through withModule counts as used, but not as imported', () => {
+    const {unusedExports, testOnlyExports, uncalled} = fixture.findings;
+    const test = 'code-map-fixture-tests/uses.spec.ts';
+    assert.deepEqual(testOnlyExports, [
+        {file: 'core/count.js', name: 'onlyTestsCallMe', tests: [test + ':6']},
+        {file: 'core/count.js', name: 'onlyTestsRead', tests: [test + ':7']},
+    ]);
+    assert.ok(!unusedExports.some((u) => u.name.startsWith('onlyTests')));
+    assert.ok(unusedExports.some((u) => u.name === 'neverImported'), 'no test reads it');
+    assert.ok(!uncalled.some((u) => u.id === 'core/count.js::onlyTestsCallMe'));
+    assert.ok(uncalled.some((u) => u.id === 'core/count.js::nobodyCallsMe'));
+    assert.deepEqual(fixture.testUses.map((u) => [u.file, u.names, u.line]),
+        [['core/count.js', ['onlyTestsCallMe'], 6], ['core/count.js', ['onlyTestsRead', 'count'], 7]]);
+});
+
 test('a relative root gives the same map as an absolute one', async () => {
     const relativeRoot = relative(process.cwd(), join(here, 'code-map-fixture'));
     assert.ok(!relativeRoot.startsWith('/'));
     const withoutTime = ({generatedAt, ...map}) => map;
-    assert.deepEqual(withoutTime(await extract({root: relativeRoot})), withoutTime(fixture));
+    const relativeTests = relative(process.cwd(), join(here, 'code-map-fixture-tests'));
+    assert.deepEqual(withoutTime(await extract({root: relativeRoot, testDirs: [relativeTests]})), withoutTime(fixture));
 });
 
 test('site/scripts/: every message type has a sender and a handler, every direct call a target', async () => {
-    const site = await extract({root: join(here, '..', 'site', 'scripts')});
+    const site = await extract({root: join(here, '..', 'site', 'scripts'),
+        testDirs: [join(here, '..', 'playwright')]});
     const messageTypes = new Set(site.edges.filter((e) => e.kind === 'message').flatMap((e) => e.sites.map((s) => s.type)));
     assert.deepEqual([...messageTypes].sort(), [...site.messageTypes.toItem, ...site.messageTypes.toWorkspace].sort());
     const directNames = new Set(site.edges.filter((e) => e.kind === 'direct').flatMap((e) => e.sites.map((s) => s.name)));
     assert.deepEqual([...directNames].sort(),
         [...site.directCallNames.itemCalls, ...site.directCallNames.workspaceCalls].sort());
     assert.ok(!site.modules.some((m) => m.file.startsWith('third-party/')));
+    // What the Playwright tests read through withModule exists: the module, and each name as an export of it
+    assert.ok(site.testUses.length > 0);
+    const exported = (file, name) => site.nodes.some((n) => n.module === file && n.name === name && n.exported)
+        || site.imports.some((i) => i.to === file && i.names.includes(name))
+        || site.findings.testOnlyExports.some((u) => u.file === file && u.name === name);
+    for (const use of site.testUses) {
+        assert.ok(site.modules.some((m) => m.file === use.file), `${use.test}:${use.line} reads ${use.file}`);
+        for (const name of use.names) {
+            assert.ok(exported(use.file, name), `${use.test}:${use.line} reads ${name} of ${use.file}`);
+        }
+    }
 });

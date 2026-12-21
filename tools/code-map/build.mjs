@@ -18,7 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const output = resolve(process.argv[2] ?? join(root, 'code-map', 'index.html'));
 
-const data = await extract({root: join(root, 'site', 'scripts')});
+const data = await extract({root: join(root, 'site', 'scripts'), testDirs: [join(root, 'playwright')]});
 try {
     data.commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim();
 } catch (error) {
@@ -44,5 +44,5 @@ console.log(`Code map: ${relative(process.cwd(), output)}
   ${count('call')} calls, ${count('ref')} passed as values, ${count('message')} message links, ` +
     `${count('direct')} direct calls, ${count('guess')} guessed
   findings: ${f.cycles.length} import cycles, ${f.crossLayer.length} cross-layer, ` +
-    `${f.unusedExports.length} exports nobody imports, ${f.uncalled.length} functions nobody calls, ` +
+    `${f.unusedExports.length} exports nobody imports, ${f.testOnlyExports.length} only tests read, ${f.uncalled.length} functions nobody calls, ` +
     `${f.unresolved.length} unresolved calls`);

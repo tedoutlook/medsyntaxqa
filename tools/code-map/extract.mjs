@@ -21,7 +21,7 @@
 
 import ts from 'typescript';
 import {readdirSync, readFileSync, statSync} from 'node:fs';
-import {join, relative, resolve as absolutePath, sep} from 'node:path';
+import {dirname, join, relative, resolve as absolutePath, sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 // Layers, from low to high. A module may import or call its own layer and the layers below it, not above. `editor`
@@ -67,6 +67,53 @@ async function namesFrom(root, file, exportName, keys) {
     }));
 }
 
+// What tests read of our modules through withModule(where, '<module>', '({a, b: c}) => …') (playwright/helpers.ts):
+// {file, names, test, line} per call, with the module a string literal or a const holding one in the same file, and
+// the names those of the destructured first parameter. Other calls (a module name built at run time) are skipped.
+function testUsesIn(dirs) {
+    const uses = [];
+    for (const dir of dirs) {
+        const base = dirname(absolutePath(dir));
+        const files = [];
+        (function walk(folder) {
+            for (const name of readdirSync(folder).sort()) {
+                const path = join(folder, name);
+                if (statSync(path).isDirectory()) {
+                    walk(path);
+                } else if (/\.(ts|js|mjs)$/.test(name)) {
+                    files.push(path);
+                }
+            }
+        })(absolutePath(dir));
+        for (const path of files) {
+            const source = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.ESNext, true);
+            const constants = new Map(); // name -> string of a const in this file
+            const text = (node) => node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)
+                ? node.text : ts.isTemplateExpression(node) ? node.head.text
+                : ts.isIdentifier(node) ? constants.get(node.text) : undefined);
+            (function visit(node) {
+                if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer
+                    && (ts.isStringLiteral(node.initializer) || ts.isNoSubstitutionTemplateLiteral(node.initializer))
+                    && node.parent.flags & ts.NodeFlags.Const) {
+                    constants.set(node.name.text, node.initializer.text);
+                }
+                if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)
+                    && node.expression.text === 'withModule' && node.arguments.length === 3) {
+                    const file = text(node.arguments[1]);
+                    const pattern = /^\s*(?:async\s*)?\(\s*\{([^}]*)\}/.exec(text(node.arguments[2]) ?? '');
+                    if (file && pattern) {
+                        const names = pattern[1].split(',').map((part) => part.split(/[:=]/)[0].trim()).filter(Boolean);
+                        uses.push({file, names, test: relative(base, path).split(sep).join('/'),
+                            line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1});
+                    }
+                }
+                ts.forEachChild(node, visit);
+            })(source);
+        }
+    }
+    return uses;
+}
+
 export async function extract({
     root,
     ignore = ['third-party'],
@@ -76,6 +123,7 @@ export async function extract({
     directCalls = {file: 'infra/direct-calls.js', name: 'MedsyntaxDirectCalls'},
     timingMarks = 'infra/timing-marks.js',
     layers = defaultLayers,
+    testDirs = [],
 } = {}) {
     // Absolute, as TypeScript names the files it finds through imports: with a relative root, `ours` and `fileOf`
     // would match only some of them, and the findings would be wrong without an error.
@@ -759,13 +807,18 @@ export async function extract({
     const top = (key) => [...ourFunctions].sort((a, b) => b[key] - a[key] || a.id.localeCompare(b.id)).slice(0, 15)
         .map((n) => ({id: n.id, count: n[key]}));
 
-    // Exports nobody imports
+    // Exports nobody imports, and of those, the ones tests read (testOnlyExports)
+    const testUses = testUsesIn(testDirs);
+    const testsOf = (file, name) => testUses.filter((u) => u.file === file && u.names.includes(name))
+        .map((u) => `${u.test}:${u.line}`);
     const unusedExports = [];
+    const testOnlyExports = [];
     for (const [file, names] of exportsOf) {
         for (const name of names) {
             const entry = file === itemEntry || file === workspaceEntry;
             if (!entry && !importedNames.get(file)?.has(name)) {
-                unusedExports.push({file, name});
+                const tests = testsOf(file, name);
+                (tests.length ? testOnlyExports : unusedExports).push(tests.length ? {file, name, tests} : {file, name});
             }
         }
     }
@@ -773,7 +826,8 @@ export async function extract({
     // Functions nobody calls, references, sends to or offers: no incoming edge, no event of their own
     const reached = new Set(edgeList.filter((e) => e.from !== e.to).map((e) => e.to));
     offers.forEach((o) => reached.add(o.to));
-    const uncalled = ourFunctions.filter((n) => !reached.has(n.id) && !n.events.length)
+    const uncalled = ourFunctions.filter((n) => !reached.has(n.id) && !n.events.length
+            && !(n.exported && testsOf(n.module, n.name).length))
         .map((n) => ({id: n.id, exported: n.exported}));
 
     for (const node of nodes.values()) {
@@ -789,12 +843,14 @@ export async function extract({
         messageTypes: {toItem: [...toItem], toWorkspace: [...toWorkspace]},
         directCallNames: {itemCalls: [...itemCalls], workspaceCalls: [...workspaceCalls]},
         layers: layers.order,
+        testUses,
         findings: {
             cycles,
             crossLayer,
             topFanIn: top('fanIn'),
             topFanOut: top('fanOut'),
             unusedExports,
+            testOnlyExports,
             uncalled,
             unresolved: unresolved.filter((u) => u.from),
             builtinOnUntyped: builtinOnUntyped.filter((u) => u.from),

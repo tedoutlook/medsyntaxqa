@@ -11,3 +11,9 @@ export function neverImported() {
 function nobodyCallsMe() {
     return 1;
 }
+
+export function onlyTestsCallMe() {
+    return 2;
+}
+
+export const onlyTestsRead = 3;
