@@ -205,4 +205,17 @@ test.describe('a comma after a reference', () => {
             await (database === 'ovid' ? expect(copyFull).toBeHidden() : expect(copyFull).toBeEnabled());
         });
     }
+
+    // Choosing Ovid changes neither the query nor its references (none, before and after), so no new references
+    // come from the WORKSPACE and nothing renders again: only the change of database itself shows the hint
+    // (afterDatabaseChange in editor/item-database.js).
+    test('the hint follows a change of database that changes nothing else', async ({page}) => {
+        await openWorkspace(page, [{query: 'aa'}, {query: 'bb'}, {query: '1, 2'}]);
+        await expect(warning(page, 2)).toBeHidden();
+        await databaseChoice(page).selectOption('ovid');
+        await expect(itemFrame(page, 2).locator('#warnings-database')).toHaveAttribute('data-database', 'ovid');
+        await expect(warning(page, 2)).toHaveText(
+            '1, is no reference: a comma doesn\'t combine queries. Write 1 OR 2 (or AND).');
+        await expectQueries(page, ['aa', 'bb', '1, 2']);
+    });
 });
