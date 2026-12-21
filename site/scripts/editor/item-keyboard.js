@@ -10,7 +10,7 @@
 
 import {MedsyntaxProtocol} from '../infra/protocol.js';
 import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
-import {editorHost, scopeEditor, setEditMode, setScopeEditGuard} from './editor.js';
+import {editorHost, scopeEditor, setEditMode} from './editor.js';
 import {emptyQueryInput, itemLabel, openQueryBox, queryBoxElement, queryBoxFocused} from './item.js';
 
 // The current node: indexes of scopes from the top level. [] is the top node: the whole query, or the item.
@@ -389,8 +389,9 @@ let keyboardScopeEdit = false;
 // {nodes, path, trim}, or {emptyInput: true}: the edit that waits
 let pendingScopeEdit = null;
 
-// The scope editor of an item asks this first (setScopeEditGuard, editor.js).
-function scopeEditMayStart(scope) {
+// The scope editor asks this first (main.js passes it to setUpEditor, editor.js). Opened directly, no other item
+// has a scope edit open, so it may always start.
+export function scopeEditMayStart(scope) {
     if (!editorHost.otherScopeEditIsOpen()) {
         return true;
     }
@@ -464,7 +465,6 @@ function onScopeEditKey(event) {
 
 // Only in an item (hosts/workspace-host.js)
 export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
-    setScopeEditGuard(scopeEditMayStart);
     treeElement.id = 'item-tree';
     treeElement.setAttribute('role', 'tree');
     document.body.prepend(treeElement);

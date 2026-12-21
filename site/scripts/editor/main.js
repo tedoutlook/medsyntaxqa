@@ -11,8 +11,8 @@ import {editorHost, scopeEditor, setUpEditor, startEditor} from './editor.js';
 import {setUpHelpImage} from './help-image.js';
 import {setUpItemDatabase} from './item-database.js';
 import {
-    cancelPendingScopeEdit, emptyInputMayFocus, rebuildTree, resumeScopeEdit, setEditedPath, setUpItemKeyboard,
-    settleScopeEdit, updateTreeLabel,
+    cancelPendingScopeEdit, emptyInputMayFocus, rebuildTree, resumeScopeEdit, scopeEditMayStart, setEditedPath,
+    setUpItemKeyboard, settleScopeEdit, updateTreeLabel,
 } from './item-keyboard.js';
 import {drawReferences, renumberItemReferences, setUpItemReferences} from './item-references.js';
 import {setUpItem, updateQueryView} from './item.js';
@@ -23,7 +23,7 @@ setUpOffline();
 setUpMenu();
 setUpColorMode();
 setUpHelpImage();
-setUpEditor();
+setUpEditor({scopeEditMayStart});
 setUpUnfinishedEdit();
 
 // Only for items of the WORKSPACE: without ws these do nothing.
