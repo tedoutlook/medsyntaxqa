@@ -169,8 +169,8 @@ test.describe('Files that arrive in another order', () => {
     }
 });
 
-// The item modules import each other in a circle, and so do two of the WORKSPACE. Which of them runs first then depends
-// on who imports whom first. A module that uses another one while it is being imported breaks in some of those orders.
+// Which module runs first depends on who imports whom first. A module that uses another one while it is being imported
+// breaks in some of those orders (with no import cycles, unit/import-cycles.test.js, an import always runs first).
 test.describe('Modules that run in another order', () => {
     async function startWith(page: Page, entry: string, first: string) {
         const source = readFileSync(posix.join(scripts, entry), 'utf8');

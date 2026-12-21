@@ -8,8 +8,9 @@
 // The visualisation can't hold the tree: hovering walks through its siblings and parents. So the tree is
 // a visually hidden copy that has the focus, and a marker is drawn over the visualisation.
 
+import {MedsyntaxProtocol} from '../infra/protocol.js';
 import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
-import {editorHost, scopeEditor, setEditMode, setScopeEditGuard} from './editor.js';
+import {editorHost, scopeEditor, setEditMode} from './editor.js';
 import {emptyQueryInput, itemLabel, openQueryBox, queryBoxElement, queryBoxFocused} from './item.js';
 
 // The current node: indexes of scopes from the top level. [] is the top node: the whole query, or the item.
@@ -148,6 +149,14 @@ function buildTree() {
     updateTreeLabel();
 }
 
+// After a render (main.js passes it to setUpEditor). Typing in the query box: back to the item.
+export function followRender() {
+    if (queryBoxFocused) {
+        currentPath = [];
+    }
+    rebuildTree();
+}
+
 export function rebuildTree() {
     const hadFocus = treeHasFocus();
     currentPath = validPath(currentPath);
@@ -192,7 +201,7 @@ function selectNode(path) {
 }
 
 // With the keyboard: the WORKSPACE also centers the item. Not after a click: the page must not move then.
-export function selectTopNode() {
+function selectTopNode() {
     selectNode([]);
     editorHost.send('centerItem', null);
 }
@@ -388,8 +397,9 @@ let keyboardScopeEdit = false;
 // {nodes, path, trim}, or {emptyInput: true}: the edit that waits
 let pendingScopeEdit = null;
 
-// The scope editor of an item asks this first (setScopeEditGuard, editor.js).
-function scopeEditMayStart(scope) {
+// The scope editor asks this first (main.js passes it to setUpEditor, editor.js). Opened directly, no other item
+// has a scope edit open, so it may always start.
+export function scopeEditMayStart(scope) {
     if (!editorHost.otherScopeEditIsOpen()) {
         return true;
     }
@@ -463,7 +473,6 @@ function onScopeEditKey(event) {
 
 // Only in an item (hosts/workspace-host.js)
 export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
-    setScopeEditGuard(scopeEditMayStart);
     treeElement.id = 'item-tree';
     treeElement.setAttribute('role', 'tree');
     document.body.prepend(treeElement);
@@ -471,13 +480,6 @@ export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
     document.body.append(markerElement);
 
     rebuildTree();
-    document.addEventListener('medsyntax:rendered', () => {
-        // Typing in the query box: back to the item.
-        if (queryBoxFocused) {
-            currentPath = [];
-        }
-        rebuildTree();
-    });
 
     treeElement.addEventListener('keydown', onTreeKey);
     treeElement.addEventListener('focusin', drawMarker);
@@ -500,6 +502,10 @@ export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
             selectTopNode();
         }
     });
+
+    // From the WORKSPACE (protocol.js): the WORKSPACE selects the item (a number key, Alt+Up or
+    // Alt+Down, Escape in its title).
+    MedsyntaxProtocol.onWorkspaceMessage(window, 'focusItem', () => selectTopNode());
 
     // A digit selects the item with that number. The WORKSPACE knows the numbers.
     document.addEventListener('keydown', (event) => {

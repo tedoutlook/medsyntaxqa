@@ -1,8 +1,8 @@
 // @ts-check
-import {test, expect, type Page} from './base-test';
+import {test, expect, type Locator, type Page} from './base-test';
 import {
-    captureAlerts, emptyItemInput, itemBox, itemFrame, itemQuery, linkQueries, normalise, openHeaderSection, openWorkspace, titleField,
-    waitForItems, workspaceItem, workspaceEditMode, withModule,
+    answerUnfinishedEdit, captureAlerts, emptyItemInput, itemBox, itemFrame, itemQuery, linkQueries, normalise, openHeaderSection, openWorkspace, titleField,
+    unfinishedEditDialog, waitForItems, workspaceItem, workspaceEditMode, withModule,
 } from './helpers';
 
 // Keyboard navigation in the WORKSPACE: product-development/KEYBOARD-NAVIGATION.md (its scenarios have a
@@ -243,6 +243,43 @@ test.describe('WORKSPACE number keys', () => {
         await button(page, 'Collapse query 2').click();
         await press(page, '2', 1, topB);
         await expect(button(page, 'Collapse query 2')).toBeVisible();
+    });
+
+    // Behind a modal dialog, a digit selects nothing, expands nothing and announces nothing (the guard of the
+    // number keys in workspace.js: dialogIsOpen, from workspace/main.js).
+    async function expectDigitsIgnored(page: Page, dialog: Locator, openDialog: () => Promise<unknown>) {
+        await button(page, 'Collapse query 3').click();
+        await expect(button(page, 'Expand query 3')).toBeVisible();
+        await openDialog();
+        await expect(dialog).toBeVisible();
+        const announced = await status(page).textContent();
+        for (const key of ['3', '9']) {
+            await page.keyboard.press(key);
+        }
+        await expect(dialog).toBeVisible();
+        expect(await withModule(page, 'workspace/workspace.js', '({typedNumber}) => typedNumber')).toBe('');
+        await expect(status(page)).toHaveText(announced ?? '');
+        await expect(button(page, 'Expand query 3')).toBeVisible();
+    }
+
+    test('do nothing behind the unfinished-edit dialog', async ({page}) => {
+        await expectDigitsIgnored(page, unfinishedEditDialog(page), async () => {
+            await selectItem(page, 0, topA);
+            await press(page, 'ArrowDown', 0, outer);
+            await page.keyboard.press('Enter');
+            await expect(dynamicInput(page, 0)).toBeFocused();
+            await button(page, 'Duplicate query 2').click();
+        });
+        await answerUnfinishedEdit(page, 'Keep editing');
+        await expect(dynamicInput(page, 0)).toBeFocused();
+        await expect(workspaceItem(page, 3)).toHaveCount(0);
+    });
+
+    test('do nothing behind the work-in-progress warning', async ({page}) => {
+        const notice = page.getByRole('dialog', {name: 'Work in progress'});
+        await expectDigitsIgnored(page, notice, () => page.locator('#show-wip-notice').click());
+        await notice.getByRole('button', {name: 'I understand'}).click();
+        await expect(notice).toBeHidden();
     });
 
     test('the numbers follow a move', async ({page}) => {

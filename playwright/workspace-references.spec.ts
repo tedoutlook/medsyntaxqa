@@ -290,7 +290,9 @@ test.describe('References: moving items', () => {
         for (const n of [0, 1, 3]) {
             await itemFrame(page, n).locator('html').evaluate(() => {
                 (window as any).notReloaded = true;
-                document.addEventListener('medsyntax:rendered', () => { (window as any).rendered = true; });
+                // A render replaces the visualisation, a clear empties it
+                new MutationObserver(() => { (window as any).rendered = true; })
+                    .observe(document.getElementById('medsyntax-target1')!, {childList: true});
             });
         }
         await button(page, 'Move down query 3').click();
@@ -684,14 +686,21 @@ test.describe('References: an open scope edit (R2)', () => {
     test('S6. edits open in two items are asked about in turn; Keep editing stops', async ({page}) => {
         await openWorkspace(page, base);
         // A user can open only one at a time (workspace-one-scope-edit.spec.ts); the WORKSPACE still asks about
-        // every open edit. So the second one skips that check.
+        // every open edit. So the second one skips that check: for a moment, the WORKSPACE's direct call says that
+        // no other item has one open (infra/direct-calls.js).
+        await page.evaluate(() => {
+            const calls = (window as any).medsyntaxWorkspaceCalls;
+            (window as any).realWorkspaceCalls = calls;
+            (window as any).medsyntaxWorkspaceCalls = {...calls, otherScopeEditIsOpen: () => false};
+        });
         for (const n of [2, 3]) {
-            await withModule(itemFrame(page, n), 'editor/editor.js', `({scopeEditor, setScopeEditGuard}) => {
-                setScopeEditGuard(() => true);
-                scopeEditor.start($('#search-string').contents());
-            }`);
+            await withModule(itemFrame(page, n), 'editor/editor.js',
+                `({scopeEditor}) => scopeEditor.start($('#search-string').contents())`);
             await expect(dynamicInput(page, n)).toBeVisible();
         }
+        await page.evaluate(() => {
+            (window as any).medsyntaxWorkspaceCalls = (window as any).realWorkspaceCalls;
+        });
         await clickNow(page, 0, 'down');
         await answerUnfinishedEdit(page, 'Accept edit', 'Query C has an unfinished edit.');
         await answerUnfinishedEdit(page, 'Keep editing', 'Query D has an unfinished edit.');

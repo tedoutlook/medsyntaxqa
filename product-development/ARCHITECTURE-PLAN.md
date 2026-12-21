@@ -115,7 +115,7 @@ The files of the last 10 deploys stay available, for cached pages and open tabs.
 
 - The browser runs an entry module after the page is parsed and all imports have loaded, and before the load event. `main.js` then starts everything in one go, so no event or message comes in between.
 - An item has finished its start-up before its iframe's load event, on which the WORKSPACE sends its first messages. The WORKSPACE makes its items last, after everything they call on its window.
-- The item modules import each other in a circle, and so do `workspace.js` and `workspace/unfinished-edit.js`. They use each other only inside functions, so it doesn't matter which runs first.
+- No module imports a module that imports it back (`unit/import-cycles.test.js`). Until December 2026 the item modules imported each other in a circle, and so did `workspace.js` and `workspace/unfinished-edit.js`; now `main.js` passes what a lower module calls up into its `setUp…` function. The same goes for the `medsyntax:rendered` event, now `setUpEditor`'s `afterRender`, and the setter `setScopeEditGuard`, now its `scopeEditMayStart`; the only event of our own left is `medsyntax:theme`, sent by the WORKSPACE's classic colour script.
 - What the user types before the modules are there stays, unless the link has a query (or title) itself: then that one wins.
 - `workspace/color-mode.js` and `workspace/view-mode.js` stay classic scripts in the head, or the page could flash in the wrong look.
 

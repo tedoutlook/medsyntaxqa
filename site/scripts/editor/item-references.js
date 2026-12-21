@@ -176,7 +176,6 @@ export const setUpItemReferences = () => editorHost.setUpItem(() => {
     chipsElement.id = 'item-refs';
     chipsElement.setAttribute('aria-hidden', 'true'); // the visualisation has the text
     markerElement.before(chipsElement);
-    document.addEventListener('medsyntax:rendered', drawReferences);
     const visualisation = document.getElementById('medsyntax-target1');
     new ResizeObserver(drawChips).observe(visualisation);
     // A scope edit that starts or grows

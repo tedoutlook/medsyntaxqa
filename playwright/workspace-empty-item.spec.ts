@@ -126,6 +126,27 @@ test.describe('WORKSPACE empty item', () => {
         await expect.poll(() => linkQueries(page)).toEqual(['']);
     });
 
+    // The input's edit ends on the item itself, also when an earlier scope edit of this item ended on a scope
+    // (onFocus of the empty input: setEditedPath([]) in item-keyboard.js).
+    test('after a scope edit and Clear query, the input\'s edit ends on the item, not on that scope', async ({page}) => {
+        const tree = itemFrame(page, 0).locator('#item-tree [role=treeitem]');
+        await typeInEmptyItem(page, 0, query);
+        await emptyInput(page, 0).press('Enter');
+        await expect(tree.first()).toBeFocused();
+        await page.keyboard.press('ArrowDown'); // (heart OR cardiac)
+        await expect(tree.first()).not.toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(itemFrame(page, 0).locator('#dynamic-input')).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(tree.first()).not.toBeFocused(); // back on the scope
+
+        await cardButton(page, 0, 'clear').click();
+        await typeInEmptyItem(page, 0, query);
+        await emptyInput(page, 0).press('Enter');
+        await expect(visual(page, 0).locator('.brackets')).toHaveCount(1);
+        await expect(tree.first()).toBeFocused();
+    });
+
     test('a blank input is not an unfinished edit', async ({page}) => {
         await emptyInput(page, 0).click();
         await cardButton(page, 0, 'add').click();
