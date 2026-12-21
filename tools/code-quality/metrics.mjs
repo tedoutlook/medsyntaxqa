@@ -204,20 +204,37 @@ function walkMetrics(unit) {
 
 // --- Exits: whether a statement never finishes normally (it always returns or throws)
 
+// Whether a `break` in node leaves node itself: an unlabelled one that isn't inside a loop or switch of its own, or
+// one to a label that isn't inside node.
 function containsBreak(node) {
+    const innerLabels = new Set();
+    (function collect(n) {
+        if (isFunction(n)) {
+            return;
+        }
+        if (ts.isLabeledStatement(n)) {
+            innerLabels.add(n.label.text);
+        }
+        ts.forEachChild(n, collect);
+    })(node);
     let found = false;
-    (function look(n) {
+    (function look(n, inner) {
         if (found || isFunction(n)) {
             return;
         }
         if (ts.isBreakStatement(n)) {
-            found = true;
+            found = n.label ? !innerLabels.has(n.label.text) : !inner;
             return;
         }
-        ts.forEachChild(n, look);
-    })(node);
+        const nested = inner || isLoop(n) || ts.isSwitchStatement(n);
+        ts.forEachChild(n, (child) => look(child, nested));
+    })(node, false);
     return found;
 }
+
+// A condition that is always true: `true` or a number other than 0.
+const alwaysTrue = (node) => !node || node.kind === K.TrueKeyword
+    || (ts.isNumericLiteral(node) && Number(node.text) !== 0);
 
 function alwaysEnds(node) {
     if (!node) {
@@ -238,14 +255,18 @@ function alwaysEnds(node) {
     }
     if (ts.isSwitchStatement(node)) {
         const clauses = node.caseBlock.clauses;
-        return clauses.some((clause) => ts.isDefaultClause(clause)) && !containsBreak(node.caseBlock)
+        return clauses.some((clause) => ts.isDefaultClause(clause))
+            && !clauses.some((clause) => clause.statements.some(containsBreak))
             && clauses.every((clause) => clause.statements.length === 0 || clause.statements.some(alwaysEnds));
     }
     if (ts.isLabeledStatement(node)) {
         return alwaysEnds(node.statement);
     }
-    const endless = (ts.isForStatement(node) && !node.condition)
-        || (ts.isWhileStatement(node) && node.expression.kind === K.TrueKeyword);
+    if (ts.isDoStatement(node) && alwaysEnds(node.statement) && !containsBreak(node.statement)) {
+        return true; // its body runs at least once
+    }
+    const endless = (ts.isForStatement(node) && alwaysTrue(node.condition))
+        || ((ts.isWhileStatement(node) || ts.isDoStatement(node)) && alwaysTrue(node.expression));
     return endless && !containsBreak(node.statement);
 }
 

@@ -91,6 +91,27 @@ test('exits: finishing normally counts only if the end can be reached', () => {
     assert.equal(metricsOf('const f = (a) => a + 1;', 'f').exits, 1);
 });
 
+test('exits: loops that never finish, and breaks that leave them', () => {
+    const exits = (body) => metricsOf(`function f(x) { ${body} }`, 'f').exits;
+    // A do-while body runs at least once.
+    assert.equal(exits('do { return 1; } while (x);'), 1);
+    assert.equal(exits('do { if (x) { break; } return 1; } while (x);'), 2);
+    // Endless loops: `true` or a number other than 0, or no condition.
+    assert.equal(exits('while (1) {}'), 0);
+    assert.equal(exits('for (;;) {}'), 0);
+    assert.equal(exits('do {} while (true);'), 0);
+    assert.equal(exits('while (0) {}'), 1);
+    // A break that belongs to an inner loop or switch doesn't leave the outer loop; one to an outer label does.
+    assert.equal(exits('for (;;) { for (;;) { break; } }'), 0);
+    assert.equal(exits('for (;;) { switch (x) { case 1: break; } }'), 0);
+    assert.equal(exits('for (;;) { inner: for (;;) { break inner; } }'), 0);
+    assert.equal(exits('outer: for (;;) { for (;;) { break outer; } }'), 1);
+    assert.equal(exits('for (;;) { if (x) { break; } }'), 1);
+    // A switch whose every case returns, but one has a loop with its own break.
+    assert.equal(exits('switch (x) { case 1: for (;;) { break; } return 1; default: return 2; }'), 2);
+    assert.equal(exits('switch (x) { case 1: break; default: return 2; }'), 2);
+});
+
 test('names: methods, IIFEs, classes and nested functions; a named inner function counts on its own', () => {
     const source = `
         export const Thing = {
