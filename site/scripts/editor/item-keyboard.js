@@ -149,6 +149,14 @@ function buildTree() {
     updateTreeLabel();
 }
 
+// After a render (main.js passes it to setUpEditor). Typing in the query box: back to the item.
+export function followRender() {
+    if (queryBoxFocused) {
+        currentPath = [];
+    }
+    rebuildTree();
+}
+
 export function rebuildTree() {
     const hadFocus = treeHasFocus();
     currentPath = validPath(currentPath);
@@ -472,13 +480,6 @@ export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
     document.body.append(markerElement);
 
     rebuildTree();
-    document.addEventListener('medsyntax:rendered', () => {
-        // Typing in the query box: back to the item.
-        if (queryBoxFocused) {
-            currentPath = [];
-        }
-        rebuildTree();
-    });
 
     treeElement.addEventListener('keydown', onTreeKey);
     treeElement.addEventListener('focusin', drawMarker);

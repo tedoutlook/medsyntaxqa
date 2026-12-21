@@ -40,7 +40,7 @@ function databaseWarning({key, text, at, count}) {
     return warning;
 }
 
-function drawDatabaseFindings() {
+export function drawDatabaseFindings() {
     const query = document.getElementById('query-input1').value;
     const references = findReferences(query, MedsyntaxDatabases.referencePrefix(itemDatabase));
     const found = MedsyntaxRules.check({text: query, database: itemDatabase, references}, 'database');
@@ -68,7 +68,6 @@ export const setUpItemDatabase = ({afterDatabaseChange: followUp}) => editorHost
     databaseWarnings.dataset.database = ''; // the database it checks against
     databaseWarnings.hidden = true;
     MedsyntaxWarningsView.element('ambiguous-and').after(databaseWarnings);
-    document.addEventListener('medsyntax:rendered', drawDatabaseFindings);
     // From the WORKSPACE (protocol.js). A missing database is no database.
     MedsyntaxProtocol.onWorkspaceMessage(window, 'itemState', (state) => setItemDatabase(state.database || null));
 });

@@ -92,7 +92,6 @@ let afterLabelChange = () => {};
 export const setUpItem = ({afterLabelChange: followUp, emptyInput: emptyInputHooks}) => editorHost.setUpItem(() => {
     afterLabelChange = followUp;
     emptyInput = emptyInputHooks;
-    document.addEventListener('medsyntax:rendered', updateQueryView);
 
     // The user can be typing in the query box already, before the modules had loaded.
     queryBoxFocused = document.activeElement === queryBoxElement;

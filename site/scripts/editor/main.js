@@ -9,10 +9,10 @@ import {setUpOffline} from '../infra/offline.js';
 import {setUpColorMode} from './color-mode.js';
 import {editorHost, scopeEditor, setUpEditor, startEditor} from './editor.js';
 import {setUpHelpImage} from './help-image.js';
-import {setUpItemDatabase} from './item-database.js';
+import {drawDatabaseFindings, setUpItemDatabase} from './item-database.js';
 import {
-    cancelPendingScopeEdit, emptyInputMayFocus, rebuildTree, resumeScopeEdit, scopeEditMayStart, setEditedPath,
-    setUpItemKeyboard, settleScopeEdit, updateTreeLabel,
+    cancelPendingScopeEdit, emptyInputMayFocus, followRender, rebuildTree, resumeScopeEdit, scopeEditMayStart,
+    setEditedPath, setUpItemKeyboard, settleScopeEdit, updateTreeLabel,
 } from './item-keyboard.js';
 import {drawReferences, renumberItemReferences, setUpItemReferences} from './item-references.js';
 import {setUpItem, updateQueryView} from './item.js';
@@ -23,7 +23,10 @@ setUpOffline();
 setUpMenu();
 setUpColorMode();
 setUpHelpImage();
-setUpEditor({scopeEditMayStart});
+// What follows each render of the visualisation, in this order. Only in an item: opened directly, nothing.
+const afterRender = [];
+editorHost.setUpItem(() => afterRender.push(updateQueryView, followRender, drawReferences, drawDatabaseFindings));
+setUpEditor({scopeEditMayStart, afterRender});
 setUpUnfinishedEdit();
 
 // Only for items of the WORKSPACE: without ws these do nothing.

@@ -32,6 +32,9 @@ export const editorLink = MedsyntaxLinkState.create(window, editorHost);
 // Whether a scope edit may start now: main.js passes it to setUpEditor (scopeEditMayStart of item-keyboard.js, which
 // waits while another item has one open; opened directly, no other item has one).
 let scopeEditMayStart = () => true;
+// What follows each render of the visualisation or clear of the query, in this order: main.js passes it to setUpEditor
+// (an item's query view, tree, references and database warnings; opened directly, nothing).
+let afterRender = [];
 
 // Edits a part of the query in the visualisation (ui/scope-editor.js)
 export const scopeEditor = MedsyntaxScopeEditor.create({
@@ -45,9 +48,11 @@ export const scopeEditor = MedsyntaxScopeEditor.create({
     onEditMode: setEditMode,
 });
 
-// The listeners of the page. scopeEditMayStart(scope): whether a scope edit may start now.
-export function setUpEditor({scopeEditMayStart: mayStart}) {
+// The listeners of the page. scopeEditMayStart(scope): whether a scope edit may start now; afterRender: the functions
+// that follow each render, in order.
+export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps}) {
     scopeEditMayStart = mayStart;
+    afterRender = followUps;
     const on = (id, type, listener) => document.getElementById(id).addEventListener(type, listener);
     const check = () => syntaxCheck('query-input1', 'medsyntax-target1');
 
@@ -185,9 +190,9 @@ export function markAsShown(query) {
     stringLatestString = query;
 }
 
-// Tells item.js and item-keyboard.js that the visualisation or the query changed.
+// The visualisation or the query changed: what follows it (afterRender, from main.js).
 function announceRendered() {
-    document.dispatchEvent(new CustomEvent('medsyntax:rendered'));
+    afterRender.forEach((followUp) => followUp());
 }
 
 export function setEditMode(trueFalse) {

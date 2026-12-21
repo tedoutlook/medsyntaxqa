@@ -290,7 +290,9 @@ test.describe('References: moving items', () => {
         for (const n of [0, 1, 3]) {
             await itemFrame(page, n).locator('html').evaluate(() => {
                 (window as any).notReloaded = true;
-                document.addEventListener('medsyntax:rendered', () => { (window as any).rendered = true; });
+                // A render replaces the visualisation, a clear empties it
+                new MutationObserver(() => { (window as any).rendered = true; })
+                    .observe(document.getElementById('medsyntax-target1')!, {childList: true});
             });
         }
         await button(page, 'Move down query 3').click();
