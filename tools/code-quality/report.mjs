@@ -38,8 +38,11 @@ const git = (...args) => execFileSync('git', args, {encoding: 'utf8'}).trim();
 function measureAt(ref) {
     const dir = mkdtempSync(join(tmpdir(), 'code-quality-'));
     try {
-        const archive = execFileSync('git', ['archive', ref, folder]);
-        execFileSync('tar', ['-x', '-C', dir], {input: archive});
+        // Through a file, not a buffer: execFileSync holds at most 1 MiB of output, and the archive (with
+        // third-party/) is already close to that.
+        const archive = join(dir, 'scripts.tar');
+        execFileSync('git', ['archive', '--output', archive, ref, folder]);
+        execFileSync('tar', ['-x', '-f', archive, '-C', dir]);
         return measureFolder(join(dir, folder));
     } finally {
         rmSync(dir, {recursive: true, force: true});

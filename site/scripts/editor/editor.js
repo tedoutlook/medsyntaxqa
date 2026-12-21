@@ -190,9 +190,16 @@ export function markAsShown(query) {
     stringLatestString = query;
 }
 
-// The visualisation or the query changed: what follows it (afterRender, from main.js).
+// The visualisation or the query changed: what follows it (afterRender, from main.js). Each runs on its own, as
+// listeners of an event did: one that throws is reported, and the others and the rest of the check still run.
 function announceRendered() {
-    afterRender.forEach((followUp) => followUp());
+    afterRender.forEach((followUp) => {
+        try {
+            followUp();
+        } catch (error) {
+            reportError(error);
+        }
+    });
 }
 
 export function setEditMode(trueFalse) {
