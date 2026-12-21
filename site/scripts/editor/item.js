@@ -9,7 +9,7 @@ import {MedsyntaxTimingMarks} from '../infra/timing-marks.js';
 import {MedsyntaxScopeEditor} from '../ui/scope-editor.js';
 import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
 import {clearQuery, editorHost, scopeEditor, setEditMode, updateTitle} from './editor.js';
-import {emptyInputMayFocus, selectTopNode, setEditedPath, updateTreeLabel} from './item-keyboard.js';
+import {emptyInputMayFocus, setEditedPath, updateTreeLabel} from './item-keyboard.js';
 
 // The query box shows only while it has the focus, and when there is nothing to visualise.
 export const queryBoxElement = document.getElementById('query-input1');
@@ -113,7 +113,6 @@ export const setUpItem = () => editorHost.setUpItem(() => {
         updateTreeLabel();
         MedsyntaxTimingMarks.end(window, 'itemState');
     });
-    onMessage('focusItem', () => selectTopNode());
     onMessage('setTitle', (title) => {
         // The title field is in the card header; the one here is hidden.
         document.getElementById('query-title1').value = title;

@@ -8,6 +8,7 @@
 // The visualisation can't hold the tree: hovering walks through its siblings and parents. So the tree is
 // a visually hidden copy that has the focus, and a marker is drawn over the visualisation.
 
+import {MedsyntaxProtocol} from '../infra/protocol.js';
 import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
 import {editorHost, scopeEditor, setEditMode, setScopeEditGuard} from './editor.js';
 import {emptyQueryInput, itemLabel, openQueryBox, queryBoxElement, queryBoxFocused} from './item.js';
@@ -192,7 +193,7 @@ function selectNode(path) {
 }
 
 // With the keyboard: the WORKSPACE also centers the item. Not after a click: the page must not move then.
-export function selectTopNode() {
+function selectTopNode() {
     selectNode([]);
     editorHost.send('centerItem', null);
 }
@@ -500,6 +501,10 @@ export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
             selectTopNode();
         }
     });
+
+    // From the WORKSPACE (protocol.js): the WORKSPACE selects the item (a number key, Alt+Up or
+    // Alt+Down, Escape in its title).
+    MedsyntaxProtocol.onWorkspaceMessage(window, 'focusItem', () => selectTopNode());
 
     // A digit selects the item with that number. The WORKSPACE knows the numbers.
     document.addEventListener('keydown', (event) => {
