@@ -1,8 +1,8 @@
 // No import cycles between our own modules in site/scripts/ (not third-party/): no module imports a module that
-// imports it back, directly or through others. The cycles that are still there are on allowedCycles below, which
-// only shrinks: the test fails on a cycle that isn't on it, and on one that is on it but is gone, so the list is
-// shortened in the same commit that removes a cycle. It reads the static imports as text and runs no module.
-// npm run unit-test.
+// imports it back, directly or through others. When a lower module needs something to happen above it, its setUp…
+// function takes it as a parameter and main.js passes it in. Nor do our modules call each other through events of
+// their own: the only one is medsyntax:theme, which the WORKSPACE's classic head script color-mode.js sends. It reads
+// the sources as text and runs no module. npm run unit-test.
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -11,9 +11,6 @@ import {dirname, join, posix, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..', 'site', 'scripts');
-
-// Each cycle as its modules, sorted. Remove one when its cycle is gone; never add one.
-const allowedCycles = [];
 
 // The entry modules, one per page: nothing imports them.
 const entries = ['editor/main.js', 'workspace/main.js'];
@@ -92,11 +89,14 @@ test('no dynamic import()', () => {
     assert.deepEqual(modules.filter((file) => dynamicImport.test(sources.get(file))), []);
 });
 
-test('no import cycles but the allowed ones, and every allowed one still exists', () => {
-    const found = cycles().map(asText).sort();
-    const allowed = allowedCycles.map((cycle) => asText([...cycle].sort())).sort();
-    assert.deepEqual(found.filter((cycle) => !allowed.includes(cycle)), [],
-        'a new import cycle: connect the modules in main.js instead');
-    assert.deepEqual(allowed.filter((cycle) => !found.includes(cycle)), [],
-        'an allowed cycle is gone: remove it from allowedCycles');
+test('no import cycles', () => {
+    assert.deepEqual(cycles().map(asText), [], 'an import cycle: connect the modules in main.js instead');
+});
+
+// The WORKSPACE's colour dropdown tells its page about a new theme (medsyntax:theme): a classic script can't import.
+const eventSenders = ['workspace/color-mode.js'];
+
+test('no events of our own, but the theme of the WORKSPACE\'s classic colour script', () => {
+    const senders = [...sources.keys()].filter((file) => /\bnew\s+CustomEvent\s*\(/.test(sources.get(file))).sort();
+    assert.deepEqual(senders, eventSenders, 'a module sends an event of its own: pass a function in main.js instead');
 });
