@@ -21,7 +21,7 @@
 
 import ts from 'typescript';
 import {readdirSync, readFileSync, statSync} from 'node:fs';
-import {join, relative, sep} from 'node:path';
+import {join, relative, resolve as absolutePath, sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 // Layers, from low to high. A module may import or call its own layer and the layers below it, not above. `editor`
@@ -77,6 +77,9 @@ export async function extract({
     timingMarks = 'infra/timing-marks.js',
     layers = defaultLayers,
 } = {}) {
+    // Absolute, as TypeScript names the files it finds through imports: with a relative root, `ours` and `fileOf`
+    // would match only some of them, and the findings would be wrong without an error.
+    root = absolutePath(root);
     const paths = listScripts(root, ignore);
     const program = ts.createProgram(paths, {
         allowJs: true, checkJs: true, noEmit: true, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext,
