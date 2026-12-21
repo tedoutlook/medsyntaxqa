@@ -9,7 +9,7 @@ import {MedsyntaxTimingMarks} from '../infra/timing-marks.js';
 import {MedsyntaxScopeEditor} from '../ui/scope-editor.js';
 import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
 import {clearQuery, editorHost, scopeEditor, setEditMode, updateTitle} from './editor.js';
-import {emptyInputMayFocus, setEditedPath, updateTreeLabel} from './item-keyboard.js';
+import {emptyInputMayFocus, setEditedPath} from './item-keyboard.js';
 
 // The query box shows only while it has the focus, and when there is nothing to visualise.
 export const queryBoxElement = document.getElementById('query-input1');
@@ -79,8 +79,13 @@ export function itemLabel() {
     return document.getElementById('query-title1').value.trim() || 'Query ' + itemNumber;
 }
 
-// Only in an item (hosts/workspace-host.js)
-export const setUpItem = () => editorHost.setUpItem(() => {
+// What else follows a change of the item's label (its number or title): the label of its tree (main.js passes
+// updateTreeLabel of item-keyboard.js). Set in setUpItem.
+let afterLabelChange = () => {};
+
+// Only in an item (hosts/workspace-host.js). afterLabelChange: what else follows a change of its label.
+export const setUpItem = ({afterLabelChange: followUp}) => editorHost.setUpItem(() => {
+    afterLabelChange = followUp;
     document.addEventListener('medsyntax:rendered', updateQueryView);
 
     // The user can be typing in the query box already, before the modules had loaded.
@@ -110,14 +115,14 @@ export const setUpItem = () => editorHost.setUpItem(() => {
         itemNumber = state.number;
         document.documentElement.style.setProperty('--item-color', state.color);
         document.documentElement.dataset.theme = state.theme;
-        updateTreeLabel();
+        afterLabelChange();
         MedsyntaxTimingMarks.end(window, 'itemState');
     });
     onMessage('setTitle', (title) => {
         // The title field is in the card header; the one here is hidden.
         document.getElementById('query-title1').value = title;
         updateTitle('query-title1');
-        updateTreeLabel();
+        afterLabelChange();
     });
     onMessage('editQuery', () => openQueryBox());
     onMessage('clearQuery', () => {
