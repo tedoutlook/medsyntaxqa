@@ -5,7 +5,9 @@
   "devDependencies": {
     "@antithesishq/bombadil": "^0.8.1",
     "@playwright/test": "^1.66.0",
-    "@types/node": "^24.19.5"
+    "@types/node": "^24.19.5",
+    "cytoscape": "^3.35.1",
+    "typescript": "^6.0.3"
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
@@ -21,7 +23,8 @@
     "bombadil-fuzz": "node tools/bombadil-fuzz.mjs editor",
     "bombadil-fuzz-workspace": "node tools/bombadil-fuzz.mjs workspace",
     "unit-test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"unit/**/*.test.js\"",
-    "update-test-tools": "tools/update-test-tools.sh"
+    "update-test-tools": "tools/update-test-tools.sh",
+    "code-map": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/code-map/build.mjs"
   },
   "engines": {
     "node": ">=24"

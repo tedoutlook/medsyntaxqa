@@ -22,6 +22,7 @@ Items are grouped by priority: **Now**, **Next** and **Later**. The order within
 - [ ] [references] WebKit can stop loading an item's scripts during quick changes; the item now loads again at once (at most three times), but why WebKit stops the loads is not fixed
 - [ ] [testing] Run Playwright tests in GitHub Actions. Leave out the timing tests (`npm run pw-timing`) until they are calibrated on its runners: their budgets hold on the machine in `calibratedOn` (`playwright/timing-budgets.ts`) only
 - [ ] [architecture] Remove the copy of the structure rules of `core/rules/` in `references.js` (`hasUnbalancedSyntax`)
+- [ ] [code] Act on the code map's findings (`npm run code-map`): 10 exports nobody imports (`createItem`, `placeItem` and 7 more in `workspace/workspace.js`, `copyLinkToClipboard` in `editor/editor.js`), `hosts/standalone-host.js` importing `editor/link-state.js` (a host reaching up into the EDITOR), and 385 of 426 parameters typed `any`: JSDoc `@param` types would sharpen the map and catch mistakes
 - [ ] [docs] Change the issue link in the WORKSPACE's work-in-progress warning (now `tedoutlook/medsyntaxqa/issues`, temporary) to the final issue page, like the header's "Report an issue" link
 - [ ] [idea] Test the WORKSPACE with a real screen reader (VoiceOver, NVDA)
 - [ ] [testing] Bombadil: more properties for the EDITOR and the WORKSPACE (Back and Forward restoring the query; warnings that match the query beyond brackets and quotes)

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<!-- The code map's page: a template. tools/code-map/build.mjs puts Cytoscape.js and the data in its two script
+     tags and writes it as code-map/index.html (git-ignored). Opened from disk; loads nothing else. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Medsyntax code map</title>
+<style>
+    :root {
+        --bg: #fafaf9; --panel: #ffffff; --ink: #1c1917; --muted: #78716c; --line: #e7e5e4; --accent: #2563eb;
+        --bad: #dc2626; --warn: #d97706;
+        --core: #0d9488; --infra: #7c3aed; --ui: #db2777; --hosts: #ea580c; --editor: #2563eb; --workspace: #16a34a;
+        --root: #0891b2;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 13px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--bg); height: 100vh;
+        display: grid; grid-template-columns: 300px 1fr 380px; grid-template-rows: auto 1fr; }
+    header { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding: 8px 12px;
+        border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+    header h1 { font-size: 15px; margin: 0 8px 0 0; }
+    header .crumbs { font-weight: 600; }
+    header label { white-space: nowrap; color: var(--muted); }
+    header input[type=search] { width: 260px; padding: 4px 8px; }
+    button { font: inherit; padding: 3px 10px; cursor: pointer; }
+    aside { overflow: auto; background: var(--panel); padding: 10px 12px; }
+    #findings { border-right: 1px solid var(--line); }
+    #details { border-left: 1px solid var(--line); }
+    #graph { position: relative; min-width: 0; min-height: 0; }
+    #cy { position: absolute; inset: 0; }
+    #legend { position: absolute; left: 8px; bottom: 8px; background: color-mix(in srgb, var(--panel) 90%, transparent);
+        border: 1px solid var(--line); padding: 6px 8px; font-size: 12px; line-height: 1.6; }
+    .swatch { display: inline-block; width: 22px; height: 0; border-top: 2px solid; vertical-align: middle;
+        margin-right: 4px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle;
+        margin: 0 3px 0 8px; }
+    h2 { font-size: 13px; margin: 14px 0 4px; }
+    h2:first-child { margin-top: 0; }
+    details { margin: 6px 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    summary .count { font-weight: normal; color: var(--muted); }
+    ul { margin: 4px 0; padding-left: 16px; }
+    li { margin: 2px 0; }
+    a.go { color: var(--accent); cursor: pointer; text-decoration: none; }
+    a.go:hover { text-decoration: underline; }
+    .muted { color: var(--muted); }
+    .note { color: var(--muted); font-size: 12px; }
+    code, .sig { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+    .sig { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); padding: 6px; }
+    .any { color: var(--warn); }
+    .tag { display: inline-block; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; margin: 1px;
+        font-size: 11px; }
+    .kind-message { color: #c2410c; } .kind-direct { color: #7c3aed; } .kind-guess { color: var(--muted); }
+    .kind-ref { color: #0369a1; }
+    table { border-collapse: collapse; width: 100%; }
+    td { vertical-align: top; padding: 2px 4px; border-bottom: 1px solid var(--line); }
+    td.args { font-family: ui-monospace, Menlo, monospace; font-size: 11px; word-break: break-word; }
+</style>
+</head>
+<body>
+<header>
+    <h1>Medsyntax code map</h1>
+    <button id="overview" type="button">Modules</button>
+    <button id="back" type="button">Back</button>
+    <span class="crumbs" id="crumbs"></span>
+    <input id="search" type="search" placeholder="Find a function or module…" list="names">
+    <datalist id="names"></datalist>
+    <label><input type="checkbox" data-kind="call" checked> calls</label>
+    <label><input type="checkbox" data-kind="ref" checked> passed as value</label>
+    <label><input type="checkbox" data-kind="message" checked> messages</label>
+    <label><input type="checkbox" data-kind="direct" checked> direct calls</label>
+    <label><input type="checkbox" data-kind="guess" checked> guessed</label>
+    <label><input type="checkbox" id="show-leaves"> browser, jQuery, LZString</label>
+    <label><input type="checkbox" id="show-js"> JS built-ins</label>
+    <span class="muted" id="generated"></span>
+</header>
+<aside id="findings"></aside>
+<main id="graph"><div id="cy"></div><div id="legend"></div></main>
+<aside id="details"></aside>
+
+<script>/*CYTOSCAPE*/</script>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('data').textContent);
+const nodeById = new Map(data.nodes.map((n) => [n.id, n]));
+const moduleByFile = new Map(data.modules.map((m) => [m.file, m]));
+const folderColor = (folder) => {
+    const top = folder.split('/')[0];
+    return getComputedStyle(document.documentElement).getPropertyValue('--' + (top || 'root')).trim() || '#57534e';
+};
+const leafColor = {browser: '#a8a29e', js: '#d6d3d1', jquery: '#a8a29e', lzstring: '#a8a29e',
+    'iframe-resizer': '#a8a29e'};
+const edgeStyle = {
+    import: {color: '#a8a29e', style: 'solid', label: 'import'},
+    call: {color: '#57534e', style: 'solid', label: 'call'},
+    ref: {color: '#0369a1', style: 'dashed', label: 'passed as value'},
+    message: {color: '#ea580c', style: 'dashed', label: 'message (postMessage)'},
+    direct: {color: '#7c3aed', style: 'dotted', label: 'direct call (other page)'},
+    guess: {color: '#a8a29e', style: 'dotted', label: 'guessed call'},
+    bad: {color: '#dc2626', style: 'solid', label: 'cross-layer / cycle'},
+};
+const shortName = (id) => {
+    const n = nodeById.get(id);
+    return n ? n.name : id;
+};
+const fileName = (file) => file.split('/').pop();
+const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;',
+    '"': '&quot;'})[c]);
+const sourceLink = (file, line) => file
+    ? `<a href="../site/scripts/${file}" target="_blank" title="Open the source">${escapeHtml(file)}${line ? ':' + line : ''}</a>`
+    : '';
+const crossLayer = new Set(data.findings.crossLayer.map((c) => c.from + '>' + c.to));
+const cycleModules = new Set(data.findings.cycles.flat());
+const cycleEdges = new Set(data.imports.filter((i) => data.findings.cycles.some((c) => c.includes(i.from)
+    && c.includes(i.to))).map((i) => i.from + '>' + i.to));
+
+// --- Graph
+
+const cy = cytoscape({
+    container: document.getElementById('cy'),
+    minZoom: 0.05,
+    style: [
+        {selector: 'node', style: {
+            'label': 'data(label)', 'font-size': 11, 'text-valign': 'center', 'text-halign': 'center',
+            'background-color': 'data(color)', 'color': '#1c1917', 'text-wrap': 'wrap', 'text-max-width': 160,
+            'shape': 'round-rectangle', 'width': 'data(w)', 'height': 'data(h)', 'padding': 0,
+            'background-opacity': 0.25, 'border-width': 1, 'border-color': 'data(color)'}},
+        {selector: 'node.module', style: {'font-size': 12, 'font-weight': 600, 'width': 190,
+            'height': 'data(height)', 'background-opacity': 0.35}},
+        {selector: 'node.folder, node.module-box', style: {'text-valign': 'top', 'text-halign': 'center',
+            'background-opacity': 0.06, 'border-style': 'dashed', 'font-size': 12, 'font-weight': 600,
+            'padding': 12, 'color': 'data(color)', 'width': 'auto', 'height': 'auto'}},
+        {selector: 'node.module-box', style: {'border-style': 'solid', 'background-opacity': 0.08}},
+        {selector: 'node.in-cycle', style: {'border-width': 3, 'border-color': '#dc2626'}},
+        {selector: 'node.leaf', style: {'shape': 'round-rectangle', 'background-opacity': 0.5, 'font-size': 10,
+            'color': '#57534e'}},
+        {selector: 'node.focus', style: {'border-width': 3, 'border-color': '#2563eb', 'background-opacity': 0.5}},
+        {selector: 'node.unused', style: {'border-style': 'dashed', 'border-width': 2}},
+        {selector: 'node:selected', style: {'border-width': 3, 'border-color': '#1d4ed8'}},
+        {selector: 'edge', style: {
+            'width': 'mapData(weight, 1, 20, 1, 5)', 'curve-style': 'bezier', 'target-arrow-shape': 'triangle',
+            'line-color': 'data(color)', 'target-arrow-color': 'data(color)', 'line-style': 'data(lineStyle)',
+            'arrow-scale': 0.8, 'opacity': 0.75}},
+        {selector: 'edge[label]', style: {'label': 'data(label)', 'font-size': 9, 'color': 'data(color)',
+            'text-rotation': 'autorotate', 'text-background-color': '#fafaf9', 'text-background-opacity': 0.8}},
+        {selector: 'edge:selected', style: {'opacity': 1, 'width': 4}},
+        {selector: '.faded', style: {'opacity': 0.12}},
+    ],
+});
+
+function enabledKinds() {
+    return new Set([...document.querySelectorAll('input[data-kind]')].filter((i) => i.checked)
+        .map((i) => i.dataset.kind));
+}
+const showLeaves = () => document.getElementById('show-leaves').checked;
+const showJs = () => document.getElementById('show-js').checked;
+const leafShown = (node) => node.kind !== 'leaf' || (node.group === 'js' ? showJs() : showLeaves());
+
+function edgesOfKinds() {
+    const kinds = enabledKinds();
+    return data.edges.filter((e) => kinds.has(e.kind));
+}
+
+// --- Views. Each view is {kind, id}; Back goes through them.
+
+const viewHistory = [];
+let view = null;
+
+function show(next, remember = true) {
+    if (remember && view && JSON.stringify(view) !== JSON.stringify(viewHistory.at(-1))
+        && JSON.stringify(view) !== JSON.stringify(next)) {
+        viewHistory.push(view);
+    }
+    view = next;
+    cy.elements().remove();
+    if (view.kind === 'modules') {
+        drawModules();
+    } else if (view.kind === 'module') {
+        drawModule(view.id);
+    } else {
+        drawFunction(view.id);
+    }
+    document.getElementById('crumbs').textContent = view.kind === 'modules' ? 'All modules'
+        : view.kind === 'module' ? 'Module ' + view.id : 'Function ' + shortName(view.id);
+    drawLegend();
+    if (view.kind === 'function') {
+        showFunctionDetails(view.id);
+    } else if (view.kind === 'module') {
+        showModuleDetails(view.id);
+    } else {
+        showOverviewDetails();
+    }
+}
+
+function folderNode(folder) {
+    return {data: {id: 'folder:' + folder, label: (folder || '(root)') + '/', color: folderColor(folder)},
+        classes: 'folder'};
+}
+
+function drawModules() {
+    const folders = [...new Set(data.modules.map((m) => m.folder))];
+    const elements = folders.map(folderNode);
+    for (const m of data.modules) {
+        elements.push({data: {id: 'module:' + m.file, label: fileName(m.file) + '\n' + m.lines + ' lines',
+            parent: 'folder:' + m.folder, color: folderColor(m.folder), lines: m.lines, file: m.file,
+            height: moduleHeight(m)},
+            classes: 'module' + (cycleModules.has(m.file) ? ' in-cycle' : '')});
+    }
+    const kinds = enabledKinds();
+    const pairs = new Map();
+    const add = (from, to, kind, weight = 1) => {
+        if (!from || !to || from === to) {
+            return;
+        }
+        const bad = crossLayer.has(from + '>' + to) || (kind === 'import' && cycleEdges.has(from + '>' + to));
+        const key = from + '>' + to + '>' + (bad ? 'bad' : kind);
+        const entry = pairs.get(key) ?? {from, to, kind: bad ? 'bad' : kind, weight: 0};
+        entry.weight += weight;
+        pairs.set(key, entry);
+    };
+    data.imports.forEach((i) => add(i.from, i.to, 'import'));
+    // Messages and direct calls cross pages without imports: show them between modules too
+    data.edges.filter((e) => (e.kind === 'message' || e.kind === 'direct') && kinds.has(e.kind))
+        .forEach((e) => add(nodeById.get(e.from)?.module, nodeById.get(e.to)?.module, e.kind, e.sites.length));
+    for (const p of pairs.values()) {
+        const style = edgeStyle[p.kind];
+        elements.push({data: {id: 'e:' + p.from + '>' + p.to + '>' + p.kind, source: 'module:' + p.from,
+            target: 'module:' + p.to, color: style.color, lineStyle: style.style, weight: p.weight, kind: p.kind}});
+    }
+    cy.add(elements);
+    cy.layout({name: 'preset', positions: modulePositions(), padding: 30, animate: false}).run();
+    cy.fit(undefined, 30);
+}
+
+// The modules in columns, from the pages on the left to what they build on, and the WORKSPACE on the right:
+// editor | hosts, ui | core, core/rules, (root) | infra | workspace. Within a column, by folder and file.
+const moduleColumns = [['editor'], ['hosts', 'ui'], ['core', 'core/rules', ''], ['infra'], ['workspace']];
+const moduleHeight = (m) => 34 + m.lines / 10;
+
+function modulePositions() {
+    const positions = new Map();
+    moduleColumns.forEach((folders, column) => {
+        let y = 0;
+        for (const folder of folders) {
+            const members = data.modules.filter((m) => m.folder === folder).sort((a, b) => a.file.localeCompare(b.file));
+            for (const m of members) {
+                const h = moduleHeight(m);
+                positions.set('module:' + m.file, {x: column * 330, y: y + h / 2});
+                y += h + 14;
+            }
+            y += 50;
+        }
+    });
+    const placed = new Set(moduleColumns.flat());
+    data.modules.filter((m) => !placed.has(m.folder)).forEach((m, i) =>
+        positions.set('module:' + m.file, {x: moduleColumns.length * 330, y: i * 60}));
+    return (node) => positions.get(node.id());
+}
+
+// The size of a node from its label: Cytoscape's own sizing by label ('label') is deprecated and can leave nodes
+// unsized, so unseen.
+function sized(element, fontSize = 11) {
+    const lines = String(element.data.label).split('\n');
+    element.data.w = Math.min(170, Math.max(...lines.map((l) => l.length)) * fontSize * 0.6) + 14;
+    const wrapped = lines.reduce((n, l) => n + Math.max(1, Math.ceil(l.length * fontSize * 0.6 / 170)), 0);
+    element.data.h = wrapped * fontSize * 1.25 + 10;
+    return element;
+}
+
+function functionElement(node, classes = '', inBox = true) {
+    if (node.kind === 'leaf') {
+        return sized({data: {id: node.id, label: node.name, color: leafColor[node.group] ?? '#a8a29e'},
+            classes: 'leaf ' + classes}, 10);
+    }
+    const unused = data.findings.uncalled.some((u) => u.id === node.id);
+    const label = node.name.split('.').slice(-2).join('.') + (node.kind === 'function'
+        ? '(' + node.params.map((p) => p.name).join(', ') + ')' : '') + (inBox ? '' : '\n' + node.module);
+    const fields = {id: node.id, label, color: folderColor(moduleByFile.get(node.module).folder)};
+    if (inBox) {
+        fields.parent = 'box:' + node.module;
+    }
+    return sized({data: fields, classes: 'fn ' + classes + (unused ? ' unused' : '')});
+}
+
+function moduleBox(file) {
+    const m = moduleByFile.get(file);
+    return {data: {id: 'box:' + file, label: file, color: folderColor(m.folder)},
+        classes: 'module-box' + (cycleModules.has(file) ? ' in-cycle' : '')};
+}
+
+// Elements for a set of node ids and the edges between them
+function drawNodes(ids, focusIds, layout, boxes = true) {
+    const elements = [];
+    const drawn = new Set();
+    for (const id of ids) {
+        const node = nodeById.get(id);
+        if (!node || !leafShown(node)) {
+            continue;
+        }
+        if (boxes && node.module && !drawn.has(node.module)) {
+            drawn.add(node.module);
+            elements.push(moduleBox(node.module));
+        }
+        elements.push(functionElement(node, focusIds.has(id) ? 'focus' : '', boxes));
+    }
+    const present = new Set(elements.map((e) => e.data.id));
+    for (const e of edgesOfKinds()) {
+        if (present.has(e.from) && present.has(e.to) && e.from !== e.to) {
+            const bad = crossLayer.has(e.from + '>' + e.to);
+            const style = edgeStyle[bad ? 'bad' : e.kind];
+            const label = e.kind === 'message' ? [...new Set(e.sites.map((s) => s.type))].join(', ')
+                : e.kind === 'direct' ? [...new Set(e.sites.map((s) => s.name))].join(', ') : undefined;
+            elements.push({data: {id: 'e:' + e.from + '>' + e.to + '>' + e.kind, source: e.from, target: e.to,
+                color: style.color, lineStyle: style.style, weight: e.sites.length || 1, kind: e.kind, label}});
+        }
+    }
+    cy.add(elements);
+    cy.layout(layout).run();
+    cy.fit(undefined, 30);
+}
+
+// One module: its functions in the middle (in the order of the file), the modules with functions that use them on
+// the left, the modules with functions they use on the right, each with only those functions.
+function drawModule(file) {
+    const edges = edgesOfKinds();
+    const own = data.nodes.filter((n) => n.module === file).sort((a, b) => a.line - b.line).map((n) => n.id);
+    const ownSet = new Set(own);
+    const visible = (n) => nodeById.has(n) && !ownSet.has(n) && leafShown(nodeById.get(n));
+    // A module goes on the left if any of its functions uses this one, else on the right: one box per module.
+    const using = edges.filter((e) => ownSet.has(e.to)).map((e) => e.from).filter(visible);
+    const used = edges.filter((e) => ownSet.has(e.from)).map((e) => e.to).filter(visible);
+    const groupOf = (id) => nodeById.get(id).module ?? '~' + nodeById.get(id).group;
+    const leftGroups = new Set(using.map(groupOf));
+    const neighbours = new Set([...using, ...used]);
+    const callers = new Set([...neighbours].filter((id) => leftGroups.has(groupOf(id))));
+    const callees = new Set([...neighbours].filter((id) => !leftGroups.has(groupOf(id))));
+    const positions = new Map();
+    const rowHeight = 40;
+    const perColumn = 22;
+    own.forEach((id, i) => positions.set(id, {x: Math.floor(i / perColumn) * 260,
+        y: (i % perColumn) * rowHeight}));
+    const ownWidth = Math.floor((own.length - 1) / perColumn) * 260;
+    // Neighbours grouped by module (leaves by their group), one box under the other
+    const stack = (ids, x) => {
+        const groups = new Map();
+        for (const id of ids) {
+            const node = nodeById.get(id);
+            const key = node.module ?? '~' + node.group;
+            groups.set(key, [...(groups.get(key) ?? []), id]);
+        }
+        let y = 0;
+        for (const key of [...groups.keys()].sort()) {
+            for (const id of groups.get(key).sort((a, b) => shortName(a).localeCompare(shortName(b)))) {
+                positions.set(id, {x, y});
+                y += rowHeight;
+            }
+            y += 50;
+        }
+    };
+    stack(callers, -420);
+    stack(callees, ownWidth + 420);
+    drawNodes(new Set([...own, ...callers, ...callees]), ownSet,
+        {name: 'preset', positions: (n) => positions.get(n.id()), padding: 30, animate: false});
+}
+
+// One function: its callers on the left, what it calls on the right, without module boxes (the module is in the
+// second line of each label).
+function drawFunction(id) {
+    const edges = edgesOfKinds();
+    const visible = (n) => nodeById.has(n) && leafShown(nodeById.get(n));
+    const callers = [...new Set(edges.filter((e) => e.to === id && e.from !== id).map((e) => e.from))].filter(visible);
+    const callees = [...new Set(edges.filter((e) => e.from === id && e.to !== id).map((e) => e.to))]
+        .filter((n) => visible(n) && !callers.includes(n));
+    const ids = new Set([id, ...callers, ...callees]);
+    const positions = new Map([[id, {x: 0, y: 0}]]);
+    const column = (list, x) => list.forEach((n, i) => positions.set(n, {x, y: (i - (list.length - 1) / 2) * 44}));
+    column(callers, -380);
+    column(callees.sort((a, b) => shortName(a).localeCompare(shortName(b))), 380);
+    drawNodes(ids, new Set([id]), {name: 'preset', positions: (n) => positions.get(n.id()), padding: 30,
+        animate: false}, false);
+}
+
+cy.on('tap', 'node', (event) => {
+    const id = event.target.id();
+    if (id.startsWith('module:')) {
+        show({kind: 'module', id: id.slice(7)});
+    } else if (id.startsWith('box:')) {
+        showModuleDetails(id.slice(4));
+    } else if (id.startsWith('folder:')) {
+        return;
+    } else if (nodeById.get(id)?.kind === 'leaf') {
+        showLeafDetails(id);
+    } else {
+        showFunctionDetails(id);
+        highlightNeighbours(event.target);
+    }
+});
+cy.on('dbltap', 'node', (event) => {
+    const id = event.target.id();
+    if (nodeById.has(id) && nodeById.get(id).kind !== 'leaf') {
+        show({kind: 'function', id});
+    } else if (id.startsWith('box:')) {
+        show({kind: 'module', id: id.slice(4)});
+    }
+});
+cy.on('tap', 'edge', (event) => showEdgeDetails(event.target.data()));
+cy.on('tap', (event) => {
+    if (event.target === cy) {
+        cy.elements().removeClass('faded');
+    }
+});
+
+function highlightNeighbours(node) {
+    const keep = node.closedNeighborhood().union(node.closedNeighborhood().parents());
+    cy.elements().addClass('faded');
+    keep.removeClass('faded');
+}
+
+// --- Panels
+
+const details = document.getElementById('details');
+
+function typeHtml(type) {
+    return type === 'any' ? '<span class="any">any</span>' : escapeHtml(type);
+}
+
+function signatureHtml(node) {
+    if (node.kind !== 'function') {
+        return '';
+    }
+    const params = node.params.map((p) => escapeHtml(p.name) + (p.optional ? '?' : '') + ': ' + typeHtml(p.type));
+    return `<div class="sig">${escapeHtml(node.name)}(${params.join(',\n    ')})\n  → ${typeHtml(node.returns)}</div>`;
+}
+
+function sitesTable(edges, side) {
+    if (!edges.length) {
+        return '<p class="muted">None.</p>';
+    }
+    const rows = edges.flatMap((e) => (e.sites.length ? e.sites : [{}]).map((s) => {
+        const other = side === 'to' ? e.to : e.from;
+        const callerModule = nodeById.get(e.from)?.module;
+        const kind = e.kind === 'call' ? '' : `<span class="kind-${e.kind}">${edgeStyle[e.kind].label}</span> `;
+        const args = e.kind === 'message' ? escapeHtml(s.type)
+            : e.kind === 'ref' ? '<span class="muted">(not called here)</span>'
+            : '(' + (s.args ?? []).map(escapeHtml).join(', ') + ')';
+        return `<tr><td><a class="go" data-node="${escapeHtml(other)}">${escapeHtml(shortName(other))}</a><br>
+            ${kind}<span class="muted">${sourceLink(callerModule, s.line)}${s.via ? ' · on ' + escapeHtml(s.via) : ''}
+            </span></td><td class="args">${args}</td></tr>`;
+    }));
+    return `<table>${rows.join('')}</table>`;
+}
+
+function showFunctionDetails(id) {
+    const node = nodeById.get(id);
+    const out = data.edges.filter((e) => e.from === id && e.to !== id && leafShown(nodeById.get(e.to) ?? {}));
+    const into = data.edges.filter((e) => e.to === id && e.from !== id);
+    const unused = data.findings.uncalled.some((u) => u.id === id);
+    details.innerHTML = `
+        <h2>${escapeHtml(node.name)}</h2>
+        <p>${sourceLink(node.module, node.line)} · ${node.exported ? 'exported' : 'not exported'} ·
+            in: ${node.fanIn} · out: ${node.fanOut}
+            ${node.inCycle ? ' · <span style="color:var(--bad)">module in an import cycle</span>' : ''}
+            ${unused ? ' · <span style="color:var(--bad)">nothing calls it</span>' : ''}</p>
+        ${signatureHtml(node)}
+        ${node.events.length ? '<p>Starts on: ' + node.events.map((e) => `<span class="tag">${escapeHtml(e)}</span>`)
+            .join('') + '</p>' : ''}
+        <p><button type="button" data-view="function" data-id="${escapeHtml(id)}">Show its calls</button>
+           <button type="button" data-view="module" data-id="${escapeHtml(node.module)}">Show its module</button></p>
+        <h2>Called by (${into.length})</h2>${sitesTable(into, 'from')}
+        <h2>Calls (${out.length})</h2>${sitesTable(out, 'to')}`;
+}
+
+function showLeafDetails(id) {
+    const node = nodeById.get(id);
+    const into = data.edges.filter((e) => e.to === id);
+    details.innerHTML = `<h2>${escapeHtml(node.name)}</h2><p class="muted">Not ours: ${escapeHtml(node.group)}.</p>
+        <h2>Called by (${into.length})</h2>${sitesTable(into, 'from')}`;
+}
+
+function showModuleDetails(file) {
+    const m = moduleByFile.get(file);
+    const fns = data.nodes.filter((n) => n.module === file);
+    const importsOut = data.imports.filter((i) => i.from === file);
+    const importsIn = data.imports.filter((i) => i.to === file);
+    const unusedExports = data.findings.unusedExports.filter((u) => u.file === file);
+    details.innerHTML = `
+        <h2>${escapeHtml(file)}</h2>
+        <p>${m.lines} lines · layer ${escapeHtml(m.layer)} · runs in: ${escapeHtml(m.page)}
+            ${cycleModules.has(file) ? ' · <span style="color:var(--bad)">in an import cycle</span>' : ''}</p>
+        <p><button type="button" data-view="module" data-id="${escapeHtml(file)}">Show its functions</button>
+           ${sourceLink(file)}</p>
+        <h2>Functions (${fns.length})</h2>
+        <ul>${fns.sort((a, b) => a.line - b.line).map((n) => `<li><a class="go" data-node="${escapeHtml(n.id)}">
+            ${escapeHtml(n.name)}</a> <span class="muted">:${n.line} · in ${n.fanIn} · out ${n.fanOut}</span></li>`)
+            .join('')}</ul>
+        ${unusedExports.length ? `<h2>Exports nobody imports</h2><ul>${unusedExports.map((u) =>
+            `<li><code>${escapeHtml(u.name)}</code></li>`).join('')}</ul>` : ''}
+        <h2>Imports (${importsOut.length})</h2><ul>${importsOut.map((i) => `<li><a class="go" data-module="${
+            escapeHtml(i.to)}">${escapeHtml(i.to)}</a> <span class="muted">${escapeHtml(i.names.join(', '))}</span></li>`)
+            .join('')}</ul>
+        <h2>Imported by (${importsIn.length})</h2><ul>${importsIn.map((i) => `<li><a class="go" data-module="${
+            escapeHtml(i.from)}">${escapeHtml(i.from)}</a> <span class="muted">${escapeHtml(i.names.join(', '))}</span></li>`)
+            .join('')}</ul>`;
+}
+
+function showEdgeDetails(edge) {
+    if (edge.source.startsWith('module:')) {
+        const from = edge.source.slice(7);
+        const to = edge.target.slice(7);
+        const calls = data.edges.filter((e) => nodeById.get(e.from)?.module === from
+            && nodeById.get(e.to)?.module === to);
+        const reasons = data.findings.crossLayer.filter((c) => c.from === from && c.to === to);
+        details.innerHTML = `<h2>${escapeHtml(from)} → ${escapeHtml(to)}</h2>
+            ${reasons.length ? `<p style="color:var(--bad)">Cross-layer: ${escapeHtml(reasons[0].fromLayer)} reaches up to
+                ${escapeHtml(reasons[0].toLayer)}.</p>` : ''}
+            ${cycleEdges.has(from + '>' + to) ? '<p style="color:var(--bad)">Part of an import cycle.</p>' : ''}
+            <h2>Calls (${calls.length})</h2>${sitesTable(calls, 'to')}`;
+        return;
+    }
+    const e = data.edges.find((x) => x.from === edge.source && x.to === edge.target && x.kind === edge.kind);
+    if (e) {
+        details.innerHTML = `<h2>${escapeHtml(shortName(e.from))} → ${escapeHtml(shortName(e.to))}</h2>
+            <p class="kind-${e.kind}">${edgeStyle[e.kind].label}</p>${sitesTable([e], 'to')}`;
+    }
+}
+
+function showOverviewDetails() {
+    const fns = data.nodes.filter((n) => n.kind === 'function');
+    const params = fns.flatMap((n) => n.params);
+    const anyParams = params.filter((p) => p.type === 'any').length;
+    const count = (kind) => data.edges.filter((e) => e.kind === kind).length;
+    details.innerHTML = `
+        <h2>Overview</h2>
+        <p>${data.modules.length} modules, ${fns.length} functions, ${data.imports.length} imports.</p>
+        <p>Edges: ${count('call')} calls, ${count('ref')} functions passed as values, ${count('message')} message
+            links, ${count('direct')} direct calls, ${count('guess')} guessed calls.</p>
+        <p>Parameter types: ${params.length - anyParams} known, <span class="any">${anyParams} any</span>
+            (no JSDoc yet: TypeScript infers from use and default values only).</p>
+        <h2>How to read it</h2>
+        <ul>
+            <li>A box is a module, sized by its lines, in its folder. Click one to see its functions and their
+                neighbours in other modules.</li>
+            <li>Click a function for its signature, its callers and callees with the arguments at each call site.
+                Double-click it to see only its calls.</li>
+            <li>Red borders and edges: import cycles and calls from a lower layer up to a higher one
+                (${escapeHtml(data.layers.join(' < '))}), or between the two pages.</li>
+            <li>A dashed border: nothing calls the function.</li>
+            <li>Static only: it shows what the code can call, not what runs.</li>
+        </ul>`;
+}
+
+function drawLegend() {
+    const kinds = view.kind === 'modules' ? ['import', 'message', 'direct', 'bad']
+        : ['call', 'ref', 'message', 'direct', 'guess', 'bad'];
+    const folders = [...new Set(data.modules.map((m) => m.folder.split('/')[0]))];
+    document.getElementById('legend').innerHTML = kinds.map((k) =>
+        `<div><span class="swatch" style="border-top: 2px ${edgeStyle[k].style} ${edgeStyle[k].color}"></span>${
+            edgeStyle[k].label}</div>`).join('') + '<div>' + folders.map((f) =>
+        `<span class="dot" style="background:${folderColor(f)}"></span>${escapeHtml(f || '(root)')}`).join('') + '</div>';
+}
+
+function findingsPanel() {
+    const f = data.findings;
+    const go = (id) => `<a class="go" data-node="${escapeHtml(id)}">${escapeHtml(shortName(id))}</a>`;
+    const goModule = (file) => `<a class="go" data-module="${escapeHtml(file)}">${escapeHtml(file)}</a>`;
+    const section = (title, items, html, note = '', open = false) => `<details${open ? ' open' : ''}>
+        <summary>${title} <span class="count">(${items.length})</span></summary>
+        ${note ? `<p class="note">${note}</p>` : ''}<ul>${items.map(html).join('')}</ul></details>`;
+    const byModule = (list) => list.slice().sort((a, b) => (a.from + a.line).localeCompare(b.from + b.line));
+    document.getElementById('findings').innerHTML = `
+        <h2>Findings</h2>
+        ${section('Import cycles', f.cycles, (c) => `<li>${c.map(goModule).join(' ⇄ ')}</li>`,
+            'Modules that import each other. CLAUDE.md allows these: they use each other only inside functions.', true)}
+        ${section('Cross-layer', f.crossLayer, (c) => `<li>${c.kind === 'import' ? goModule(c.from) + ' imports '
+            + goModule(c.to) : go(c.from) + ' calls ' + go(c.to)} <span class="muted">(${escapeHtml(c.fromLayer)} →
+            ${escapeHtml(c.toLayer)})</span></li>`,
+            'A lower layer reaching up: ' + escapeHtml(data.layers.join(' < ')) + ', or one page into the other.', true)}
+        ${section('Most called (fan-in)', f.topFanIn, (t) => `<li>${go(t.id)} <span class="muted">${t.count}</span></li>`,
+            'Distinct functions that call it, pass it, message it or call it directly.', true)}
+        ${section('Calls the most (fan-out)', f.topFanOut, (t) => `<li>${go(t.id)} <span class="muted">${t.count}</span></li>`,
+            'Distinct functions it calls. A high number is a candidate to split.', true)}
+        ${section('Exports nobody imports', f.unusedExports, (u) => `<li>${goModule(u.file)} <code>${
+            escapeHtml(u.name)}</code></li>`, 'Used only inside their own module, or not at all: could lose export.')}
+        ${section('Functions nobody calls', f.uncalled, (u) => `<li>${go(u.id)}</li>`,
+            'No call, reference, message or direct call reaches it, and no event starts it. Check before removing: a call by a computed name (obj[key]()) is invisible here.')}
+        ${section('Unresolved calls', f.unresolved, (u) => `<li>${go(u.from)} <code>${escapeHtml(u.text)}</code>
+            <span class="muted">:${u.line}</span></li>`,
+            'Calls through a parameter, a variable or an untyped object that no name matches. Not in the graph.')}
+        ${section('Built-ins on untyped values', f.builtinOnUntyped, (u) => `<li>${go(u.from)} <code>${
+            escapeHtml(u.text)}</code></li>`, 'Calls like text.slice on a value of type any: a built-in method, not ours. Not in the graph.')}
+        <h2>Pages</h2>
+        <p class="note">${['editor', 'workspace', 'both', 'none'].map((p) => `${p}: ${data.modules.filter((m) =>
+            m.page === p).length}`).join(' · ')} modules (from the imports of editor/main.js and workspace/main.js; "none"
+            are classic scripts in the WORKSPACE's head).</p>`;
+}
+
+// --- Navigation
+
+document.body.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-node], [data-module], [data-view]');
+    if (!link) {
+        return;
+    }
+    if (link.dataset.view) {
+        show({kind: link.dataset.view, id: link.dataset.id});
+    } else if (link.dataset.module) {
+        show({kind: 'module', id: link.dataset.module});
+    } else {
+        const id = link.dataset.node;
+        const element = cy.getElementById(id);
+        if (element.nonempty()) {
+            showFunctionDetails(id);
+            highlightNeighbours(element);
+            cy.animate({center: {eles: element}, zoom: Math.max(cy.zoom(), 1)}, {duration: 250});
+        } else if (nodeById.get(id)?.kind === 'leaf') {
+            showLeafDetails(id);
+        } else {
+            show({kind: 'function', id});
+        }
+    }
+});
+document.getElementById('overview').addEventListener('click', () => show({kind: 'modules'}));
+document.getElementById('back').addEventListener('click', () => viewHistory.length && show(viewHistory.pop(), false));
+document.querySelectorAll('header input[type=checkbox]').forEach((box) =>
+    box.addEventListener('change', () => show(view, false)));
+
+const names = document.getElementById('names');
+const searchTargets = new Map();
+for (const n of data.nodes.filter((n) => n.kind === 'function')) {
+    searchTargets.set(n.name + ' — ' + n.module, {kind: 'function', id: n.id});
+}
+for (const m of data.modules) {
+    searchTargets.set(m.file, {kind: 'module', id: m.file});
+}
+names.innerHTML = [...searchTargets.keys()].sort().map((k) => `<option value="${escapeHtml(k)}">`).join('');
+document.getElementById('search').addEventListener('change', (event) => {
+    const value = event.target.value.trim();
+    const target = searchTargets.get(value) ?? [...searchTargets.entries()].find(([k]) =>
+        k.toLowerCase().includes(value.toLowerCase()))?.[1];
+    if (target) {
+        show(target);
+    }
+});
+
+document.getElementById('generated').textContent = 'Generated ' + data.generatedAt.slice(0, 16).replace('T', ' ')
+    + (data.commit ? ' · ' + data.commit : '');
+findingsPanel();
+show({kind: 'modules'}, false);
+</script>
+</body>
+</html>
