@@ -14,6 +14,16 @@
 //   'text'             anything else
 // Joined, the texts of the tokens are the query.
 
+/**
+ * A token of a query (the list above).
+ * @typedef {object} Token
+ * @property {TokenType} type
+ * @property {string} text
+ * @property {'AND' | 'OR' | 'NOT'} [operator] For 'operator' and 'double-operator'.
+ * @property {Token[]} [children] For 'quote'.
+ */
+/** @typedef {'quote' | 'field' | 'proximity' | 'double-operator' | 'operator' | 'bracket' | 'text'} TokenType */
+
 export const MedsyntaxTokenizer = (() => {
     // a quoted part: from a quote to the next of the same kind, where a backslash escapes a character
     const quotedTermRe = /(["'])(?:(?=(\\?))\2.)*?\1/g;
@@ -30,8 +40,15 @@ export const MedsyntaxTokenizer = (() => {
     const bracketRe = /[()\[\]]/g;
     const squareBracketRe = /[\[\]]/g;
 
-    // Split every text token in tokens on the matches of re; make makeToken(match) of each match.
+    /**
+     * Split every text token in tokens on the matches of re; make makeToken(match) of each match.
+     * @param {Token[]} tokens
+     * @param {RegExp} re
+     * @param {(text: string) => Token} makeToken
+     * @returns {Token[]}
+     */
     function splitText(tokens, re, makeToken) {
+        /** @type {Token[]} */
         const result = [];
         for (const token of tokens) {
             if (token.type !== 'text') {
@@ -53,17 +70,30 @@ export const MedsyntaxTokenizer = (() => {
         return result;
     }
 
+    /** @type {(type: TokenType, name: 'AND' | 'OR' | 'NOT') => (text: string) => Token} */
     const operator = (type, name) => (text) => ({type, operator: name, text});
+    /** @type {(type: TokenType) => (text: string) => Token} */
     const ofType = (type) => (text) => ({type, text});
 
+    /**
+     * @param {string} text
+     * @returns {Token}
+     */
     function quoteToken(text) {
+        /** @type {Token[]} */
         let children = [{type: 'text', text}];
         children = splitText(children, fieldInQuotesRe, ofType('field'));
         children = splitText(children, squareBracketRe, ofType('bracket'));
         return {type: 'quote', text, children};
     }
 
+    /**
+     * The tokens of a query.
+     * @param {string} query
+     * @returns {Token[]}
+     */
     function tokenize(query) {
+        /** @type {Token[]} */
         let tokens = [{type: 'text', text: query}];
         tokens = splitText(tokens, quotedTermRe, quoteToken);
         tokens = splitText(tokens, fieldRe, ofType('field'));

@@ -4,17 +4,31 @@
 
 import {MedsyntaxParser} from '../parser.js';
 
+/**
+ * @import {Container, Node} from '../parser.js'
+ * @import {Query, Rule} from './index.js'
+ */
+
+/** @type {Rule} */
 export const MedsyntaxAmbiguousOperatorsRule = {
     id: 'ambiguous-operators',
     kind: 'syntax',
     needsStructure: true,
-    // One finding, {key: 'ambiguous-and', and, or}: the AND and OR operators of every level that has both
-    check({tree}) {
+    /**
+     * One finding, {key: 'ambiguous-and', and, or}: the AND and OR operators of every level that has both
+     * @param {Query} query
+     */
+    check(query) {
+        const tree = /** @type {Container} */ (query.tree);
+        /** @type {Node[]} */
         const and = [];
+        /** @type {Node[]} */
         const or = [];
+        /** @type {(container: Container, operator: 'AND' | 'OR') => Node[]} */
         const operatorsOf = (container, operator) => container.children.filter(
             (child) => child.type === 'operator' && child.operator === operator);
-        MedsyntaxParser.findNodes(tree, (node) => Boolean(node.children)).forEach((container) => {
+        MedsyntaxParser.findNodes(tree, (node) => Boolean(node.children)).forEach((node) => {
+            const container = /** @type {Container} */ (node);
             const ands = operatorsOf(container, 'AND');
             const ors = operatorsOf(container, 'OR');
             if (ands.length && ors.length) {

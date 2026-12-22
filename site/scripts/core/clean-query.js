@@ -5,6 +5,12 @@ export const MedsyntaxCleanQuery = (() => {
     // clean(text, {collapseSpaces}) → {text, replacedDoubleQuotes, replacedSingleQuotes}
     //   collapseSpaces  also turn several spaces into one: for a finished action, not while typing
     //   replaced…       whether curly or look-alike quotes were replaced with regular ones
+    /**
+     * The text of a query, cleaned up (see above).
+     * @param {string} text
+     * @param {{collapseSpaces?: boolean}} [options]
+     * @returns {{text: string, replacedDoubleQuotes: boolean, replacedSingleQuotes: boolean}}
+     */
     function clean(text, {collapseSpaces = false} = {}) {
         let str = text.replace(/[\u000A\u000D\u2028\u2029]/g, ' ');
         // Tabs and non-breaking spaces (also narrow and figure spaces) become regular spaces, so operators between

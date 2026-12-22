@@ -6,11 +6,51 @@
 // December 2026. The database list, the syntax families and the messages are unchanged; the general operator checks
 // of that file (two operators in a row, an operator without a term, empty brackets) are left out.
 
+/**
+ * A database of the WORKSPACE's database choice, with its syntax.
+ * @typedef {object} Database
+ * @property {string} id
+ * @property {string} label
+ * @property {string} sub
+ * @property {'NOT' | 'AND NOT'} notOp How it writes exclusion.
+ * @property {boolean} [upperOps] Only operators in capitals are operators.
+ * @property {boolean} [needsTag] A query needs a field tag (Web of Science).
+ * @property {string} [refPrefix] How it writes a reference ('#' without it).
+ * @property {string[]} accepts The syntax families it accepts.
+ * @property {string[]} wild Its wildcards.
+ * @property {Set<string>} [codes] Its field codes, lower case.
+ * @property {Record<SpanKind, string>} how How to write each kind of search there.
+ */
+/**
+ * A database check's finding: one per key, the first found, with the number of them.
+ * @typedef {object} DatabaseFinding
+ * @property {string} key
+ * @property {string} text The message.
+ * @property {Spot} at
+ * @property {number} count
+ */
+/**
+ * The spot of a finding with some text around it.
+ * @typedef {{pre: string, ch: string, post: string}} Spot
+ */
+/**
+ * A piece of database-specific syntax in a query.
+ * @typedef {object} Span
+ * @property {string} fam Its syntax family.
+ * @property {SpanKind} kind
+ * @property {number} pos
+ * @property {number} len
+ * @property {string} [code] Its field code or tag.
+ */
+/** @typedef {'field' | 'subject' | 'prox' | 'limit' | 'wildcard'} SpanKind */
+/** @typedef {(key: string, text: string, at: Spot) => void} AddFinding */
+
 export const MedsyntaxDatabases = (() => {
     // Each database: how its syntax looks, which syntax families it accepts, its field codes,
     // and an example of how to write each kind of search there (used in the warnings).
     // refPrefix: how it writes a reference to an earlier search line (references.js): Ovid 1, EBSCO S1; # without it.
     // Families: see syntaxSpans(). Kinds: field, subject, prox, limit.
+    /** @type {Database[]} */
     const databases = [
         {
             id: 'pubmed', label: 'PubMed', sub: 'MEDLINE via PubMed', notOp: 'NOT', upperOps: true,
@@ -135,13 +175,22 @@ export const MedsyntaxDatabases = (() => {
         }
     ];
 
-    // The database with this id, or null: no database (also for an id that is not in the list).
+    /**
+     * The database with this id, or null: no database (also for an id that is not in the list).
+     * @param {string | null | undefined} id
+     * @returns {Database | null}
+     */
     const byId = (id) => databases.find((database) => database.id === id) || null;
 
-    // What a reference to another item starts with in this database: '#' (#1), '' (Ovid: 1) or 'S' (EBSCO: S1).
+    /**
+     * What a reference to another item starts with in this database: '#' (#1), '' (Ovid: 1) or 'S' (EBSCO: S1).
+     * @param {string | null | undefined} id
+     * @returns {string}
+     */
     const referencePrefix = (id) => byId(id)?.refPrefix ?? '#';
 
     // Who uses a syntax family, for "this is ... syntax" in the warning.
+    /** @type {Record<string, string>} */
     const familyOwner = {
         'pubmed-tag': 'PubMed', 'embase-limit': 'Embase', 'embase-emtree': 'Embase', 'cochrane-mesh': 'Cochrane Library',
         'ovid-mp': 'Ovid', 'ovid-field': 'Ovid', 'ovid-heading': 'Ovid', 'adj': 'Ovid', 'colon-field': 'Embase or Cochrane Library',
@@ -153,10 +202,14 @@ export const MedsyntaxDatabases = (() => {
 
     // Europe PMC fields that limit rather than search words, so the warning in another database points to its limits.
     const epmcLimit = /^(PUB_YEAR|FIRST_PDATE|P_PDATE|E_PDATE|LANG|PUB_TYPE|SRC|OPEN_ACCESS|LICENSE|HAS_\w+|IN_\w+)$/;
+    /**
+     * @param {string} field
+     * @returns {SpanKind}
+     */
     const epmcKind = (field) => (/^MESH_/.test(field) ? 'subject' : epmcLimit.test(field) ? 'limit' : 'field');
 
     // PubMed field tags (short and long forms), lower case. Proximity (:~N) and :noexp are handled separately.
-    const pubmedTags = new Set(('ad affl affiliation all "all fields" au author auid "author identifier" book cn "corporate author" ' +
+    const pubmedTags = new Set(/** @type {RegExpMatchArray} */ (('ad affl affiliation all "all fields" au author auid "author identifier" book cn "corporate author" ' +
         'cois "conflict of interest statement" crdt "create date" dcom "completion date" dp "publication date" "date - publication" ' +
         'edat "entry date" "date - entry" ed editor filter sb subset fau "full author name" 1au "first author" "first author name" ' +
         'ir investigator fir "full investigator name" isbn ip issue ta journal jour la language lastau "last author" "last author name" ' +
@@ -166,8 +219,9 @@ export const MedsyntaxDatabases = (() => {
         'tw "text word" "text words" tt "transliterated title" vi volume gr "grants and funding" ps "personal name as subject" ' +
         'pmcid mid "manuscript id" jid nlmid "nlm unique id" dsso "date - mesh" ' +
         // Checked against pubmed.ncbi.nlm.nih.gov/help (November 2026): these were missing.
-        'aid "article identifier" epdat ppdat "mesh subheading"').match(/"[^"]+"|\S+/g).map((tag) => tag.replace(/"/g, '')));
+        'aid "article identifier" epdat ppdat "mesh subheading"').match(/"[^"]+"|\S+/g)).map((tag) => tag.replace(/"/g, '')));
 
+    /** @param {string} raw */
     function isPubmedTag(raw) {
         const tag = raw.trim().toLowerCase().replace(/\s+/g, ' ');
         let match = tag.match(/^(.*?):~\d+$/); // proximity, e.g. tiab:~3
@@ -184,7 +238,9 @@ export const MedsyntaxDatabases = (() => {
 
     // Quoted text is masked first, so words and brackets inside "phrases" are never flagged.
     // Positions stay the same, so the warning can show the right spot.
+    /** @param {string} text */
     function maskQuotes(text) {
+        /** @param {string} quote */
         const balanced = (quote) => (text.split(quote).length - 1) % 2 === 0;
         let masked = text;
         if (balanced('"')) {
@@ -196,7 +252,11 @@ export const MedsyntaxDatabases = (() => {
         return masked;
     }
 
-    // References to other items (#3, #3?, #?) are not database syntax: blanked, so #3? is not a ? wildcard.
+    /**
+     * References to other items (#3, #3?, #?) are not database syntax: blanked, so #3? is not a ? wildcard.
+     * @param {string} text
+     * @param {Array<{start: number, end: number}>} references
+     */
     function maskReferences(text, references) {
         let masked = text;
         references.forEach(({start, end}) => {
@@ -205,7 +265,13 @@ export const MedsyntaxDatabases = (() => {
         return masked;
     }
 
-    // The spot of a finding with some text around it: {pre, ch, post}.
+    /**
+     * The spot of a finding with some text around it: {pre, ch, post}.
+     * @param {string} text
+     * @param {number} position
+     * @param {number} length
+     * @returns {Spot}
+     */
     function spot(text, position, length) {
         const from = Math.max(0, position - 18);
         const to = Math.min(text.length, position + length + 18);
@@ -218,9 +284,18 @@ export const MedsyntaxDatabases = (() => {
 
     // Every piece of database-specific syntax in the (masked) query: {fam, kind, pos, len, code}.
     // A span is only reported once: later families skip text an earlier family already took.
+    /**
+     * @param {string} m The masked query.
+     * @returns {Span[]}
+     */
     function syntaxSpans(m) {
-        const out = [], taken = [];
+        /** @type {Span[]} */
+        const out = [];
+        /** @type {Array<[number, number]>} */
+        const taken = [];
+        /** @type {(p: number, l: number) => boolean} */
         const free = (p, l) => !taken.some((t) => p < t[0] + t[1] && t[0] < p + l);
+        /** @type {(fam: string, kind: SpanKind, pos: number, len: number, code?: string) => void} */
         const add = (fam, kind, pos, len, code) => {
             if (!len || !free(pos, len)) {
                 return;
@@ -228,6 +303,7 @@ export const MedsyntaxDatabases = (() => {
             taken.push([pos, len]);
             out.push({fam, kind, pos, len, code});
         };
+        /** @type {(re: RegExp, fn: (r: RegExpExecArray) => void) => void} */
         const each = (re, fn) => {
             let r;
             re.lastIndex = 0;
@@ -267,7 +343,7 @@ export const MedsyntaxDatabases = (() => {
         each(/(?<=['")])\/([a-z]{2,5})(?=[\s)]|$)/gi, (r) => add('embase-emtree', 'field', r.index, r[0].length, r[1]));
         // Europe PMC: FIELD:term. A name that is not a Europe PMC field, followed by a short code (DIABETES:TI),
         // is left to the Embase and Cochrane codes below.
-        const epmcCodes = byId('europepmc').codes;
+        const epmcCodes = /** @type {Set<string>} */ (/** @type {Database} */ (byId('europepmc')).codes);
         each(/(?:^|(?<=[\s(]))([A-Z][A-Z0-9_]*):(?=\S)/g, (r) => {
             const known = epmcCodes.has(r[1].toLowerCase());
             if (!known && /^[a-z]{1,4}(?:,[a-z]+)*(?=[\s)]|$)/i.test(m.slice(r.index + r[0].length))) {
@@ -281,7 +357,7 @@ export const MedsyntaxDatabases = (() => {
         each(/(?<=[\w*?$'")]):([a-z]{1,4}(?:,[a-z]+)*)\b/gi, (r) => add('colon-field', 'field', r.index, r[0].length, r[1]));
         each(/(?:^|(?<=[\s(]))([A-Za-z]{1,4})\s*=/g, (r) => add('wos-tag', 'field', r.index, r[0].length, r[1]));
         each(/(?:^|(?<=[\s(]))(PUBYEAR)\s*[<>=]/g, (r) => add('scopus-field', 'field', r.index, r[1].length, r[1]));
-        const scopusCodes = byId('scopus').codes;
+        const scopusCodes = /** @type {Set<string>} */ (/** @type {Database} */ (byId('scopus')).codes);
         each(/(?:^|(?<=[\s(]))([A-Z]{3,}(?:-[A-Z]+)*)(\s*)\(/g, (r) => {
             if (/^(AND|OR|NOT|NEAR|NEXT|SAME)$/.test(r[1])) {
                 return;
@@ -319,24 +395,36 @@ export const MedsyntaxDatabases = (() => {
         return out;
     }
 
-    // Is this field code right for the database? PubMed uses its own (longer) list.
+    /**
+     * Is this field code right for the database? PubMed uses its own (longer) list.
+     * @param {Database} database
+     * @param {Span} span
+     */
     function knownCode(database, span) {
         if (span.fam === 'pubmed-tag') {
-            return isPubmedTag(span.code);
+            return isPubmedTag(/** @type {string} */ (span.code));
         }
-        if (!database.codes || !span.code) {
+        const codes = database.codes;
+        if (!codes || !span.code) {
             return true;
         }
-        return span.code.toLowerCase().split(',').every((code) => database.codes.has(code.trim()));
+        return span.code.toLowerCase().split(',').every((code) => codes.has(code.trim()));
     }
 
     // End a sentence with one full stop, also after an example such as diabet*.ti,ab.
+    /** @param {string} text */
     const stop = (text) => (/\.$/.test(text) ? text : text + '.');
 
-    // "“k” in “:ti,ab,k” is not a field code in Embase." Names the wrong code(s), not only the whole list.
+    /**
+     * "“k” in “:ti,ab,k” is not a field code in Embase." Names the wrong code(s), not only the whole list.
+     * @param {Database} database
+     * @param {Span} span
+     * @param {string} text
+     */
     function unknownCodesMessage(database, span, text) {
         const codes = (span.code || '').split(',').map((code) => code.trim()).filter(Boolean);
-        const bad = database.codes ? codes.filter((code) => !database.codes.has(code.toLowerCase())) : [];
+        const known = database.codes;
+        const bad = known ? codes.filter((code) => !known.has(code.toLowerCase())) : [];
         if (!bad.length || codes.length < 2) {
             return `“${text}” is not a field code in ${database.label}. Check the spelling, or ${stop(database.how.field)}`;
         }
@@ -354,6 +442,12 @@ export const MedsyntaxDatabases = (() => {
 
     // “AND NOT” where the database writes exclusion as NOT. (Other doubled operators are left to the EDITOR's own
     // checks.)
+    /**
+     * @param {string} query
+     * @param {string} masked
+     * @param {Database} database
+     * @param {AddFinding} addFinding
+     */
     function checkAndNot(query, masked, database, addFinding) {
         const andNot = /(^|[\s()])AND\s+NOT(?=[\s()]|$)/gi;
         let r;
@@ -364,7 +458,12 @@ export const MedsyntaxDatabases = (() => {
         }
     }
 
-    // Scopus: NOT on its own is not an operator.
+    /**
+     * Scopus: NOT on its own is not an operator.
+     * @param {string} query
+     * @param {string} masked
+     * @param {AddFinding} addFinding
+     */
     function checkLoneNot(query, masked, addFinding) {
         const lone = /(?<!\bAND\s+)(?<=^|[\s()])NOT(?=[\s(]|$)/gi;
         let r;
@@ -373,7 +472,12 @@ export const MedsyntaxDatabases = (() => {
         }
     }
 
-    // PubMed only reads AND, OR and NOT as operators when they are in capitals.
+    /**
+     * PubMed only reads AND, OR and NOT as operators when they are in capitals.
+     * @param {string} query
+     * @param {string} masked
+     * @param {AddFinding} addFinding
+     */
     function checkOperatorCase(query, masked, addFinding) {
         const lower = /(?<=\s)(and|or|not)(?=\s)/g;
         let r;
@@ -383,9 +487,13 @@ export const MedsyntaxDatabases = (() => {
         }
     }
 
-    // A proximity operator without its number of words.
+    /**
+     * A proximity operator without its number of words.
+     * @param {Database} database
+     * @param {Span} span
+     */
     function proxNumberMessage(database, span) {
-        const operator = span.code.toUpperCase();
+        const operator = /** @type {string} */ (span.code).toUpperCase();
         const slashDatabase = ['near-slash', 'next-slash', 'scopus-prox'].some((fam) => database.accepts.includes(fam));
         return slashDatabase
             ? `${operator}/ needs the number of words between the terms, for example hand ${operator}/3 hygiene.`
@@ -393,10 +501,15 @@ export const MedsyntaxDatabases = (() => {
             + stop(database.how.prox);
     }
 
-    // A field tag or code of the right family that the database doesn't know.
+    /**
+     * A field tag or code of the right family that the database doesn't know.
+     * @param {Database} database
+     * @param {Span} span
+     * @param {string} text
+     */
     function unknownTagMessage(database, span, text) {
         if (span.fam === 'pubmed-tag') {
-            return /:~\d+\s*$/.test(span.code)
+            return /:~\d+\s*$/.test(/** @type {string} */ (span.code))
                 ? `[${span.code}]: proximity (:~N) only works with [tiab], [ti] or [ad].`
                 : `[${span.code}] is not a PubMed field tag. Check the spelling, for example [tiab], [mh] or [pt].`;
         }
@@ -406,7 +519,13 @@ export const MedsyntaxDatabases = (() => {
         return unknownCodesMessage(database, span, text);
     }
 
-    // Field tags, subject headings, proximity and wildcards: right for this database?
+    /**
+     * Field tags, subject headings, proximity and wildcards: right for this database?
+     * @param {string} query
+     * @param {Span} span
+     * @param {Database} database
+     * @param {AddFinding} addFinding
+     */
     function checkSpan(query, span, database, addFinding) {
         const text = query.slice(span.pos, span.pos + span.len).trim();
         const at = spot(query, span.pos, span.len);
@@ -423,7 +542,13 @@ export const MedsyntaxDatabases = (() => {
         }
     }
 
-    // Web of Science Advanced Search needs a field tag such as TS=.
+    /**
+     * Web of Science Advanced Search needs a field tag such as TS=.
+     * @param {string} query
+     * @param {Span[]} spans
+     * @param {Array<{start: number, end: number}>} references
+     * @param {AddFinding} addFinding
+     */
     function checkFieldTagPresent(query, spans, references, addFinding) {
         if (!references.length && !spans.some((span) => span.fam === 'wos-tag')) {
             addFinding('no-field-tag',
@@ -431,15 +556,24 @@ export const MedsyntaxDatabases = (() => {
         }
     }
 
+    /**
+     * The findings of the database checks for a query (see above); none without a database.
+     * @param {string} query
+     * @param {string | null | undefined} databaseId
+     * @param {Array<{start: number, end: number}>} [references] Of the references to other items.
+     * @returns {DatabaseFinding[]}
+     */
     function findings(query, databaseId, references = []) {
         const database = byId(databaseId);
         if (!database || !query.trim()) {
             return [];
         }
+        /** @type {Map<string, DatabaseFinding>} */
         const found = new Map();
+        /** @type {AddFinding} */
         const addFinding = (key, text, at) => {
             if (found.has(key)) {
-                found.get(key).count++;
+                /** @type {DatabaseFinding} */ (found.get(key)).count++;
             } else {
                 found.set(key, {key, text, at, count: 1});
             }
