@@ -7,7 +7,7 @@
     --line: whitesmoke; --field-line: #5e5e5e;
     --accent: #2b2b2b; --accent-ink: #fff; --hover: darkorange; --hover-ink: #111;
     --danger-bg: #fbe4e4; --danger-ink: #8b1d1d; --danger-line: #b86b6b;
-    --link: #2b2b2b; --badge-dark-ink: #1c2525;
+    --link: #2b2b2b; --badge-dark-ink: #232323;
     --title-ink: #555; /* the text in the title fields, softer than --ink */
     --title-bg: #fff; --title-placeholder: #3d3d3d; /* white title fields, black in dark mode like the query box */
     --font-sans: Tahoma, Verdana, sans-serif;
@@ -15,8 +15,8 @@
 /* data-theme is set by scripts/workspace/color-mode.js. */
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #26272b; --card: #26272b; --box: #383a3f; --ink: #eee; --muted: #b8b8b8;
-    --line: #4a4c52; --field-line: #8a8d94;
+    --bg: #272727; --card: #272727; --box: #3a3a3a; --ink: #eee; --muted: #b8b8b8;
+    --line: #4c4c4c; --field-line: #8d8d8d;
     --accent: #ececec; --accent-ink: #1e1e1e; --hover: #ffa64d; --hover-ink: #111;
     --danger-bg: #3b1d1d; --danger-ink: #f4b4b4; --danger-line: #a05555;
     --link: #f2f2f2;
@@ -26,7 +26,7 @@
    what is below the first screen in full-page screenshots. */
 :root[data-theme="greyscale"] :is(header, main, #undo-toast, #wip-notice, #unfinished-edit) { filter: grayscale(1); }
 :root[data-theme="greyscale"] {
-    --badge-dark-ink: #000; /* in grey, #1c2525 has only 4.47:1 on item colour 7 */
+    --badge-dark-ink: #000; /* in grey, #232323 has only 4.47:1 on item colour 7 */
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-sans); }
@@ -72,7 +72,7 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
    A border can't be a gradient with rounded corners, so it is transparent and shows a gradient behind the card's own
    background (padding-box). */
 .item { --card-faded: color-mix(in srgb, var(--item-color) 50%, white); }
-:root[data-theme="dark"] .item { --card-faded: color-mix(in srgb, var(--item-line) 50%, #1b1c1f); }
+:root[data-theme="dark"] .item { --card-faded: color-mix(in srgb, var(--item-line) 50%, #1c1c1c); }
 :root:not([data-theme="greyscale"]) .card {
     border-color: transparent;
     background: linear-gradient(var(--card), var(--card)) padding-box,

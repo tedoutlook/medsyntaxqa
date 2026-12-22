@@ -870,7 +870,7 @@ test.describe('WORKSPACE style', () => {
 
     test('nine item colours that repeat, with readable badges', async ({page}) => {
         await openWorkspace(page, Array.from({length: 10}, (_, n) => ({title: 'T' + n, query: 'heart'})));
-        const dark = 'rgb(28, 37, 37)', white = 'rgb(255, 255, 255)';
+        const dark = 'rgb(35, 35, 35)', white = 'rgb(255, 255, 255)';
         const text = [white, dark, dark, white, white, dark, white, dark, white];
         // Item 10 has the colour of item 1 again.
         for (let n = 0; n < 10; n++) {
@@ -898,7 +898,7 @@ test.describe('WORKSPACE style', () => {
         // Around it the lighter item colour of dark mode, faded towards a dark grey; the card's border
         // runs from the full item colour, as on the number badge, to the same faded colour.
         const lighter = `color-mix(in srgb, ${colors[0]} 55%, white)`; // --item-line of dark mode
-        const fadedDark = await fadedLine(page, lighter, '#1b1c1f');
+        const fadedDark = await fadedLine(page, lighter, '#1c1c1c');
         await expect(visual(page, 0)).toHaveCSS('border-top-color', fadedDark);
         await expectCardGradient(page, 0, colors[0], fadedDark);
         await expect(visual(page, 0).locator('.search-string')).toHaveCSS('background-color', paper);
