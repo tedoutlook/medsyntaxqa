@@ -1,6 +1,6 @@
 # Plan: cognitive and cyclomatic complexity
 
-A plan, not built yet, to bring every function over the cognitive limit (15) or the cyclomatic limit (10) of `npm run code-quality` (`tools/code-quality/`) back under them. Measured on 2026-12-22 at commit `797c7b5`: 448 functions, 5 over the cognitive limit, 9 over the cyclomatic limit.
+A plan, not built yet, to bring every function over the cognitive limit (15) or the cyclomatic limit (10) of `npm run code-quality` (`tools/code-quality/`) back under them. Measured on 2026-12-22 at commit `d4fa8f3` (with import and export): 498 functions, 7 over the cognitive limit, 11 over the cyclomatic limit.
 
 Only refactoring: no change in behaviour. Each step extracts named functions or replaces a `switch` with a lookup table. Functions over only the NPath or exits limit (`syntaxCheck`, `onTreeKey`, `resolveQueries.referenceProblem`, `MedsyntaxRenderTree.renderPart`) are out of scope.
 
@@ -10,10 +10,12 @@ Remeasure before starting: the numbers below go stale as the code changes.
 
 | Function | Cognitive | Cyclomatic |
 |---|---|---|
-| `workspace/workspace.js` `(module)` | 38 | 46 |
+| `workspace/workspace.js` `(module)` | 36 | 45 |
 | `databases.js` `MedsyntaxDatabases.syntaxSpans` | 27 | 17 |
+| `workspace/workspace-file.js` `parseCsv` | 26 | 14 |
 | `core/parser.js` `MedsyntaxParser.pairBrackets` | 25 | 15 |
 | `editor/item-keyboard.js` `setUpItemKeyboard` | 23 | 20 |
+| `workspace/workspace-file.js` `readJson` | 16 | 17 |
 | `core/rules/brackets.js` `MedsyntaxBracketRules.orderProblems` | 16 | 10 |
 | `editor/item-keyboard.js` `resumeScopeEdit` | 13 | 12 |
 | `editor/item.js` `updateQueryView` | 14 | 11 |
@@ -38,6 +40,8 @@ Remeasure before starting: the numbers below go stale as the code changes.
 9. **Both `unfinished-edit.js` files.**
    - `editor/unfinished-edit.js` `setUpUnfinishedEdit`: name the click handler `holdButtonClick`, with `buttonToHold(event)`, and the close handler `onDialogClose`.
    - `workspace/unfinished-edit.js` `askBeforeScopeEdit`: extract `mayWait(item)` and `waitForOtherEdits(item)`.
+10. **`workspace/workspace-file.js` `parseCsv`.** Move a quoted field into `readQuotedField(text, index)`, which returns the field and the index after its closing quote (or null for a quote that is never closed), and the length of a line end (CRLF, LF or CR) into `lineEndLength(text, index)`.
+11. **`workspace/workspace-file.js` `readJson`.** Split into `jsonHeaderError(file)` (not an object, not ours, or a newer version: the error, or null) and `jsonRows(items)` (the rows, or the error of the first query that is not text). `readJson` keeps the parsing and the database. This also brings its 7 exits down. Covered by the cases of `unit/cases/workspace-files.json`.
 
 ## Checks
 
