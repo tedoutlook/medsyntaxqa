@@ -3,7 +3,8 @@
 // Only the calls we use are declared.
 
 /** LZString (site/scripts/third-party/lzstring.js): compression of the state in links. */
-declare const LZString: {
+// var, not const: the unit tests put it on globalThis, as the page's classic script does.
+declare var LZString: {
     compressToEncodedURIComponent(text: string): string;
     /** null (or '') for a value that isn't valid. */
     decompressFromEncodedURIComponent(value: string): string | null;

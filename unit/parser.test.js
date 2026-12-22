@@ -8,7 +8,13 @@ import {MedsyntaxParser} from '../site/scripts/core/parser.js';
 import {MedsyntaxTokenizer} from '../site/scripts/core/tokenizer.js';
 const {parse, treeText, findNodes} = MedsyntaxParser;
 
-// A short form of a tree: [type, text] for a leaf, [type, ...children] for a container; operators as [type, OPERATOR]
+/** @import {Node} from '../site/scripts/core/parser.js' */
+
+/**
+ * A short form of a tree: [type, text] for a leaf, [type, ...children] for a container; operators as [type, OPERATOR]
+ * @param {Node} node
+ * @returns {unknown[]}
+ */
 function shape(node) {
     if (node.children) {
         return [node.type, ...node.children.map(shape)];
@@ -18,7 +24,7 @@ function shape(node) {
     }
     return [node.type, node.text];
 }
-const shapeOf = (query) => shape(parse(query)).slice(1);
+const shapeOf = (/** @type {string} */ query) => shape(parse(query)).slice(1);
 
 test('tokenize: operators keep their spaces', () => {
     assert.deepEqual(MedsyntaxTokenizer.tokenize('heart AND lung'), [
@@ -31,7 +37,7 @@ test('tokenize: operators keep their spaces', () => {
 test('tokenize: a quote holds its own tokens', () => {
     const [quote] = MedsyntaxTokenizer.tokenize('"a [b] c"');
     assert.equal(quote.type, 'quote');
-    assert.deepEqual(quote.children.map((token) => token.text), ['"a ', '[', 'b', ']', ' c"']);
+    assert.deepEqual(quote.children?.map((token) => token.text), ['"a ', '[', 'b', ']', ' c"']);
 });
 
 test('tokenize: an operator shares no space with the one before it', () => {
@@ -40,6 +46,7 @@ test('tokenize: an operator shares no space with the one before it', () => {
     assert.deepEqual(types, ['text', 'operator', 'text']);
 });
 
+/** @type {[string, string, unknown[]][]} */
 const cases = [
     ['a single word', 'heart', [['term', 'heart']]],
     ['words and numbers', 'covid 2019', [['term', 'covid 2019']]],

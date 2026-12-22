@@ -4,6 +4,28 @@
 // Each function is sent to the browser as text, so it uses only its arguments: the exports of our modules, and one
 // case. A result has every property a case can expect.
 
+/**
+ * @import {MedsyntaxCleanQuery} from '../../site/scripts/core/clean-query.js'
+ * @import {MedsyntaxParser, Node} from '../../site/scripts/core/parser.js'
+ * @import {MedsyntaxRules} from '../../site/scripts/core/rules/index.js'
+ * @import {MedsyntaxDatabases, Database} from '../../site/scripts/databases.js'
+ * @import * as References from '../../site/scripts/references.js'
+ */
+
+/**
+ * A case of editor.json: its name and query, and the properties of the result it expects.
+ * @typedef {{name: string, query: string} & Record<string, unknown>} EditorCase
+ */
+/**
+ * A case of databases.json.
+ * @typedef {{database: string, label: string, query: string, findings: string[]}} DatabaseCase
+ */
+/**
+ * A case of references.json: the queries, a database and a mapping, and the properties of the result it expects.
+ * @typedef {{name: string, database?: string | null, queries: string[], mapping?: Record<string, string>}
+ *     & Record<string, unknown>} ReferencesCase
+ */
+
 // A case of editor.json, in the steps of syntaxCheck (editor/editor.js) when the query box is left:
 //   clean         the query after clean-up
 //   replaced      the kinds of quotes that were replaced: 'double', 'single'
@@ -13,20 +35,29 @@
 //   warnings      the keys of the warnings, in order
 //   ambiguous     the number of ANDs and ORs that are marked as ambiguous
 //   treeText      the text of the whole tree
+/**
+ * @param {{MedsyntaxCleanQuery: typeof MedsyntaxCleanQuery, MedsyntaxParser: typeof MedsyntaxParser,
+ *     MedsyntaxRules: typeof MedsyntaxRules}} modules
+ * @param {EditorCase} editorCase
+ */
 export function editorResult({MedsyntaxCleanQuery, MedsyntaxParser, MedsyntaxRules}, {query}) {
     const {parse, findNodes, treeText} = MedsyntaxParser;
     const cleaned = MedsyntaxCleanQuery.clean(query, {collapseSpaces: true});
     const tree = parse(cleaned.text);
     const findings = MedsyntaxRules.check({text: cleaned.text, tree});
 
-    const ofType = (container, type) => findNodes(container, (node) => node !== container && node.type === type);
+    const ofType = (/** @type {Node} */ container, /** @type {string} */ type) =>
+        findNodes(container, (node) => node !== container && node.type === type);
+    /** @type {Record<string, number>} */
     const parts = {};
     findNodes(tree, (node) => node.type !== 'query' && node.type !== 'text').forEach((node) => {
-        const kind = {
+        /** @type {Record<string, string | undefined>} */
+        const kinds = {
             'operator': node.operator,
             'double-operator': 'double ' + node.operator,
             'unpaired-bracket': 'unpaired ' + node.text,
-        }[node.type] || node.type;
+        };
+        const kind = kinds[node.type] || node.type;
         parts[kind] = (parts[kind] || 0) + 1;
     });
     const ambiguous = findings.filter((finding) => finding.key === 'ambiguous-and');
@@ -40,8 +71,8 @@ export function editorResult({MedsyntaxCleanQuery, MedsyntaxParser, MedsyntaxRul
         fields: ofType(tree, 'field').map(treeText),
         warnings: findings.map((finding) => finding.key),
         ambiguous: {
-            and: ambiguous.flatMap((finding) => finding.and).length,
-            or: ambiguous.flatMap((finding) => finding.or).length,
+            and: ambiguous.flatMap((finding) => finding.and ?? []).length,
+            or: ambiguous.flatMap((finding) => finding.or ?? []).length,
         },
         treeText: treeText(tree),
     };
@@ -50,11 +81,17 @@ export function editorResult({MedsyntaxCleanQuery, MedsyntaxParser, MedsyntaxRul
 // A case of databases.json, in the steps of an item (drawDatabaseFindings in editor/item-database.js):
 //   label     the name of the database
 //   findings  the keys of its findings, in order
+/**
+ * @param {{MedsyntaxCleanQuery: typeof MedsyntaxCleanQuery, MedsyntaxDatabases: typeof MedsyntaxDatabases,
+ *     MedsyntaxRules: typeof MedsyntaxRules, findReferences: typeof References.findReferences}} modules
+ * @param {DatabaseCase} databaseCase
+ */
 export function databaseResult({MedsyntaxCleanQuery, MedsyntaxDatabases, MedsyntaxRules, findReferences}, {database, query}) {
     const {text} = MedsyntaxCleanQuery.clean(query);
     const references = findReferences(text, MedsyntaxDatabases.referencePrefix(database));
     return {
-        label: MedsyntaxDatabases.byId(database).label,
+        // Every case names a database.
+        label: /** @type {Database} */ (MedsyntaxDatabases.byId(database)).label,
         findings: MedsyntaxRules.check({text, database, references}, 'database').map((finding) => finding.key),
     };
 }
@@ -66,6 +103,12 @@ export function databaseResult({MedsyntaxCleanQuery, MedsyntaxDatabases, Medsynt
 //   renumbered   the query after the mapping (without one: as its database writes references)
 //   problems     {key: problem} of the references with a problem
 //   full         the query with the full queries of its references in it, '' if there is a problem
+/**
+ * @param {{MedsyntaxDatabases: typeof MedsyntaxDatabases, findReferences: typeof References.findReferences,
+ *     referencesBeforeComma: typeof References.referencesBeforeComma, renumberText: typeof References.renumberText,
+ *     resolveQueries: typeof References.resolveQueries}} modules
+ * @param {ReferencesCase} referencesCase
+ */
 export function referencesResult({MedsyntaxDatabases, findReferences, referencesBeforeComma, renumberText, resolveQueries},
     {database = null, queries, mapping = {}}) {
     const prefix = MedsyntaxDatabases.referencePrefix(database);
@@ -80,20 +123,27 @@ export function referencesResult({MedsyntaxDatabases, findReferences, references
 }
 
 // What a case expects: its own properties, and those that are the same in most cases.
+/** @param {EditorCase} editorCase */
 export function expectedEditorResult({query, name, ...expected}) {
     const clean = expected.clean ?? query;
     return {clean, replaced: [], ambiguous: {and: 0, or: 0}, treeText: clean, ...expected};
 }
 
+/** @param {DatabaseCase} databaseCase */
 export function expectedDatabaseResult({label, findings}) {
     return {label, findings};
 }
 
+/** @param {ReferencesCase} referencesCase */
 export function expectedReferencesResult({name, database, queries, mapping, ...expected}) {
     return {beforeComma: queries.map(() => []), renumbered: queries, ...expected};
 }
 
 // Only the properties of the result that the case expects
+/**
+ * @param {object} result
+ * @param {object} expected
+ */
 export function expectedPart(result, expected) {
-    return Object.fromEntries(Object.keys(expected).map((key) => [key, result[key]]));
+    return Object.fromEntries(Object.keys(expected).map((key) => [key, /** @type {Record<string, unknown>} */ (result)[key]]));
 }

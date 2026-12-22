@@ -7,19 +7,29 @@ import test from 'node:test';
 import {dirname, join, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {extract} from '../tools/code-map/extract.mjs';
+/** @import {Edge, EdgeKind, Module, OwnNode} from '../tools/code-map/extract.mjs' */
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = await extract({root: join(here, 'code-map-fixture'),
     testDirs: [join(here, 'code-map-fixture-tests')]});
-const node = (id) => fixture.nodes.find((n) => n.id === id);
-const edge = (from, to, kind) => fixture.edges.find((e) => e.from === from && e.to === to && e.kind === kind);
+// The node, edge or module asked for, cast to what the test expects: a missing one fails at its first use.
+const node = (/** @type {string} */ id) => /** @type {OwnNode} */ (fixture.nodes.find((n) => n.id === id));
+/**
+ * @param {string} from
+ * @param {string} to
+ * @param {EdgeKind} kind
+ */
+const edge = (from, to, kind) => /** @type {Edge} */ (fixture.edges
+    .find((e) => e.from === from && e.to === to && e.kind === kind));
+const fixtureModule = (/** @type {string} */ file) => /** @type {Module} */ (fixture.modules
+    .find((m) => m.file === file));
 
 test('modules: our own scripts, without third-party/', () => {
     assert.deepEqual(fixture.modules.map((m) => m.file).sort(), ['core/count.js', 'core/twice.js', 'editor/main.js',
         'infra/direct-calls.js', 'infra/protocol.js', 'workspace/main.js']);
-    assert.equal(fixture.modules.find((m) => m.file === 'editor/main.js').page, 'editor');
-    assert.equal(fixture.modules.find((m) => m.file === 'workspace/main.js').page, 'workspace');
-    assert.equal(fixture.modules.find((m) => m.file === 'infra/protocol.js').page, 'both');
+    assert.equal(fixtureModule('editor/main.js').page, 'editor');
+    assert.equal(fixtureModule('workspace/main.js').page, 'workspace');
+    assert.equal(fixtureModule('infra/protocol.js').page, 'both');
 });
 
 test('functions: names inside an IIFE, parameters with their types, the return type', () => {
@@ -87,14 +97,14 @@ test('tests: what they read through withModule counts as used, but not as import
 test('a relative root gives the same map as an absolute one', async () => {
     const relativeRoot = relative(process.cwd(), join(here, 'code-map-fixture'));
     assert.ok(!relativeRoot.startsWith('/'));
-    const withoutTime = ({generatedAt, ...map}) => map;
+    const withoutTime = (/** @type {typeof fixture} */ {generatedAt, ...map}) => map;
     const relativeTests = relative(process.cwd(), join(here, 'code-map-fixture-tests'));
     assert.deepEqual(withoutTime(await extract({root: relativeRoot, testDirs: [relativeTests]})), withoutTime(fixture));
 });
 
-test('site/scripts/: every message type has a sender and a handler, every direct call a target', async () => {
-    const site = await extract({root: join(here, '..', 'site', 'scripts'),
-        testDirs: [join(here, '..', 'playwright')]});
+const site = await extract({root: join(here, '..', 'site', 'scripts'), testDirs: [join(here, '..', 'playwright')]});
+
+test('site/scripts/: every message type has a sender and a handler, every direct call a target', () => {
     const messageTypes = new Set(site.edges.filter((e) => e.kind === 'message').flatMap((e) => e.sites.map((s) => s.type)));
     assert.deepEqual([...messageTypes].sort(), [...site.messageTypes.toItem, ...site.messageTypes.toWorkspace].sort());
     const directNames = new Set(site.edges.filter((e) => e.kind === 'direct').flatMap((e) => e.sites.map((s) => s.name)));
@@ -103,7 +113,8 @@ test('site/scripts/: every message type has a sender and a handler, every direct
     assert.ok(!site.modules.some((m) => m.file.startsWith('third-party/')));
     // What the Playwright tests read through withModule exists: the module, and each name as an export of it
     assert.ok(site.testUses.length > 0);
-    const exported = (file, name) => site.nodes.some((n) => n.module === file && n.name === name && n.exported)
+    const exported = (/** @type {string} */ file, /** @type {string} */ name) => site.nodes
+        .some((n) => n.kind !== 'leaf' && n.module === file && n.name === name && n.exported)
         || site.imports.some((i) => i.to === file && i.names.includes(name))
         || site.findings.testOnlyExports.some((u) => u.file === file && u.name === name);
     for (const use of site.testUses) {
@@ -112,4 +123,21 @@ test('site/scripts/: every message type has a sender and a handler, every direct
             assert.ok(exported(use.file, name), `${use.test}:${use.line} reads ${name} of ${use.file}`);
         }
     }
+});
+
+// The JSDoc types let the compiler follow calls through a parameter or an object (a call through a typedef goes to
+// the functions that implement it), so the code map guesses less: 31 guessed edges before the types, 9 after. A new
+// guess usually means a value without a type.
+const mostGuessed = 9;
+
+test(`site/scripts/: a call through a typedef goes to each implementation; at most ${mostGuessed} guessed edges`, () => {
+    const calls = (/** @type {string} */ from, /** @type {string} */ to) => site.edges
+        .some((e) => e.from === from && e.to === to && e.kind === 'call');
+    // editorHost is an EditorHost: one of the two hosts
+    for (const host of ['standalone-host.js::MedsyntaxStandaloneHost', 'workspace-host.js::MedsyntaxWorkspaceHost']) {
+        assert.ok(calls('editor/editor.js::setEditMode', `hosts/${host}.create.reportEditMode`), host);
+    }
+    const guessed = site.edges.filter((e) => e.kind === 'guess');
+    assert.ok(guessed.length <= mostGuessed, `${guessed.length} guessed edges:\n`
+        + guessed.map((e) => `${e.from} -> ${e.to}`).join('\n'));
 });

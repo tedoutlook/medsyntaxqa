@@ -6,15 +6,19 @@ import test from 'node:test';
 import LZString from '../site/scripts/third-party/lzstring.js';
 import {MedsyntaxUrlState} from '../site/scripts/infra/url-state.js';
 import {MedsyntaxItemList} from '../site/scripts/workspace/item-list.js';
+import {asWindow} from './fakes.js';
+
+/** @import {Mapping} from '../site/scripts/workspace/item-list.js' */
 
 // The pages load it with a classic script tag: a global, used only when a function is called
 globalThis.LZString = LZString;
 
-const compress = (text) => LZString.compressToEncodedURIComponent(text);
-const queryString = (title, query) => new URLSearchParams({querytitle: compress(title), query: compress(query)})
+const compress = (/** @type {string} */ text) => LZString.compressToEncodedURIComponent(text);
+const queryString = (/** @type {string} */ title, /** @type {string} */ query) => new URLSearchParams({querytitle: compress(title), query: compress(query)})
     .toString();
-const {deepEqual} = assert;
-const queryOf = (string) => MedsyntaxUrlState.param(string, 'query');
+/** @type {typeof assert.deepEqual} */
+const deepEqual = assert.deepEqual;
+const queryOf = (/** @type {string} */ string) => MedsyntaxUrlState.param(string, 'query');
 
 // --- url-state.js
 
@@ -45,8 +49,8 @@ test('an item keeps every parameter, in order, and its query and title are compr
     const item = 'querytitle=' + compress('Title') + '&query=' + compress('heart AND "lung" #1') + '&other=x';
     const {hash} = MedsyntaxUrlState.workspaceLink('', {queryStrings: [item, ''], database: null, view: 'full'});
     deepEqual(MedsyntaxUrlState.readLink('', hash).queryStrings, [item, '']);
-    const items = JSON.parse(LZString.decompressFromEncodedURIComponent(new URLSearchParams(hash.slice(1))
-        .get('items')));
+    const items = JSON.parse(/** @type {string} */ (LZString.decompressFromEncodedURIComponent(
+        /** @type {string} */ (new URLSearchParams(hash.slice(1)).get('items')))));
     deepEqual(items, [[['querytitle', 'Title'], ['query', 'heart AND "lung" #1'], ['other', 'x']], []]);
 });
 
@@ -76,12 +80,15 @@ test('workspaceLink leaves out db for no database and view for full', () => {
 
 // A window whose history refuses changes as Safari does (an exception) or as Chrome does (ignored), while refuse is
 // set; otherwise it changes the link, like a browser.
+/** @param {'safari' | 'chrome'} refusal */
 function linkWindow(refusal) {
+    /** @type {Map<number, () => void>} */
     const timers = new Map();
     let nextTimer = 1;
+    /** @type {string[]} */
     const written = [];
     const win = {refuse: true, timers, written, location: {pathname: '/workspace/', search: '?other=x', hash: ''},
-        history: {replaceState(state, title, url) {
+        history: {replaceState(/** @type {unknown} */ state, /** @type {string} */ title, /** @type {string} */ url) {
             if (win.refuse) {
                 if (refusal === 'safari') {
                     throw new Error('SecurityError');
@@ -94,17 +101,17 @@ function linkWindow(refusal) {
             win.location.search = parsed.search;
             win.location.hash = parsed.hash;
         }},
-        setTimeout(fn) { timers.set(nextTimer, fn); return nextTimer++; },
-        clearTimeout(id) { timers.delete(id); }};
-    return win;
+        setTimeout(/** @type {() => void} */ fn) { timers.set(nextTimer, fn); return nextTimer++; },
+        clearTimeout(/** @type {number} */ id) { timers.delete(id); }};
+    return Object.assign(asWindow(win), win);
 }
 
-const writtenQueryStrings = (url) => {
+const writtenQueryStrings = (/** @type {string} */ url) => {
     const parsed = new URL(url, 'http://host');
     return MedsyntaxUrlState.readLink(parsed.search, parsed.hash).queryStrings;
 };
 
-for (const refusal of ['safari', 'chrome']) {
+for (const refusal of /** @type {const} */ (['safari', 'chrome'])) {
     test(`the link writer retries after ${refusal} refuses a change, with the newest state`, () => {
         const win = linkWindow(refusal);
         const write = MedsyntaxUrlState.createLinkWriter(win);
@@ -128,7 +135,7 @@ test('the link writer does not retry a change that was made, also one that empti
     write({queryStrings: [qa], database: 'ovid', view: 'minimal'});
     assert.equal(win.location.search, '');
     write({queryStrings: [], database: null, view: 'full'});
-    assert.ok(win.written.at(-1).startsWith('/workspace/#items='));
+    assert.ok(win.written.at(-1)?.startsWith('/workspace/#items='));
     assert.equal(win.timers.size, 0);
 });
 
@@ -150,15 +157,17 @@ test('referenceMapping numbers moved items and marks removed ones', () => {
 });
 
 test('changeItems renumbers every item after the change, but not except', () => {
+    /** @type {unknown[]} */
     const calls = [];
-    const renumber = (item, mapping, willReload) => calls.push([item, {...mapping}, willReload]);
+    const renumber = (/** @type {string} */ item, /** @type {Mapping} */ mapping, /** @type {boolean} */ willReload) => calls.push([item, {...mapping}, willReload]);
     MedsyntaxItemList.changeItems(['a', 'b', 'c'], ['b', 'a', 'c'], renumber, {moved: 'b', except: 'c'});
     deepEqual(calls, [['b', {1: '2', 2: '1'}, true], ['a', {1: '2', 2: '1'}, false]]);
 });
 
 test('changeItems renumbers nothing when nothing moved, unless more says so', () => {
+    /** @type {string[]} */
     const calls = [];
-    const renumber = (item) => calls.push(item);
+    const renumber = (/** @type {string} */ item) => calls.push(item);
     MedsyntaxItemList.changeItems(['a'], ['a', 'b'], renumber);
     deepEqual(calls, []);
     MedsyntaxItemList.changeItems(['a'], ['a', 'b'], renumber, {more: MedsyntaxItemList.restoreMapping(1)});
@@ -205,7 +214,7 @@ test('createUndo holds one removal until it is cleared', () => {
     const undo = MedsyntaxItemList.createUndo();
     assert.equal(undo.pending(), null);
     undo.remember({queryString: 'query=a', position: 0, replacement: null});
-    assert.equal(undo.pending().position, 0);
+    assert.equal(undo.pending()?.position, 0);
     undo.clear();
     assert.equal(undo.pending(), null);
 });

@@ -5,11 +5,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {limits, measureFolder, measureSource, overLimits, summarise} from '../tools/code-quality/metrics.mjs';
+import {limits, measureFolder, measureSource, metricNames, overLimits, summarise} from '../tools/code-quality/metrics.mjs';
 import {compare} from '../tools/code-quality/report.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * @param {string} source
+ * @param {string} name
+ */
 function metricsOf(source, name) {
     const found = measureSource(source).find((f) => f.name === name);
     assert.ok(found, `no function ${name}`);
@@ -92,7 +96,7 @@ test('exits: finishing normally counts only if the end can be reached', () => {
 });
 
 test('exits: loops that never finish, and breaks that leave them', () => {
-    const exits = (body) => metricsOf(`function f(x) { ${body} }`, 'f').exits;
+    const exits = (/** @type {string} */ body) => metricsOf(`function f(x) { ${body} }`, 'f').exits;
     // A do-while body runs at least once.
     assert.equal(exits('do { return 1; } while (x);'), 1);
     assert.equal(exits('do { if (x) { break; } return 1; } while (x);'), 2);
@@ -129,7 +133,7 @@ test('names: methods, IIFEs, classes and nested functions; a named inner functio
     assert.equal(metricsOf(source, 'outer').cognitive, 0);
     assert.equal(metricsOf(source, 'outer.walk').cognitive, 1);
     assert.equal(metricsOf(source, '(module)').cognitive, 1);
-    assert.equal(functions.find((f) => f.name === 'outer').line, 8);
+    assert.equal(functions.find((f) => f.name === 'outer')?.line, 8);
 });
 
 test('summarise and overLimits', () => {
@@ -157,7 +161,7 @@ test('site/scripts: every module measured, without third-party/', () => {
     assert.ok(functions.some((f) => f.file === 'editor/main.js' && f.name === '(module)'));
     assert.ok(!functions.some((f) => f.file.startsWith('third-party/')));
     for (const f of functions) {
-        for (const metric of ['cognitive', 'cyclomatic', 'npath', 'nesting', 'exits']) {
+        for (const metric of metricNames) {
             assert.ok(Number.isFinite(f[metric]) && f[metric] >= 0, `${f.file} ${f.name} ${metric}`);
         }
     }

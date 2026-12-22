@@ -13,6 +13,6 @@
         "types": ["jquery"],
         "skipLibCheck": true
     },
-    "include": ["site/scripts/**/*.js", "types/**/*.d.ts"],
+    "include": ["site/scripts/**/*.js", "site/sw.js", "types/**/*.d.ts"],
     "exclude": ["site/scripts/third-party/**"]
 }

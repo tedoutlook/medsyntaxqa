@@ -18,6 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const output = resolve(process.argv[2] ?? join(root, 'code-map', 'index.html'));
 
+/** @type {Awaited<ReturnType<typeof extract>> & {commit?: string | null}} */
 const data = await extract({root: join(root, 'site', 'scripts'), testDirs: [join(root, 'playwright')]});
 try {
     data.commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim();
@@ -36,7 +37,7 @@ const page = readFileSync(join(here, 'page.html'), 'utf8')
 mkdirSync(dirname(output), {recursive: true});
 writeFileSync(output, page);
 
-const count = (kind) => data.edges.filter((e) => e.kind === kind).length;
+const count = (/** @type {string} */ kind) => data.edges.filter((e) => e.kind === kind).length;
 const f = data.findings;
 console.log(`Code map: ${relative(process.cwd(), output)}
   ${data.modules.length} modules, ${data.nodes.filter((n) => n.kind === 'function').length} functions, ` +

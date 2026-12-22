@@ -7,9 +7,9 @@ import {MedsyntaxRules} from '../site/scripts/core/rules/index.js';
 const {treeText} = MedsyntaxParser;
 
 // The findings of the syntax rules, as plain objects (the parts of the tree too)
-const findingsOf = (text) => MedsyntaxRules.check({text, tree: MedsyntaxParser.parse(text)});
+const findingsOf = (/** @type {string} */ text) => MedsyntaxRules.check({text, tree: MedsyntaxParser.parse(text)});
 // [rule, key] of each finding
-const keysOf = (text) => findingsOf(text).map((finding) => [finding.rule, finding.key]);
+const keysOf = (/** @type {string} */ text) => findingsOf(text).map((finding) => [finding.rule, finding.key]);
 
 test('every rule has the interface of index.js', () => {
     const ids = MedsyntaxRules.rules.map((rule) => rule.id);
@@ -61,11 +61,11 @@ test('brackets: the wrong order gives both warnings of that kind, only when the 
 test('double operators: AND AND and OR OR, with their parts of the tree', () => {
     const findings = findingsOf('a AND AND b OR OR c');
     assert.deepEqual(findings.map((finding) => finding.key), ['double-and', 'double-or']);
-    assert.deepEqual(findings.map((finding) => finding.nodes.map(treeText)), [[' AND AND '], [' OR OR ']]);
+    assert.deepEqual(findings.map((finding) => (finding.nodes ?? []).map(treeText)), [[' AND AND '], [' OR OR ']]);
 });
 
 test('misplaced operators: atEnd only if the last word of the query is the only one', () => {
-    const atEnd = (text) => findingsOf(text).map((finding) => finding.atEnd);
+    const atEnd = (/** @type {string} */ text) => findingsOf(text).map((finding) => finding.atEnd);
     for (const text of ['heart AND', 'heart AND ', 'heart AND or', 'or', '(a OR b) NOT']) {
         assert.deepEqual(atEnd(text), [true], text);
     }
@@ -81,14 +81,14 @@ test('misplaced operators: not checked when the brackets or quotes are wrong', (
 test('ambiguous operators: AND and OR at the same level', () => {
     const [finding] = findingsOf('a AND b OR c');
     assert.equal(finding.key, 'ambiguous-and');
-    assert.deepEqual(finding.and.map(treeText), [' AND ']);
-    assert.deepEqual(finding.or.map(treeText), [' OR ']);
+    assert.deepEqual(finding.and?.map(treeText), [' AND ']);
+    assert.deepEqual(finding.or?.map(treeText), [' OR ']);
     // in brackets they are clear
     assert.deepEqual(keysOf('a AND (b OR c)'), []);
     // inside one group only that group's operators
     const [inGroup] = findingsOf('x AND (a AND b OR c OR d)');
-    assert.equal(inGroup.and.length, 1);
-    assert.equal(inGroup.or.length, 2);
+    assert.equal(inGroup.and?.length, 1);
+    assert.equal(inGroup.or?.length, 2);
 });
 
 test('ambiguous operators: not checked when the brackets or quotes are wrong', () => {

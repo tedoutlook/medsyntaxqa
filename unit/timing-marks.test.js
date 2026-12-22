@@ -4,28 +4,42 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {MedsyntaxTimingMarks} from '../site/scripts/infra/timing-marks.js';
+import {asWindow} from './fakes.js';
+
+/** @import {WaitName} from '../site/scripts/infra/timing-marks.js' */
 
 const {start, end, cancel, record, durations, isWaiting, forgetDurations, startPrefix} = MedsyntaxTimingMarks;
 
 // The time since the epoch, in ms, that the test sets
 const clock = {now: 0};
 
-// A window with a performance timeline: user timing marks only. timeOrigin: when its page started.
+/** @typedef {{name: string, entryType: 'mark', startTime: number, detail: unknown}} FakeMark */
+
+/**
+ * A window with a performance timeline: user timing marks only. timeOrigin: when its page started.
+ * @param {number} [timeOrigin]
+ */
 function fakeWindow(timeOrigin = 0) {
+    /** @type {FakeMark[]} */
     let marks = [];
     const performance = {
         timeOrigin,
         now: () => clock.now - timeOrigin,
+        /**
+         * @param {string} name
+         * @param {{detail?: unknown}} [options]
+         */
         mark(name, {detail} = {}) {
             marks.push({name, entryType: 'mark', startTime: clock.now - timeOrigin, detail: structuredClone(detail)});
         },
-        getEntriesByName: (name, type) => marks.filter((mark) => mark.name === name && (!type || type === 'mark')),
-        getEntriesByType: (type) => (type === 'mark' ? [...marks] : []),
-        clearMarks(name) {
+        getEntriesByName: (/** @type {string} */ name, /** @type {string} [type] */ type) => marks.filter((mark) => mark.name === name && (!type || type === 'mark')),
+        getEntriesByType: (/** @type {string} */ type) => (type === 'mark' ? [...marks] : []),
+        clearMarks(/** @type {string} [name] */ name) {
             marks = name === undefined ? [] : marks.filter((mark) => mark.name !== name);
         },
     };
-    return {performance, startMarks: () => marks.filter((mark) => mark.name.startsWith(startPrefix))};
+    return Object.assign(asWindow({performance}),
+        {startMarks: () => marks.filter((mark) => mark.name.startsWith(startPrefix))});
 }
 
 test('a wait that ends is recorded with its duration, and its start mark is gone', () => {
@@ -94,7 +108,7 @@ test('only the newest 200 durations are kept', () => {
     const kept = durations(win);
     assert.equal(kept.length, 200);
     assert.equal(kept[0].ms, 6);
-    assert.equal(kept.at(-1).ms, 205);
+    assert.equal(kept.at(-1)?.ms, 205);
 });
 
 test('isWaiting says whether a wait of that name, with any key, has begun and not ended', () => {
@@ -103,7 +117,8 @@ test('isWaiting says whether a wait of that name, with any key, has begun and no
     start(win, 'itemReady', '7');
     assert.equal(isWaiting(win, 'itemReady'), true);
     assert.equal(isWaiting(win, 'itemState'), false);
-    assert.equal(isWaiting(win, 'item'), false);
+    // A name that only begins one: no wait of its own.
+    assert.equal(isWaiting(win, /** @type {WaitName} */ ('item')), false);
     end(win, 'itemReady', '7');
     assert.equal(isWaiting(win, 'itemReady'), false);
 });
@@ -121,7 +136,7 @@ test('forgetDurations clears the durations, and a wait that began still ends and
 });
 
 test('a window without a performance timeline (gone, or a fake one) is no error', () => {
-    const win = {};
+    const win = asWindow({});
     assert.doesNotThrow(() => start(win, 'link'));
     assert.equal(end(win, 'link'), null);
     assert.doesNotThrow(() => cancel(win, 'link'));

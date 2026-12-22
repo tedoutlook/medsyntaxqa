@@ -8,17 +8,47 @@ import test from 'node:test';
 import {MedsyntaxProtocol} from '../site/scripts/infra/protocol.js';
 const {toWorkspace, toItem, message, post, updateUrlPayload, parseUpdateUrlPayload, isMessage,
     onWorkspaceMessage} = MedsyntaxProtocol;
+import {asWindow} from './fakes.js';
+
+/** @import {ToItemType, ToWorkspaceType, MessageType} from '../site/scripts/infra/protocol.js' */
 
 const origin = 'http://127.0.0.1:8080';
 
-// A window that records what is posted to it and the listeners added to it
+/**
+ * @typedef {object} FakeParts
+ * @property {{data: unknown, targetOrigin: string}[]} posted
+ * @property {{type: string, listener: (event: object) => void}[]} listeners
+ */
+/** @typedef {Window & typeof globalThis & FakeParts} FakeWindow */
+
+/**
+ * A window that records what is posted to it and the listeners added to it
+ * @param {FakeWindow} [parent]
+ * @returns {FakeWindow}
+ */
 function fakeWindow(parent) {
-    const win = {location: {origin}, posted: [], listeners: [],
-        postMessage(data, targetOrigin) { this.posted.push({data, targetOrigin}); },
-        addEventListener(type, listener) { this.listeners.push({type, listener}); }};
-    win.parent = parent || win;
+    /**
+     * @type {FakeParts & {location: {origin: string}, parent?: FakeWindow,
+     *     postMessage(data: unknown, targetOrigin: string): void,
+     *     addEventListener(type: string, listener: (event: object) => void): void}}
+     */
+    const parts = {location: {origin}, posted: [], listeners: [],
+        postMessage(/** @type {unknown} */ data, /** @type {string} */ targetOrigin) {
+            this.posted.push({data, targetOrigin});
+        },
+        addEventListener(/** @type {string} */ type, /** @type {(event: object) => void} */ listener) {
+            this.listeners.push({type, listener});
+        }};
+    const win = Object.assign(asWindow(parts), parts);
+    parts.parent = parent || win;
     return win;
 }
+
+/**
+ * A message event as a message event: only what isMessage reads
+ * @param {object} event
+ */
+const asEvent = (event) => /** @type {MessageEvent} */ (event);
 
 test('the message types of each direction', () => {
     assert.deepEqual(Object.keys(toWorkspace), ['updateUrl', 'setEditMode', 'moveFocus', 'centerItem',
@@ -30,7 +60,7 @@ test('the message types of each direction', () => {
 
 test('message: the format both pages use', () => {
     assert.deepEqual(message('setEditMode', true), {status: 'success', type: 'setEditMode', payload: true});
-    assert.throws(() => message('setEditmode', true), /Unknown message type: setEditmode/);
+    assert.throws(() => message(/** @type {MessageType} */ ('setEditmode'), true), /Unknown message type: setEditmode/);
 });
 
 test('post: to our own origin only', (t) => {
@@ -39,9 +69,10 @@ test('post: to our own origin only', (t) => {
     assert.deepEqual(target.posted, [{data: {status: 'success', type: 'focusItem', payload: null},
         targetOrigin: origin}]);
     // An unknown type is logged and not sent: the code that sends it keeps running.
+    /** @type {string[]} */
     const errors = [];
-    t.mock.method(console, 'error', (text) => errors.push(text));
-    assert.equal(post(target, origin, 'nothing', null), false);
+    t.mock.method(console, 'error', (/** @type {string} */ text) => errors.push(text));
+    assert.equal(post(target, origin, /** @type {MessageType} */ ('nothing'), null), false);
     assert.equal(target.posted.length, 1);
     assert.deepEqual(errors, ['Unknown message type, not sent: nothing']);
 });
@@ -58,7 +89,8 @@ test('updateUrl payload: <id>%index%<query string>, and back', () => {
 test('isMessage: only ours, from the right window and origin', () => {
     const workspace = fakeWindow();
     const item = fakeWindow(workspace);
-    const event = (data, source = workspace, from = origin) => ({data, source, origin: from});
+    const event = (/** @type {unknown} */ data, source = workspace, from = origin) =>
+        asEvent({data, source, origin: from});
     assert.equal(isMessage(event(message('focusItem', null)), item, workspace, toItem), true);
     assert.equal(isMessage(event(message('focusItem', null), item), item, workspace, toItem), false);
     assert.equal(isMessage(event(message('focusItem', null), workspace, 'https://example.org'), item, workspace,
@@ -73,6 +105,7 @@ test('isMessage: only ours, from the right window and origin', () => {
 test('onWorkspaceMessage: calls the handler with the payload of its type only', () => {
     const workspace = fakeWindow();
     const item = fakeWindow(workspace);
+    /** @type {string[]} */
     const received = [];
     onWorkspaceMessage(item, 'setTitle', (payload) => received.push(payload));
     const [{type, listener}] = item.listeners;
@@ -81,14 +114,15 @@ test('onWorkspaceMessage: calls the handler with the payload of its type only', 
     listener({data: message('focusItem', null), source: workspace, origin});
     listener({data: message('setTitle', 'Other'), source: item, origin});
     assert.deepEqual(received, ['Title']);
-    assert.throws(() => onWorkspaceMessage(item, 'setEditMode', () => {}), /Unknown message type/);
+    assert.throws(() => onWorkspaceMessage(item, /** @type {ToItemType} */ ('setEditMode'), () => {}),
+        /Unknown message type/);
 });
 
 // Every type the pages send, listen for or handle, written in the sources, is in the protocol: a typo fails here,
 // not in the browser.
 test('the types in the sources are known', () => {
     const scripts = path.join(import.meta.dirname, '../site/scripts');
-    const files = fs.readdirSync(scripts, {recursive: true})
+    const files = fs.readdirSync(scripts, {recursive: true, encoding: 'utf8'})
         .filter((file) => file.endsWith('.js') && !file.startsWith('third-party'));
     const patterns = [
         /editorHost\.send\(\s*'(\w+)'/g,                     // item → WORKSPACE (hosts/workspace-host.js)
@@ -98,6 +132,7 @@ test('the types in the sources are known', () => {
         /onWorkspaceMessage\([^,]+,\s*'(\w+)'/g,
         /\bonMessage\(\s*'(\w+)'/g,                             // item.js
     ];
+    /** @type {{file: string, type: string, direction?: 'toWorkspace'}[]} */
     const found = [];
     for (const file of files) {
         const source = fs.readFileSync(path.join(scripts, file), 'utf8');

@@ -43,8 +43,10 @@ if (!Object.hasOwn(pages, pageKey) || !timeMatch) {
     console.error('Usage: node tools/bombadil-fuzz.mjs editor|workspace [time, e.g. 30m]');
     process.exit(2);
 }
-const page = pages[pageKey];
-const total = Number(timeMatch[1]) * {s: 1, m: 60, h: 3600, d: 86400}[timeMatch[2]];
+const page = pages[/** @type {keyof typeof pages} */ (pageKey)];
+/** @type {Record<string, number>} */
+const unitSeconds = {s: 1, m: 60, h: 3600, d: 86400};
+const total = Number(timeMatch[1]) * unitSeconds[timeMatch[2]];
 if (total < page.run) {
     console.error(`Fuzz the ${page.name} for at least ${page.run}s: one run lasts that long.`);
     process.exit(2);
@@ -56,7 +58,7 @@ try {
         throw new Error(`HTTP ${response.status}`);
     }
 } catch (error) {
-    console.error(`The site doesn't answer at ${server}${page.path} (${error.message}): start it with npm start first.`);
+    console.error(`The site doesn't answer at ${server}${page.path} (${/** @type {Error} */ (error).message}): start it with npm start first.`);
     process.exit(2);
 }
 
@@ -65,10 +67,12 @@ rmSync(traces, {recursive: true, force: true});
 
 // What Bombadil printed at the end of a fuzz: the summary is in the last screen it drew (after its last clear
 // screen, if it drew any) and what it printed after it. Lines of its log (WARN, ERROR) are left out.
+/** @param {string} text */
 function readSummary(text) {
     const last = text.slice(Math.max(0, text.lastIndexOf('\x1b[2J'))).replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
     const lines = last.split('\n').filter((line) => !/^\[[0-9TZ:.-]+ +[A-Z]+ /.test(line));
     const heading = lines.findIndex((line) => line.startsWith('Violated properties'));
+    /** @type {{property: string, runs: number[]}[]} */
     const violated = [];
     for (const line of heading === -1 ? [] : lines.slice(heading + 1)) {
         const match = /^(\w+): ([0-9, ]+)$/.exec(line.trim());
@@ -79,13 +83,18 @@ function readSummary(text) {
     return {
         finished: lines.find((line) => line.startsWith('Fuzzing finished')) ?? null,
         violated,
-        errored: lines.map((line) => /^\s+run ([0-9]+): (.*)$/.exec(line)).filter(Boolean)
+        errored: lines.map((line) => /^\s+run ([0-9]+): (.*)$/.exec(line)).filter((match) => match !== null)
             .map((match) => ({run: Number(match[1]), error: match[2]})),
         panicked: lines.filter((line) => /panicked/.test(line)).map((line) => line.trim()),
     };
 }
 
-// One round: a fuzz of its own. Returns whether it passed, after removing the traces of the runs that passed.
+/**
+ * One round: a fuzz of its own. Returns whether it passed, after removing the traces of the runs that passed.
+ * @param {number} round
+ * @param {number} seconds
+ * @returns {boolean}
+ */
 function fuzzRound(round, seconds) {
     const folder = join(traces, `round-${round}`);
     mkdirSync(folder, {recursive: true});

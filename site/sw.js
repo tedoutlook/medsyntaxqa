@@ -96,22 +96,26 @@ if (version !== 'dev') {
     files.push('index-' + version + '.html');
 }
 
-self.addEventListener('install', (event) => {
-    self.skipWaiting();
-    event.waitUntil(cacheFiles());
+/** self, as the service worker it is (types/service-worker.d.ts). */
+const worker = /** @type {ServiceWorkerScope & typeof self} */ (/** @type {unknown} */ (self));
+
+worker.addEventListener('install', (event) => {
+    worker.skipWaiting();
+    /** @type {ExtendableEvent} */ (event).waitUntil(cacheFiles());
 });
 
-self.addEventListener('activate', (event) => {
-    event.waitUntil(Promise.all([self.clients.claim(), removeOldCaches()]));
+worker.addEventListener('activate', (event) => {
+    /** @type {ExtendableEvent} */ (event).waitUntil(Promise.all([worker.clients.claim(), removeOldCaches()]));
 });
 
-self.addEventListener('fetch', (event) => {
+worker.addEventListener('fetch', (fetchEvent) => {
+    const event = /** @type {FetchEvent} */ (fetchEvent);
     const request = event.request;
     if (request.method !== 'GET') {
         return;
     }
     const url = new URL(request.url);
-    const ofSite = url.href.startsWith(new URL('./', self.location.href).href);
+    const ofSite = url.href.startsWith(new URL('./', worker.location.href).href);
     if (request.url === jquery || (ofSite && versionedName.test(url.pathname))) {
         event.respondWith(fromCacheFirst(request));
     } else if (ofSite) {
@@ -148,20 +152,33 @@ async function removeOldCaches() {
     await Promise.all(others.slice(0, tooMany).map((name) => caches.delete(name)));
 }
 
-// The cached file, from this version first. ignoreSearch: an item is index.html?ws=<id>.
+/**
+ * The cached file, from this version first. ignoreSearch: an item is index.html?ws=<id>.
+ * @param {Request} request
+ * @returns {Promise<Response | undefined>}
+ */
 async function fromCache(request) {
     const options = {ignoreSearch: true, ignoreVary: true};
     const own = await (await caches.open(cacheName)).match(request, options);
     return own || caches.match(request, options);
 }
 
+/**
+ * @param {Request} request
+ * @returns {Promise<Response>}
+ */
 async function fromCacheFirst(request) {
     return (await fromCache(request)) || fetch(request);
 }
 
-// A connection can hang instead of failing, so the network gets networkWait ms. Without a cached file, we wait on.
+/**
+ * A connection can hang instead of failing, so the network gets networkWait ms. Without a cached file, we wait on.
+ * @param {Request} request
+ * @returns {Promise<Response>}
+ */
 async function fromNetworkFirst(request) {
     const network = fetch(request);
+    /** @type {Promise<undefined>} */
     const wait = new Promise((resolve) => setTimeout(resolve, networkWait));
     const answer = await Promise.race([network.catch(() => undefined), wait]);
     // A server error is no answer either, if we have the file.

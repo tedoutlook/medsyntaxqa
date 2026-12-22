@@ -1,6 +1,6 @@
 // The type check (npm run typecheck) as a unit test, so the edit hook and the pre-commit hook catch a type error:
 // our JavaScript with its JSDoc types, strict, through the TypeScript compiler, with tsconfig.site.json (the site's
-// scripts, browser libraries) and tsconfig.node.json (the unit tests, tools/, deploy/, server.js,
+// scripts and site/sw.js, browser libraries) and tsconfig.node.json (the unit tests, tools/, deploy/, server.js,
 // playwright.config.js). Each error is listed with its file, line and message.
 
 import assert from 'node:assert/strict';
@@ -11,18 +11,12 @@ import ts from 'typescript';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// The files checked so far (paths from the repository root, or folders ending in /), while the types are added
-// layer by layer. Errors in other files are not reported yet.
-const checkedSoFar = ['types/', 'site/'];
 // Never checked: unmodified upstream code (CLAUDE.md). The unit tests import lzstring.js, which brings it into the
-// program, and only a comment in the file itself could keep tsc from checking it.
-const neverChecked = ['site/scripts/third-party/'];
+// program, and only a comment in the file itself could keep tsc from checking it. Errors in it are left out.
+const neverChecked = 'site/scripts/third-party/';
 
 /** @param {string} file A path from the repository root. */
-function isChecked(file) {
-    const listed = (/** @type {string} */ path) => path.endsWith('/') ? file.startsWith(path) : file === path;
-    return checkedSoFar.some(listed) && !neverChecked.some(listed);
-}
+const isChecked = (file) => !file.startsWith(neverChecked);
 
 /**
  * The type errors of one config, as readable lines.
