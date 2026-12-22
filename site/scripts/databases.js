@@ -349,6 +349,88 @@ export const MedsyntaxDatabases = (() => {
     // [{key, text, at: {pre, ch, post}, count}]. One per key: the first one found, with the number of them.
     // No database (null, '', an unknown id): no findings. references: [{start, end}] of the references to other items
     // (findReferences in references.js); a query with references needs no Web of Science field tag (#1 AND #2).
+    // The checks of findings, one per kind. Each gets the query (for the place of a finding), the query with quotes
+    // and references masked (to search in), and addFinding(key, text, at).
+
+    // “AND NOT” where the database writes exclusion as NOT. (Other doubled operators are left to the EDITOR's own
+    // checks.)
+    function checkAndNot(query, masked, database, addFinding) {
+        const andNot = /(^|[\s()])AND\s+NOT(?=[\s()]|$)/gi;
+        let r;
+        while ((r = andNot.exec(masked))) {
+            const position = r.index + r[1].length;
+            addFinding('double-op', `“AND NOT”: use one operator. In ${database.label} write a NOT b (Scopus uses a AND NOT b).`,
+                spot(query, position, r[0].length - r[1].length));
+        }
+    }
+
+    // Scopus: NOT on its own is not an operator.
+    function checkLoneNot(query, masked, addFinding) {
+        const lone = /(?<!\bAND\s+)(?<=^|[\s()])NOT(?=[\s(]|$)/gi;
+        let r;
+        while ((r = lone.exec(masked))) {
+            addFinding('not-op', 'Scopus writes exclusion as a AND NOT b.', spot(query, r.index, 3));
+        }
+    }
+
+    // PubMed only reads AND, OR and NOT as operators when they are in capitals.
+    function checkOperatorCase(query, masked, addFinding) {
+        const lower = /(?<=\s)(and|or|not)(?=\s)/g;
+        let r;
+        while ((r = lower.exec(masked))) {
+            addFinding('op-case', `Write ${r[1].toUpperCase()} in capitals: PubMed searches a lower-case “${r[1]}” as a word.`,
+                spot(query, r.index, r[1].length));
+        }
+    }
+
+    // A proximity operator without its number of words.
+    function proxNumberMessage(database, span) {
+        const operator = span.code.toUpperCase();
+        const slashDatabase = ['near-slash', 'next-slash', 'scopus-prox'].some((fam) => database.accepts.includes(fam));
+        return slashDatabase
+            ? `${operator}/ needs the number of words between the terms, for example hand ${operator}/3 hygiene.`
+            : `${operator}/ needs the number of words between the terms. ${database.label} does not use ${operator}/n: `
+            + stop(database.how.prox);
+    }
+
+    // A field tag or code of the right family that the database doesn't know.
+    function unknownTagMessage(database, span, text) {
+        if (span.fam === 'pubmed-tag') {
+            return /:~\d+\s*$/.test(span.code)
+                ? `[${span.code}]: proximity (:~N) only works with [tiab], [ti] or [ad].`
+                : `[${span.code}] is not a PubMed field tag. Check the spelling, for example [tiab], [mh] or [pt].`;
+        }
+        if (span.kind === 'subject' && span.fam === 'ebsco-field') {
+            return `“${text}” is not a field code in ${database.label}. For subject headings, ${stop(database.how.subject)}`;
+        }
+        return unknownCodesMessage(database, span, text);
+    }
+
+    // Field tags, subject headings, proximity and wildcards: right for this database?
+    function checkSpan(query, span, database, addFinding) {
+        const text = query.slice(span.pos, span.pos + span.len).trim();
+        const at = spot(query, span.pos, span.len);
+        if (span.fam === 'prox-no-number') {
+            addFinding('prox-number', proxNumberMessage(database, span), at);
+        } else if (span.kind === 'wildcard') {
+            if (!database.wild.includes(span.fam)) {
+                addFinding('wildcard', `“${span.fam}” does not work in ${database.label}. ${database.how.wildcard}`, at);
+            }
+        } else if (!database.accepts.includes(span.fam)) {
+            addFinding('wrong-db', `“${text}” is ${familyOwner[span.fam]} syntax. In ${database.label}, ${stop(database.how[span.kind])}`, at);
+        } else if (!knownCode(database, span)) {
+            addFinding('field-tag', unknownTagMessage(database, span, text), at);
+        }
+    }
+
+    // Web of Science Advanced Search needs a field tag such as TS=.
+    function checkFieldTagPresent(query, spans, references, addFinding) {
+        if (!references.length && !spans.some((span) => span.fam === 'wos-tag')) {
+            addFinding('no-field-tag',
+                'Advanced Search in Web of Science needs a field tag, for example TS=(diabet* OR "blood glucose").', spot(query, 0, 0));
+        }
+    }
+
     function findings(query, databaseId, references = []) {
         const database = byId(databaseId);
         if (!database || !query.trim()) {
@@ -362,72 +444,20 @@ export const MedsyntaxDatabases = (() => {
                 found.set(key, {key, text, at, count: 1});
             }
         };
-        const m = maskReferences(maskQuotes(query), references);
-        let r;
-        // Scopus writes exclusion as AND NOT; the other databases as NOT. (Other doubled operators are left to the
-        // EDITOR's own checks.)
-        const andNot = /(^|[\s()])AND\s+NOT(?=[\s()]|$)/gi;
+        const masked = maskReferences(maskQuotes(query), references);
+        // Scopus writes exclusion as AND NOT; the other databases as NOT.
         if (database.notOp !== 'AND NOT') {
-            while ((r = andNot.exec(m))) {
-                const position = r.index + r[1].length;
-                addFinding('double-op', `“AND NOT”: use one operator. In ${database.label} write a NOT b (Scopus uses a AND NOT b).`,
-                    spot(query, position, r[0].length - r[1].length));
-            }
+            checkAndNot(query, masked, database, addFinding);
         } else {
-            // Scopus: NOT on its own is not an operator.
-            const lone = /(?<!\bAND\s+)(?<=^|[\s()])NOT(?=[\s(]|$)/gi;
-            while ((r = lone.exec(m))) {
-                addFinding('not-op', 'Scopus writes exclusion as a AND NOT b.', spot(query, r.index, 3));
-            }
+            checkLoneNot(query, masked, addFinding);
         }
-        // PubMed only reads AND, OR and NOT as operators when they are in capitals.
         if (database.upperOps) {
-            const lower = /(?<=\s)(and|or|not)(?=\s)/g;
-            while ((r = lower.exec(m))) {
-                addFinding('op-case', `Write ${r[1].toUpperCase()} in capitals: PubMed searches a lower-case “${r[1]}” as a word.`,
-                    spot(query, r.index, r[1].length));
-            }
+            checkOperatorCase(query, masked, addFinding);
         }
-        // Field tags, subject headings, proximity and wildcards: right for this database?
-        const spans = syntaxSpans(m);
-        spans.forEach((span) => {
-            const text = query.slice(span.pos, span.pos + span.len).trim();
-            const at = spot(query, span.pos, span.len);
-            if (span.fam === 'prox-no-number') {
-                const operator = span.code.toUpperCase();
-                const slashDatabase = ['near-slash', 'next-slash', 'scopus-prox'].some((fam) => database.accepts.includes(fam));
-                addFinding('prox-number', slashDatabase
-                    ? `${operator}/ needs the number of words between the terms, for example hand ${operator}/3 hygiene.`
-                    : `${operator}/ needs the number of words between the terms. ${database.label} does not use ${operator}/n: `
-                    + stop(database.how.prox), at);
-                return;
-            }
-            if (span.kind === 'wildcard') {
-                if (!database.wild.includes(span.fam)) {
-                    addFinding('wildcard', `“${span.fam}” does not work in ${database.label}. ${database.how.wildcard}`, at);
-                }
-                return;
-            }
-            if (!database.accepts.includes(span.fam)) {
-                addFinding('wrong-db', `“${text}” is ${familyOwner[span.fam]} syntax. In ${database.label}, ${stop(database.how[span.kind])}`, at);
-                return;
-            }
-            if (knownCode(database, span)) {
-                return;
-            }
-            const message = span.fam === 'pubmed-tag'
-                ? (/:~\d+\s*$/.test(span.code)
-                    ? `[${span.code}]: proximity (:~N) only works with [tiab], [ti] or [ad].`
-                    : `[${span.code}] is not a PubMed field tag. Check the spelling, for example [tiab], [mh] or [pt].`)
-                : span.kind === 'subject' && span.fam === 'ebsco-field'
-                    ? `“${text}” is not a field code in ${database.label}. For subject headings, ${stop(database.how.subject)}`
-                    : unknownCodesMessage(database, span, text);
-            addFinding('field-tag', message, at);
-        });
-        // Web of Science Advanced Search needs a field tag such as TS=.
-        if (database.needsTag && !references.length && !spans.some((span) => span.fam === 'wos-tag')) {
-            addFinding('no-field-tag',
-                'Advanced Search in Web of Science needs a field tag, for example TS=(diabet* OR "blood glucose").', spot(query, 0, 0));
+        const spans = syntaxSpans(masked);
+        spans.forEach((span) => checkSpan(query, span, database, addFinding));
+        if (database.needsTag) {
+            checkFieldTagPresent(query, spans, references, addFinding);
         }
         return [...found.values()];
     }
