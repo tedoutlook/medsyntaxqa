@@ -14,7 +14,7 @@ body.ws-iframe-body {
 /* The colours are those of workspace/style.css: the EDITOR's classic look, with a charcoal accent. */
 :root.ws-embedded {
     color-scheme: light;
-    --card: lightgrey; --box: whitesmoke; --ink: #111; --muted: #3d3d3d;
+    --card: lightgrey; --box: whitesmoke; --button: var(--box); --ink: #111; --muted: #3d3d3d;
     --line: whitesmoke; --field-line: #5e5e5e;
     --query-bg: #fff; --query-ink: var(--ink); /* the query box: white, black with white text in dark mode */
     --accent: #2b2b2b; --hover: darkorange; --hover-ink: #111; --danger-bg: #fbe4e4; --danger-ink: #8b1d1d;
@@ -34,7 +34,7 @@ body.ws-iframe-body {
 /* data-theme comes from the WORKSPACE. Page and item need the same color-scheme. */
 :root.ws-embedded[data-theme="dark"] {
     color-scheme: dark;
-    --card: #272727; --box: #3a3a3a; --ink: #eee; --muted: #b8b8b8;
+    --card: #272727; --box: #3a3a3a; --button: #141414; /* as in workspace/style.css */ --ink: #eee; --muted: #b8b8b8;
     --line: #4c4c4c; --field-line: #8d8d8d;
     --query-bg: #000; --query-ink: #fff; /* 21:1, the most contrast there is */
     --accent: #ececec; --hover: #ffa64d; --danger-bg: #3b1d1d; --danger-ink: #f4b4b4;
@@ -47,7 +47,7 @@ body.ws-iframe-body {
 
 .ws-embedded body {
     margin: 0;
-    padding: 8px;
+    padding: 6px;
     background: var(--card);
     color: var(--ink);
     font: 15px/1.5 Tahoma, Verdana, sans-serif;
@@ -87,7 +87,7 @@ body.ws-iframe-body {
     font: inherit;
     font-size: .9rem;
     color: var(--ink);
-    background: var(--box);
+    background: var(--button);
     border: 1px solid var(--field-line);
     border-radius: 5px;
     padding: 5px 12px;
@@ -157,7 +157,7 @@ body.ws-iframe-body {
 }
 
 .ws-embedded #medsyntax {
-    margin: 8px 0;
+    margin: 2px 0 0;
 }
 
 /* The visualisation is on white paper; in dark mode on dark paper (see the end of this block). */
@@ -171,7 +171,7 @@ body.ws-iframe-body {
     background: #fff;
     /* the item colour faded half towards white: fainter than the card's border in the WORKSPACE (workspace/style.css),
        which has the full item colour. In grey: the full grey there, the faded grey here. */
-    border: 3px solid color-mix(in srgb, var(--item-line) 50%, white);
+    border: 2px solid color-mix(in srgb, var(--item-line) 50%, white);
     border-radius: 8px;
     overflow-wrap: anywhere;
 }
@@ -354,7 +354,7 @@ body.ws-iframe-body {
     content: "";
     position: fixed;
     z-index: 1;
-    inset: 13px 5px; /* against the borders inside it */
+    inset: 5px 3px 3px; /* against the borders inside it */
     pointer-events: none;
 }
 

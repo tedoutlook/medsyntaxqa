@@ -64,9 +64,9 @@ test.describe('WORKSPACE item loading', () => {
         const release = await holdEditorScript(page);
         await page.goto('/workspace/', {waitUntil: 'domcontentloaded'});
         await expect(loading(page, 0)).toBeVisible();
-        // The card keeps its height: the iframe is under it.
+        // The card keeps its height, that of a clear item (96px, workspace/style.css): the iframe is under it.
         const box = await workspaceItem(page, 0).locator('.item-editor').boundingBox();
-        expect(box!.height).toBeGreaterThan(100);
+        expect(box!.height).toBeGreaterThan(90);
         release();
         await waitForItems(page, 1);
         await expect(loading(page, 0)).toBeHidden();

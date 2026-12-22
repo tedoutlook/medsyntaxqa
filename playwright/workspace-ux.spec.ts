@@ -885,11 +885,11 @@ test.describe('WORKSPACE style', () => {
 
     test('19./20. Dark mode: page, items and visualisation are dark, a direct EDITOR unchanged', async ({page}) => {
         await openWorkspace(page, [A]);
-        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(211, 211, 211)');
+        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(192, 192, 192)');
         await page.emulateMedia({colorScheme: 'dark'});
         await openHeaderSection(page);
         await page.getByLabel('Colours', {exact: true}).selectOption('system');
-        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(39, 39, 39)');
+        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(26, 26, 26)');
         await expect(itemFrame(page, 0).locator('body')).toHaveCSS('background-color', 'rgb(39, 39, 39)');
 
         // Black paper, with white text and lighter syntax colours; a hovered scope keeps dark text on orange.
@@ -954,7 +954,7 @@ test.describe('WORKSPACE colour switch', () => {
     async function expectTheme(page: Page, theme: string, count: number) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.locator('body')).toHaveCSS('background-color',
-            {light: 'rgb(211, 211, 211)', dark: 'rgb(39, 39, 39)', greyscale: 'rgb(211, 211, 211)'}[theme]!);
+            {light: 'rgb(192, 192, 192)', dark: 'rgb(26, 26, 26)', greyscale: 'rgb(192, 192, 192)'}[theme]!);
         for (const part of ['header', 'main', '#undo-toast']) {
             await expect(page.locator(part)).toHaveCSS('filter', theme === 'greyscale' ? 'grayscale(1)' : 'none');
         }

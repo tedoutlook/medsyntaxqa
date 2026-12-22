@@ -954,7 +954,8 @@ test.describe('WORKSPACE centering', () => {
         await expectCentered(page, 4);
         await press(page, 'ArrowDown', 4, '(aa OR bb)');
         await page.waitForTimeout(600);
-        await page.mouse.wheel(0, 150);
+        // Up: with eight items, the page can't scroll far below a centred card 5.
+        await page.mouse.wheel(0, -150);
         await expect.poll(() => offCenter(page, 4)).toBeGreaterThan(50);
         await press(page, 'ArrowUp', 4, top(5));
         await expectCentered(page, 4);
