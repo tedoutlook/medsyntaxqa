@@ -19,3 +19,10 @@ interface HTMLIFrameElement {
     /** Set by iframeResize on the iframes it sizes. */
     iFrameResizer?: {resize(): void};
 }
+
+interface Window {
+    /** An item's direct calls (site/scripts/infra/direct-calls.js: offerItem). */
+    medsyntaxItemCalls?: Readonly<import('../site/scripts/infra/direct-calls.js').ItemCalls>;
+    /** The WORKSPACE's direct calls (offerWorkspace). */
+    medsyntaxWorkspaceCalls?: Readonly<import('../site/scripts/infra/direct-calls.js').WorkspaceCalls>;
+}

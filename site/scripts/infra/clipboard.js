@@ -3,6 +3,12 @@
 // copy(text, input, tooltip)   copies text through the (hidden) input, and says so in the button's tooltip
 
 export const MedsyntaxClipboard = (() => {
+    /**
+     * Copy text through the (hidden) input, and say so in the button's tooltip.
+     * @param {string} text
+     * @param {HTMLInputElement} input
+     * @param {HTMLElement} tooltip
+     */
     function copy(text, input, tooltip) {
         input.value = text;
         input.select();

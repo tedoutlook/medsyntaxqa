@@ -21,14 +21,40 @@
 //   askBeforeScopeEdit(itemWindow)    ask the user about that one; then calls the item's resumeScopeEdit or
 //                                     cancelPendingScopeEdit
 
+/**
+ * What an item offers (the list above).
+ * @typedef {object} ItemCalls
+ * @property {() => string | null} queryString
+ * @property {() => boolean} hasOpenScopeEdit
+ * @property {(choice: string) => boolean} settleScopeEdit
+ * @property {() => void} resumeScopeEdit
+ * @property {() => void} cancelPendingScopeEdit
+ * @property {(mapping: Record<string, string>, from?: string | null, to?: string | null) => void}
+ *     renumberItemReferences
+ */
+/**
+ * What the WORKSPACE offers (the list above).
+ * @typedef {object} WorkspaceCalls
+ * @property {(itemWindow: Window) => boolean} otherScopeEditIsOpen
+ * @property {(itemWindow: Window) => void} askBeforeScopeEdit
+ */
+
 export const MedsyntaxDirectCalls = (() => {
+    /** @type {ReadonlyArray<keyof ItemCalls>} */
     const itemCalls = Object.freeze(['queryString', 'hasOpenScopeEdit', 'settleScopeEdit', 'resumeScopeEdit',
         'cancelPendingScopeEdit', 'renumberItemReferences']);
+    /** @type {ReadonlyArray<keyof WorkspaceCalls>} */
     const workspaceCalls = Object.freeze(['otherScopeEditIsOpen', 'askBeforeScopeEdit']);
 
-    // Exactly these calls: a missing or misspelt one is an error at the start-up, not when it is first needed.
+    /**
+     * Exactly these calls: a missing or misspelt one is an error at the start-up, not when it is first needed.
+     * @template {object} C
+     * @param {ReadonlyArray<string>} names
+     * @param {C} calls
+     * @returns {Readonly<C>}
+     */
     function checked(names, calls) {
-        const wrong = [...names.filter((name) => typeof calls[name] !== 'function'),
+        const wrong = [...names.filter((name) => typeof (/** @type {Record<string, unknown>} */ (calls))[name] !== 'function'),
             ...Object.keys(calls).filter((name) => !names.includes(name))];
         if (wrong.length) {
             throw new Error('Missing or unknown direct calls: ' + wrong.join(', '));
@@ -36,20 +62,38 @@ export const MedsyntaxDirectCalls = (() => {
         return Object.freeze({...calls});
     }
 
+    /**
+     * Offer the item's calls on its window.
+     * @param {Window} ownWindow
+     * @param {ItemCalls} calls
+     */
     function offerItem(ownWindow, calls) {
         ownWindow.medsyntaxItemCalls = checked(itemCalls, calls);
     }
 
+    /**
+     * Offer the WORKSPACE's calls on its window.
+     * @param {Window} ownWindow
+     * @param {WorkspaceCalls} calls
+     */
     function offerWorkspace(ownWindow, calls) {
         ownWindow.medsyntaxWorkspaceCalls = checked(workspaceCalls, calls);
     }
 
-    // The calls of the item in this window, or null: not ready, or (no window) its iframe is not in the page.
+    /**
+     * The calls of the item in this window, or null: not ready, or (no window) its iframe is not in the page.
+     * @param {Window | null | undefined} itemWindow
+     * @returns {Readonly<ItemCalls> | null}
+     */
     function ofItem(itemWindow) {
         return (itemWindow && itemWindow.medsyntaxItemCalls) || null;
     }
 
-    // The calls of the WORKSPACE in this window, or null if it is no WORKSPACE.
+    /**
+     * The calls of the WORKSPACE in this window, or null if it is no WORKSPACE.
+     * @param {Window} workspaceWindow
+     * @returns {Readonly<WorkspaceCalls> | null}
+     */
     function ofWorkspace(workspaceWindow) {
         return workspaceWindow.medsyntaxWorkspaceCalls || null;
     }
