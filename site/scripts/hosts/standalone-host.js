@@ -33,7 +33,7 @@ import {MedsyntaxTimingMarks} from '../infra/timing-marks.js';
 /**
  * Where the EDITOR runs: the interface of both hosts (the list above).
  * @typedef {object} EditorHost
- * @property {(latest?: string | null) => URLSearchParams} linkParams
+ * @property {(latest?: URLSearchParams | null) => URLSearchParams} linkParams
  * @property {(queryParams: URLSearchParams) => void} saveLink
  * @property {() => void} flushLink
  * @property {() => void} replaceStartLink

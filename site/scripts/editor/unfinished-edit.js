@@ -5,9 +5,12 @@
 
 import {editorHost, scopeEditor} from './editor.js';
 
+/** Only opened directly: the dialog about an unfinished scope edit. */
 export const setUpUnfinishedEdit = () => editorHost.setUpStandalone(() => {
-    const dialog = document.getElementById('unfinished-edit');
+    const dialog = /** @type {HTMLDialogElement} */ (document.getElementById('unfinished-edit'));
+    /** @type {HTMLButtonElement | null} */
     let waitingButton = null;
+    /** @type {HTMLButtonElement | null} */
     let replayedButton = null;
 
     function focusScopeEdit() {
@@ -17,6 +20,7 @@ export const setUpUnfinishedEdit = () => editorHost.setUpStandalone(() => {
         }
     }
 
+    /** @param {HTMLButtonElement} button */
     function runButton(button) {
         replayedButton = button;
         button.click();
@@ -25,7 +29,9 @@ export const setUpUnfinishedEdit = () => editorHost.setUpStandalone(() => {
 
     // Before every other click handler, also those of the button itself.
     document.addEventListener('click', (event) => {
-        const button = event.target.closest && event.target.closest('button');
+        // The target can be the document, which has no closest.
+        const target = /** @type {Partial<Element> | null} */ (event.target);
+        const button = target && target.closest && target.closest('button');
         if (!button || button === replayedButton || dialog.contains(button)
             || !scopeEditor.input()) {
             return;

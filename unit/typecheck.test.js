@@ -14,7 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The files checked so far (paths from the repository root, or folders ending in /), while the types are added
 // layer by layer. Errors in other files are not reported yet.
 const checkedSoFar = ['types/', 'site/scripts/core/', 'site/scripts/references.js', 'site/scripts/databases.js',
-    'site/scripts/infra/', 'site/scripts/hosts/', 'site/scripts/ui/'];
+    'site/scripts/infra/', 'site/scripts/hosts/', 'site/scripts/ui/', 'site/scripts/editor/'];
 
 /** @param {string} file A path from the repository root. */
 function isChecked(file) {

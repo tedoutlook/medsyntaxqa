@@ -14,9 +14,25 @@
 //   restore(show)  Back or Forward changed the link: calls show({query, title}), and what that saves is not written,
 //                  so the history stays
 
+/** @import {EditorHost} from '../hosts/standalone-host.js' */
+
+/**
+ * The EDITOR's state in its link (the list above).
+ * @typedef {object} LinkState
+ * @property {(name: string) => string} read
+ * @property {(name: string, text: string) => void} save
+ * @property {(name: string) => void} clear
+ * @property {(show: (state: {query: string, title: string}) => void) => void} restore
+ */
+
 export const MedsyntaxLinkState = (() => {
     // A parameter of part of a URL (its query string, or its # and what follows), or null. Not URLSearchParams:
     // malformed percent-encoding gives '', so start-up goes on.
+    /**
+     * @param {string} url
+     * @param {string} name
+     * @returns {string | null}
+     */
     function urlParam(url, name) {
         const results = new RegExp('[?&#]' + name + '(=([^&#]*)|&|#|$)').exec(url);
         if (!results) {
@@ -32,21 +48,38 @@ export const MedsyntaxLinkState = (() => {
         }
     }
 
+    /**
+     * The part of a link that holds the state, without its ? or #.
+     * @param {{hash?: string, search?: string}} location
+     * @returns {string}
+     */
     function stateInLink(location) {
         const hash = (location.hash || '').slice(1);
         return /(^|&)query(title)?(=|&|$)/.test(hash) ? hash : (location.search || '').replace(/^\?/, '');
     }
 
+    /**
+     * The link state of the EDITOR in win.
+     * @param {Window} win
+     * @param {EditorHost} host
+     * @returns {LinkState}
+     */
     function create(win, host) {
         // The last state saved (URLSearchParams); the link can be behind it
+        /** @type {URLSearchParams | null} */
         let latest = null;
         let restoring = false;
 
+        /** @param {string} name */
         function read(name) {
             const value = urlParam('?' + stateInLink(win.location), name);
             return LZString.decompressFromEncodedURIComponent(value || '') || '';
         }
 
+        /**
+         * @param {string} name
+         * @param {string} value
+         */
         function set(name, value) {
             // The link can be behind the last state: the host knows where to start from.
             const queryParams = host.linkParams(latest);

@@ -32,7 +32,7 @@
  * @property {boolean} setEditMode
  * @property {-1 | 1} moveFocus
  * @property {null} centerItem
- * @property {{digit: number, inTree: boolean}} selectNumber
+ * @property {{digit: string, inTree: boolean}} selectNumber The digit as the key gives it ('3').
  * @property {null} focusTitle
  * @property {null} queryBoxLeft
  * @property {boolean} pointerState

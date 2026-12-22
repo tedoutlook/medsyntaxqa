@@ -17,6 +17,24 @@ import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
 import {grayscale} from './color-mode.js';
 import {MedsyntaxLinkState} from './link-state.js';
 
+/**
+ * @import {Container, Node} from '../core/parser.js'
+ * @import {Finding} from '../core/rules/index.js'
+ */
+
+/**
+ * The query box: always in the EDITOR.
+ * @param {string} [id]
+ * @returns {HTMLTextAreaElement}
+ */
+const textField = (id = 'query-input1') => /** @type {HTMLTextAreaElement} */ (document.getElementById(id));
+/**
+ * An element that is always in the EDITOR.
+ * @param {string} id
+ * @returns {HTMLElement}
+ */
+const pageElement = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
 // The query that is shown: syntaxCheck skips input equal to it.
 let stringLatestString = "";
 let time = Date.now();
@@ -31,17 +49,19 @@ export const editorHost = (() => {
 export const editorLink = MedsyntaxLinkState.create(window, editorHost);
 // Whether a scope edit may start now: main.js passes it to setUpEditor (scopeEditMayStart of item-keyboard.js, which
 // waits while another item has one open; opened directly, no other item has one).
+/** @type {(scope: JQuery) => boolean} */
 let scopeEditMayStart = () => true;
 // What follows each render of the visualisation or clear of the query, in this order: main.js passes it to setUpEditor
 // (an item's query view, tree, references and database warnings; opened directly, nothing).
+/** @type {Array<() => void>} */
 let afterRender = [];
 
 // Edits a part of the query in the visualisation (ui/scope-editor.js)
 export const scopeEditor = MedsyntaxScopeEditor.create({
-    target: document.getElementById('medsyntax-target1'),
+    target: pageElement('medsyntax-target1'),
     mayStart: (scope) => scopeEditMayStart(scope),
     onConfirm(query) {
-        document.getElementById('query-input1').value = query;
+        textField().value = query;
         syntaxCheck('query-input1', 'medsyntax-target1', true);
     },
     onCancel: () => syntaxCheck('query-input1', 'medsyntax-target1', true),
@@ -50,10 +70,19 @@ export const scopeEditor = MedsyntaxScopeEditor.create({
 
 // The listeners of the page. scopeEditMayStart(scope): whether a scope edit may start now; afterRender: the functions
 // that follow each render, in order.
+/**
+ * The listeners of the page.
+ * @param {{scopeEditMayStart: (scope: JQuery) => boolean, afterRender: Array<() => void>}} options
+ */
 export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps}) {
     scopeEditMayStart = mayStart;
     afterRender = followUps;
-    const on = (id, type, listener) => document.getElementById(id).addEventListener(type, listener);
+    /**
+     * @param {string} id
+     * @param {string} type
+     * @param {(event: Event) => void} listener
+     */
+    const on = (id, type, listener) => pageElement(id).addEventListener(type, listener);
     const check = () => syntaxCheck('query-input1', 'medsyntax-target1');
 
     on('query-title1', 'keyup', () => updateTitle('query-title1'));
@@ -63,7 +92,7 @@ export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps
     // Text that comes in without keys: pasted from the menu, dropped, dictated, autocorrected. Not while an input
     // method composes a character (check rewrites the box, which would break it off): compositionend checks then.
     on('query-input1', 'input', (event) => {
-        if (!event.isComposing) {
+        if (!(/** @type {InputEvent} */ (event)).isComposing) {
             check();
         }
     });
@@ -94,7 +123,7 @@ export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps
 
     editorHost.onHistoryChange(restoreFromLink);
     document.addEventListener('focusout', (event) => {
-        if (event.target.id === 'query-title1') {
+        if (/** @type {Element} */ (event.target).id === 'query-title1') {
             editorHost.flushLink();
         }
     });
@@ -102,19 +131,23 @@ export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps
 
 // The query or title of the link in its field. Without one, what the user typed before the modules had loaded stays.
 // (The browser itself never fills the fields in on a reload: autocomplete="off".)
+/**
+ * @param {string} id The query box or the title field.
+ * @param {string} name
+ */
 function fillFromLink(id, name) {
     const text = editorLink.read(name);
     if (text !== '') {
-        document.getElementById(id).value = text;
+        textField(id).value = text;
     }
 }
 
-// The start-up: shows the query and title of the link
+/** The start-up: shows the query and title of the link. */
 export function startEditor() {
     MedsyntaxWarningsView.hideAll();
 
     fillFromLink('query-input1', 'query');
-    if (document.getElementById('query-input1').value !== '') {
+    if (textField().value !== '') {
         syntaxCheck('query-input1', 'medsyntax-target1');
     }
 
@@ -123,11 +156,11 @@ export function startEditor() {
     // without errors:
     // document.getElementById("demo2").innerText = '(COVID-19 [mh] OR COVID-19 Testing[mh] OR COVID-19 Vaccines[mh] OR SARS-CoV-2[mh] OR spike glycoprotein, COVID-19 virus [Supplementary Concept] OR ((Coronavirus[mh:noexp] OR Betacoronavirus[mh:noexp] OR Coronavirus Infections[mh:noexp]) AND (Disease Outbreaks[mh:noexp] OR Epidemics[mh:noexp] OR Pandemics[mh])) OR nCoV[tiab] OR nCoV[tt] OR 2019nCoV[tiab] OR 2019nCoV[tt] OR 19nCoV[tiab] OR 19nCoV[tt] OR COVID19*[tiab] OR COVID19*[tt] OR COVID[tiab] OR COVID[tt] OR SARS-CoV-2[tiab] OR SARS-CoV-2[tt] OR SARSCOV-2[tiab] OR SARSCOV-2[tt] OR SARS-COV2[tiab] OR SARS-COV2[tt] OR SARSCOV2[tiab] OR SARSCOV2[tt] OR SARS coronavirus 2[tiab] OR SARS coronavirus 2[tt] OR Severe Acute Respiratory Syndrome Coronavirus 2[tiab] OR Severe Acute Respiratory Syndrome Coronavirus 2[tt] OR ((severe acute respiratory syndrome[tiab] OR severe acute respiratory syndrome[tt]) AND (corona virus 2[tiab] OR corona virus 2[tt])) OR new coronavirus[tiab] OR (new[tt] AND coronavirus[tt]) OR novel coronavirus[tiab] OR novel coronavirus[tt] OR novel corona virus[tiab] OR (novel[tt] AND corona virus[tt]) OR novel CoV[tiab] OR (novel[tt] AND CoV[tt]) OR novel HCoV[tiab] OR (novel[tt] AND HCoV[tt]) OR (("19"[tiab] OR "19"[tt] OR "2019"[tiab] OR "2019"[tt] OR Wuhan[tiab] OR Wuhan[tt] OR Hubei[tiab] OR Hubei[tt]) AND (coronavirus*[tiab] OR coronavirus*[tt] OR corona virus*[tiab] OR corona virus*[tt] OR CoV[tiab] OR CoV[tt] OR HCoV[tiab] OR HCoV[tt])) OR longCOVID*[tiab] OR longCOVID*[tt] OR postCOVID*[tiab] OR postCOVID*[tt] OR postcoronavirus*[tiab] OR postcoronavirus*[tt] OR postSARS*[tiab] OR postSARS*[tt] OR ((coronavirus*[tiab] OR coronavirus*[tt] OR corona virus*[tiab] OR corona virus*[tt] OR betacoronavirus*[tiab] OR betacoronavirus*[tt]) AND (outbreak*[tiab] OR outbreak*[tt] OR epidemic*[tiab] OR epidemic*[tt] OR pandemic*[tiab] OR pandemic*[tt] OR crisis[tiab] OR crisis[tt])) OR ((Wuhan[tiab] OR Wuhan[tt] OR Hubei[tiab] OR Hubei[tt]) AND (pneumonia[tiab] OR pneumonia[tt]))) AND 2019/10/31:3000/12/31[Date – Publication]';
     //voor IFLA WLIC 2023:
-    document.getElementById("demo2").innerText = '(( librarian* OR "information specialist" OR informationist* OR "information professional" OR "knowledge worker" OR "information scientist*" OR "information services" ) AND ( librar* AND (medical OR academic OR research OR special OR college OR junior )) AND (DE "library orientation" OR DE "learning" OR DE "information services" OR "User education" OR instruct* OR educat* OR orient* OR teach* OR curricul* OR train* OR pedagog* OR tutor* OR lesson* OR lectur* OR learn * OR webinar* ) )';
+    pageElement("demo2").innerText = '(( librarian* OR "information specialist" OR informationist* OR "information professional" OR "knowledge worker" OR "information scientist*" OR "information services" ) AND ( librar* AND (medical OR academic OR research OR special OR college OR junior )) AND (DE "library orientation" OR DE "learning" OR DE "information services" OR "User education" OR instruct* OR educat* OR orient* OR teach* OR curricul* OR train* OR pedagog* OR tutor* OR lesson* OR lectur* OR learn * OR webinar* ) )';
     fillFromLink('query-title1', 'querytitle');
     updateTitle("query-title1");
 
-    const input = document.getElementById("query-input1");
+    const input = textField();
     MedsyntaxScopeEditor.fitTextarea(input);
 
     // In the WORKSPACE: the look of an item (hosts/workspace-host.js)
@@ -138,18 +171,19 @@ export function startEditor() {
 }
 
 function copyQueryToClipboard() {
-    MedsyntaxClipboard.copy(document.getElementById("query-input1").value,
-        document.getElementById("copy-query-text"), document.getElementById("copy-query-tooltip"));
+    MedsyntaxClipboard.copy(textField().value,
+        /** @type {HTMLInputElement} */ (pageElement("copy-query-text")), pageElement("copy-query-tooltip"));
 }
 
 function resetCopyQueryTooltip() {
-    document.getElementById("copy-query-tooltip").textContent = "Copy query to clipboard";
+    pageElement("copy-query-tooltip").textContent = "Copy query to clipboard";
 }
 
+/** Empties the query, its visualisation, warnings and link. */
 export function clearQuery() {
-    document.getElementById('query-input1').value = null;
+    textField().value = '';
     editorLink.clear('query');
-    document.getElementById("demo-button").hidden = false;
+    pageElement("demo-button").hidden = false;
     $('#medsyntax-target1').text('');
     // No warnings for an empty query.
     MedsyntaxWarningsView.hideAll();
@@ -161,18 +195,23 @@ export function clearQuery() {
 }
 
 
+/** Copies the page's link. */
 export function copyLinkToClipboard() {
     editorHost.flushLink();
     MedsyntaxClipboard.copy(window.location.href,
-        document.getElementById("copy-link-text"), document.getElementById("copy-link-tooltip"));
+        /** @type {HTMLInputElement} */ (pageElement("copy-link-text")), pageElement("copy-link-tooltip"));
 }
 
 function resetCopyLinkTooltip() {
-    document.getElementById("copy-link-tooltip").textContent = "Copy link to clipboard";
+    pageElement("copy-link-tooltip").textContent = "Copy link to clipboard";
 }
 
+/**
+ * The page's title and the link follow the title field.
+ * @param {string} titleId
+ */
 export function updateTitle(titleId) {
-    const title = document.getElementById(titleId).value;
+    const title = textField(titleId).value;
     document.title = 'MedSyntax: ' + title;
     editorLink.save('querytitle', title);
 }
@@ -186,14 +225,17 @@ function restoreFromLink() {
         if (query === '') {
             clearQuery();
         } else {
-            document.getElementById('query-input1').value = query;
+            textField().value = query;
             stringLatestString = ''; // render it, also if it was shown before
             syntaxCheck('query-input1', 'medsyntax-target1');
         }
     });
 }
 
-// The query is already shown as it is now: don't render it again.
+/**
+ * The query is already shown as it is now: don't render it again.
+ * @param {string} query
+ */
 export function markAsShown(query) {
     stringLatestString = query;
 }
@@ -210,6 +252,10 @@ function announceRendered() {
     });
 }
 
+/**
+ * The query box, title field or dynamic input got (true) or lost (false) the focus.
+ * @param {boolean} trueFalse
+ */
 export function setEditMode(trueFalse) {
     console.log('setEditMode' + ' ' + trueFalse);
     editorHost.reportEditMode(trueFalse);
@@ -222,9 +268,16 @@ function showDemoQuery() {
 
 //*** Syntax highlighter code ***//
 
+/**
+ * Cleans up, parses, checks and renders the query, then runs afterRender.
+ * @param {string} sourceElementId
+ * @param {string} targetElementId
+ * @param {boolean} [force] Also when the query is the one shown, and the end of a finished action.
+ * @returns {false | undefined} false when there was nothing new to render.
+ */
 export function syntaxCheck(sourceElementId, targetElementId, force) {
     // console.log('syntaxCheck');
-    let str = document.getElementById(sourceElementId).value;
+    let str = textField(sourceElementId).value;
 
     // Nothing new to render. This also keeps an open scope edit open; when the
     // query did change, rendering it again cancels that edit.
@@ -249,7 +302,7 @@ export function syntaxCheck(sourceElementId, targetElementId, force) {
 
     editorLink.save('query', str);
 
-    document.getElementById("demo-button").hidden = str.trim() !== ''; // move somewhere else
+    pageElement("demo-button").hidden = str.trim() !== ''; // move somewhere else
 
     const tree = parseQuery(str);
     // The checks: core/rules/
@@ -275,7 +328,10 @@ export function syntaxCheck(sourceElementId, targetElementId, force) {
 
 //*** Syntax parser: core/tokenizer.js, core/parser.js; rendering: ui/render-tree.js ***//
 
-// The syntax tree of the query
+/**
+ * The syntax tree of the query
+ * @param {string} str
+ */
 function parseQuery(str) {
     time = Date.now();
     const tree = MedsyntaxParser.parse(str);
@@ -296,14 +352,21 @@ function randomMarker() {
 
 // The visualisation of the query, with the ambiguous ANDs and ORs of the findings marked. A scope edit can start
 // from it only when the brackets and quotes are right.
+/**
+ * @param {Container} tree
+ * @param {string} targetElementId
+ * @param {Finding[]} findings
+ */
 function renderParsedQuery(tree, targetElementId, findings) {
     time = Date.now();
+    /** @type {Map<Node, string>} */
     const marks = new Map();
+    // An ambiguous-and finding always has both lists (core/rules/ambiguous-operators.js).
     findings.filter((finding) => finding.key === 'ambiguous-and').forEach((finding) => {
-        finding.and.forEach((node) => marks.set(node, 'boolean-error-and'));
-        finding.or.forEach((node) => marks.set(node, 'boolean-error-or'));
+        /** @type {Node[]} */ (finding.and).forEach((node) => marks.set(node, 'boolean-error-and'));
+        /** @type {Node[]} */ (finding.or).forEach((node) => marks.set(node, 'boolean-error-or'));
     });
-    document.getElementById(targetElementId).replaceChildren(MedsyntaxRenderTree.renderTree(tree, marks));
+    pageElement(targetElementId).replaceChildren(MedsyntaxRenderTree.renderTree(tree, marks));
 
     if (!MedsyntaxRules.structureIsBroken(findings)) {
         scopeEditor.enableHover();

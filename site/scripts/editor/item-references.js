@@ -12,7 +12,20 @@ import {itemDatabase, setItemDatabase} from './item-database.js';
 import {drawMarker, markerElement} from './item-keyboard.js';
 import {queryBoxElement} from './item.js';
 
+/** @import {ReferenceLook} from '../infra/protocol.js' */
+
+/**
+ * A reference in the visualisation, in one text node.
+ * @typedef {object} VisibleReference
+ * @property {string} key
+ * @property {string} marker
+ * @property {Text} node
+ * @property {number} start
+ * @property {number} end
+ */
+
 // From the WORKSPACE: a warning, and {key: {color, ink, title, problem}} for the references in this item's query
+/** @type {Record<string, ReferenceLook>} */
 let knownReferences = {};
 let knownWarning = '';
 
@@ -21,6 +34,7 @@ const chipsElement = document.createElement('div');
 const referencesWarning = document.createElement('p');
 
 // How the WORKSPACE's database writes a reference: '#', '' (Ovid) or 'S' (EBSCO). itemDatabase: item-database.js.
+/** @returns {string} */
 function itemReferencePrefix() {
     return MedsyntaxDatabases.referencePrefix(itemDatabase);
 }
@@ -31,17 +45,21 @@ function visualisationElement() {
 
 // [{key, node, start, end}] of the references in the visualisation, by text node. The text as a whole decides what
 // a reference is: #1 is none in #1[tiab], which are two elements.
+/** @returns {VisibleReference[]} */
 function visibleReferences() {
     const root = visualisationElement();
     if (!root) {
         return [];
     }
+    /** @type {Array<{node: Text, from: number, to: number}>} */
     const texts = [];
     let length = 0;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
-        texts.push({node: walker.currentNode, from: length, to: length + walker.currentNode.length});
-        length += walker.currentNode.length;
+        // SHOW_TEXT: only text nodes.
+        const node = /** @type {Text} */ (walker.currentNode);
+        texts.push({node, from: length, to: length + node.length});
+        length += node.length;
     }
     return findReferences(texts.map(({node}) => node.data).join(''), itemReferencePrefix()).flatMap(({key, marker, start, end}) => {
         const text = texts.find(({from, to}) => start >= from && end <= to);
@@ -50,9 +68,11 @@ function visibleReferences() {
 }
 
 // Spans: hovering and the keyboard tree walk through the divs and child nodes of the visualisation.
+/** Draws the chips and warnings of the item's references. */
 export function drawReferences() {
     document.querySelectorAll('#medsyntax-target1 .item-ref').forEach((chip) => {
-        const parent = chip.parentNode;
+        // A chip is always inside the visualisation.
+        const parent = /** @type {ParentNode & Node} */ (chip.parentNode);
         chip.replaceWith(...chip.childNodes);
         parent.normalize();
     });
@@ -63,13 +83,16 @@ export function drawReferences() {
         const {node, start, end} = reference;
         const key = referenceKey(reference, prefix); // #1 in Ovid has a problem that 1 doesn't have
         const known = knownReferences[key];
-        if (!known || !node.parentElement.classList.contains('term')) {
+        // Text in the visualisation is always in an element.
+        if (!known || !/** @type {HTMLElement} */ (node.parentElement).classList.contains('term')) {
             return;
         }
         const chip = document.createElement('span');
         chip.className = known.problem ? 'item-ref has-problem' : 'item-ref';
         chip.dataset.key = key;
-        chip.title = known.problem ? node.data.slice(start, end) + ': ' + known.problem : known.title;
+        // Without a problem the WORKSPACE sends the title (workspace.js).
+        chip.title = known.problem ? node.data.slice(start, end) + ': ' + known.problem
+            : /** @type {string} */ (known.title);
         const range = document.createRange();
         range.setStart(node, start);
         range.setEnd(node, end);
@@ -88,6 +111,10 @@ export function drawReferences() {
 
 // #1, #2 is no syntax of any database, so a comma or semicolon after a reference makes it none (references.js).
 // [] or one hint, about the first.
+/**
+ * @param {string} prefix
+ * @returns {string[]}
+ */
 function commaHint(prefix) {
     const [first] = referencesBeforeComma(queryBoxElement.value, prefix);
     if (!first) {
@@ -98,8 +125,10 @@ function commaHint(prefix) {
 }
 
 function drawChips() {
-    chipsElement.replaceChildren(...[...document.querySelectorAll('#medsyntax-target1 .item-ref')].map((chip) => {
-        const known = knownReferences[chip.dataset.key];
+    /** @type {NodeListOf<HTMLElement>} */
+    const chips = document.querySelectorAll('#medsyntax-target1 .item-ref');
+    chipsElement.replaceChildren(...[...chips].map((chip) => {
+        const known = knownReferences[/** @type {string} */ (chip.dataset.key)];
         const rect = chip.getBoundingClientRect();
         const drawn = document.createElement('div');
         drawn.className = 'drawn-ref';
@@ -107,8 +136,8 @@ function drawChips() {
         if (!known || known.problem) {
             drawn.classList.add('has-problem');
         } else {
-            drawn.style.background = known.color;
-            drawn.style.color = known.ink;
+            drawn.style.background = /** @type {string} */ (known.color);
+            drawn.style.color = /** @type {string} */ (known.ink);
         }
         drawn.style.left = rect.left + window.scrollX + 'px';
         drawn.style.top = rect.top + window.scrollY + 'px';
@@ -121,6 +150,12 @@ function drawChips() {
 
 // The WORKSPACE calls this, at once, when item numbers change: its link and the item then never differ. Also when
 // its database changes (from, to: database ids or null), which can change how references are written (#1, 1, S1).
+/**
+ * Renumbers the item's references, and writes them for another database.
+ * @param {Record<string, string>} mapping
+ * @param {string | null} [from]
+ * @param {string | null} [to]
+ */
 export function renumberItemReferences(mapping, from = itemDatabase, to = from) {
     const prefix = MedsyntaxDatabases.referencePrefix(from);
     const newPrefix = MedsyntaxDatabases.referencePrefix(to);
@@ -144,29 +179,38 @@ export function renumberItemReferences(mapping, from = itemDatabase, to = from) 
     }
     syntaxCheck('query-input1', 'medsyntax-target1');
     if (hadFocus) {
-        box.setSelectionRange(...renumbered.positions);
+        // Two positions in, two out.
+        box.setSelectionRange(.../** @type {[number, number]} */ (renumbered.positions));
     }
 }
 
-// The text in the edit, and around it
+/**
+ * The text in the edit, and around it
+ * @param {HTMLTextAreaElement} input
+ * @param {Record<string, string>} mapping
+ * @param {string} prefix
+ * @param {string} newPrefix
+ */
 function renumberScopeEdit(input, mapping, prefix, newPrefix) {
     [...visibleReferences()].reverse().forEach(({key, node, start, end}) => {
         const newKey = renumberedKey(key, mapping);
         node.replaceData(start, end - start, newPrefix + newKey);
-        if (node.parentElement.classList.contains('item-ref')) {
-            node.parentElement.dataset.key = newKey;
+        const parent = /** @type {HTMLElement} */ (node.parentElement);
+        if (parent.classList.contains('item-ref')) {
+            parent.dataset.key = newKey;
         }
     });
     const renumbered = renumberText(input.value, mapping, [input.selectionStart, input.selectionEnd], prefix, newPrefix);
     if (renumbered.text !== input.value) {
         input.value = renumbered.text;
         if (document.activeElement === input) {
-            input.setSelectionRange(...renumbered.positions);
+            input.setSelectionRange(.../** @type {[number, number]} */ (renumbered.positions));
         }
     }
 }
 
 // Only in an item (hosts/workspace-host.js)
+/** Only in an item: its references. */
 export const setUpItemReferences = () => editorHost.setUpItem(() => {
     referencesWarning.id = 'warning-references';
     referencesWarning.className = 'warning-medsyntax';
@@ -176,7 +220,7 @@ export const setUpItemReferences = () => editorHost.setUpItem(() => {
     chipsElement.id = 'item-refs';
     chipsElement.setAttribute('aria-hidden', 'true'); // the visualisation has the text
     markerElement.before(chipsElement);
-    const visualisation = document.getElementById('medsyntax-target1');
+    const visualisation = /** @type {HTMLElement} */ (document.getElementById('medsyntax-target1'));
     new ResizeObserver(drawChips).observe(visualisation);
     // A scope edit that starts or grows
     new MutationObserver(drawChips).observe(visualisation,

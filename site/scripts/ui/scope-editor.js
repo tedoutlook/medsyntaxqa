@@ -49,7 +49,7 @@ export const MedsyntaxScopeEditor = (() => {
     /**
      * Size a textarea, also the query box.
      * @param {HTMLTextAreaElement} element
-     * @param {boolean} updateHeight
+     * @param {boolean} [updateHeight]
      * @param {number} [targetWidth] The width of the visualisation; without it, the window's.
      */
     function fitTextarea(element, updateHeight, targetWidth) {
