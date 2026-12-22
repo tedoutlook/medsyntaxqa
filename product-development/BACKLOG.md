@@ -10,7 +10,6 @@ Items are grouped by priority: **Now**, **Next** and **Later**. The order within
 - `[architecture]`: the open points of the JavaScript's structure. The details are in [Open points](ARCHITECTURE-PLAN.md#open-points) of the architecture plan; when one is done, update both lists
 
 ## Now
-- [ ] [feature] ASAP: import and export queries as a file. To decide: the format, JSON or CSV. Weigh how well Excel can open (and save) it: CSV opens in Excel directly but needs care with commas, quotes, line breaks and encoding (UTF-8 with BOM), JSON keeps the structure (titles, database, items) but Excel can't open it without Power Query. Also to decide: the EDITOR, the WORKSPACE or both
 - [ ] [references] `#` numbers that aren't seen as references (`#1[tiab]`, ranges as `#1-#3`) are not rewritten, so they silently point to the wrong line after a move
 - [ ] [performance] Diagnose excessively long tasks while a user runs the software and edits queries (EDITOR and WORKSPACE): find what blocks the page and why, e.g. with the browser's performance profiler and long queries or many items. `infra/timing-marks.js` and the timing tests (`playwright/timing.spec.ts`) already measure some waits
 
@@ -24,9 +23,11 @@ Items are grouped by priority: **Now**, **Next** and **Later**. The order within
 - [ ] [architecture] Remove the copy of the structure rules of `core/rules/` in `references.js` (`hasUnbalancedSyntax`)
 - [ ] [code] Act on the code map's findings (`npm run code-map`): `hosts/standalone-host.js` importing `editor/link-state.js` (a host reaching up into the EDITOR), 4 functions nobody calls, 23 calls it can't follow and 9 it guesses
 - [ ] [testing] Type-check the TypeScript tests too (`playwright/`, `bombadil/`): they are left out of `npm run typecheck`, and Playwright strips their types without checking them
-- [ ] [code] Bring the functions over the cognitive and cyclomatic limits of `npm run code-quality` down, as planned in [COMPLEXITY-PLAN.md](COMPLEXITY-PLAN.md): the top-level code of `workspace/workspace.js` (cognitive 38, cyclomatic 46; it counts every callback registered there), `syntaxSpans` in `databases.js` (27), `MedsyntaxParser.pairBrackets` in `core/parser.js` (25), `setUpItemKeyboard` in `editor/item-keyboard.js` (23), and 6 smaller ones
+- [ ] [code] Bring the functions over the cognitive and cyclomatic limits of `npm run code-quality` down, as planned in [COMPLEXITY-PLAN.md](COMPLEXITY-PLAN.md): the top-level code of `workspace/workspace.js` (cognitive 36, cyclomatic 45; it counts every callback registered there), `syntaxSpans` in `databases.js` (27), `parseCsv` in `workspace/workspace-file.js` (26), `MedsyntaxParser.pairBrackets` in `core/parser.js` (25), `setUpItemKeyboard` in `editor/item-keyboard.js` (23), and 7 smaller ones
 - [ ] [docs] Change the issue link in the WORKSPACE's work-in-progress warning (now `tedoutlook/medsyntaxqa/issues`, temporary) to the final issue page, like the header's "Report an issue" link
 - [ ] [idea] Test the WORKSPACE with a real screen reader (VoiceOver, NVDA)
+- [ ] [testing] Import and export: files saved by a real Excel (Dutch and English, Windows and Mac) as fixtures in `playwright/fixtures/`; the tests now make the encodings themselves
+- [ ] [testing] Import and export: a timing scenario in `playwright/timing.spec.ts` for the items getting ready after an import (the 28-line Embase strategy), with its budget calibrated
 - [ ] [testing] Bombadil: more properties for the EDITOR and the WORKSPACE (Back and Forward restoring the query; warnings that match the query beyond brackets and quotes)
 - [ ] [idea] A Medsyntax MCP server that visualises a query in real time while you edit it in an AI assistant, for instance Claude: the syntax visualisation and warnings show in the chat and follow each change. To decide: how it shows (e.g. an MCP Apps view; check which hosts render one and whether it can update while the query is still being written), where the server runs (local or hosted; the site itself is static), one-way or also scope edits in the view that go back to the chat, and reuse of `core/` and `ui/render-tree.js`
 

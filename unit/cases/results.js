@@ -10,6 +10,7 @@
  * @import {MedsyntaxRules} from '../../site/scripts/core/rules/index.js'
  * @import {MedsyntaxDatabases, Database} from '../../site/scripts/databases.js'
  * @import * as References from '../../site/scripts/references.js'
+ * @import * as WorkspaceFile from '../../site/scripts/workspace/workspace-file.js'
  */
 
 /**
@@ -24,6 +25,12 @@
  * A case of references.json: the queries, a database and a mapping, and the properties of the result it expects.
  * @typedef {{name: string, database?: string | null, queries: string[], mapping?: Record<string, string>}
  *     & Record<string, unknown>} ReferencesCase
+ */
+
+/**
+ * A case of workspace-files.json: a file's text, the bytes it is written as (encoding), and the properties of the
+ * result it expects.
+ * @typedef {{name: string, text: string, encoding?: string} & Record<string, unknown>} WorkspaceFileCase
  */
 
 // A case of editor.json, in the steps of syntaxCheck (editor/editor.js) when the query box is left:
@@ -122,6 +129,62 @@ export function referencesResult({MedsyntaxDatabases, findReferences, references
     };
 }
 
+// A case of workspace-files.json: the text as bytes, as a file in that encoding would hold them, then read by
+// readWorkspaceFile (workspace/workspace-file.js). Encodings: utf-8 (the default), utf-8-bom, windows-1252 (only
+// its characters), utf-16le-bom, utf-16be-bom, and bytes (each character one byte, for files that aren't text).
+//   ok, error     whether it can be imported, and why not
+//   format, database, skipped, notes
+//   items         [title, query, position] per item
+/**
+ * @param {{readWorkspaceFile: typeof WorkspaceFile.readWorkspaceFile}} modules
+ * @param {WorkspaceFileCase} workspaceFileCase
+ */
+export function workspaceFileResult({readWorkspaceFile}, {text, encoding = 'utf-8'}) {
+    // Windows-1252 between 0x80 and 0x9f; elsewhere it is Latin-1. Undefined there: 81, 8D, 8F, 90 and 9D.
+    const windows1252 = '\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f'
+        + '\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178';
+    /** @type {(text: string, bigEndian: boolean) => number[]} */
+    const utf16 = (text, bigEndian) => [...text].flatMap((character) => {
+        const units = [];
+        for (let index = 0; index < character.length; index++) {
+            const unit = character.charCodeAt(index);
+            units.push(...(bigEndian ? [unit >> 8, unit & 0xff] : [unit & 0xff, unit >> 8]));
+        }
+        return units;
+    });
+    /** @type {Record<string, () => number[]>} */
+    const encoders = {
+        'utf-8': () => [...new TextEncoder().encode(text)],
+        'utf-8-bom': () => [0xef, 0xbb, 0xbf, ...new TextEncoder().encode(text)],
+        'windows-1252': () => [...text].map((character) => {
+            const code = character.charCodeAt(0);
+            const high = windows1252.indexOf(character);
+            if (high !== -1) {
+                return 0x80 + high;
+            }
+            if (code > 0xff) {
+                throw new Error('not in Windows-1252: ' + character);
+            }
+            return code;
+        }),
+        'utf-16le-bom': () => [0xff, 0xfe, ...utf16(text, false)],
+        'utf-16be-bom': () => [0xfe, 0xff, ...utf16(text, true)],
+        bytes: () => [...text].map((character) => character.charCodeAt(0) & 0xff),
+    };
+    const contents = readWorkspaceFile(new Uint8Array(encoders[encoding]()));
+    if (!contents.ok) {
+        return {ok: false, error: contents.error};
+    }
+    return {
+        ok: true,
+        format: contents.format,
+        items: contents.items.map(({title, query, position}) => [title, query, position]),
+        database: contents.database,
+        skipped: contents.skipped,
+        notes: contents.notes,
+    };
+}
+
 // What a case expects: its own properties, and those that are the same in most cases.
 /** @param {EditorCase} editorCase */
 export function expectedEditorResult({query, name, ...expected}) {
@@ -137,6 +200,14 @@ export function expectedDatabaseResult({label, findings}) {
 /** @param {ReferencesCase} referencesCase */
 export function expectedReferencesResult({name, database, queries, mapping, ...expected}) {
     return {beforeComma: queries.map(() => []), renumbered: queries, ...expected};
+}
+
+/** @param {WorkspaceFileCase} workspaceFileCase */
+export function expectedWorkspaceFileResult({name, text, encoding, ...expected}) {
+    if (expected.error) {
+        return {ok: false, ...expected};
+    }
+    return {ok: true, format: 'csv', database: null, skipped: 0, notes: [], ...expected};
 }
 
 // Only the properties of the result that the case expects

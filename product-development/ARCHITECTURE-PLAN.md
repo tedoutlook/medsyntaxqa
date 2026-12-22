@@ -6,12 +6,12 @@ The code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/
 
 ## Where it stands
 
-- **The layers are there.** `core/` (no DOM), `ui/`, `infra/` and `hosts/`. `editor/editor.js` is about 290 lines and keeps the start-up, `syntaxCheck` and the buttons.
+- **The layers are there.** `core/` (no DOM), `ui/`, `infra/` and `hosts/`. `editor/editor.js` is about 380 lines and keeps the start-up, `syntaxCheck` and the buttons.
 - **Both pages use ES modules**, with one entry module each (`main.js`).
 - **A query is parsed, checked and rendered separately**, through a syntax tree. Each check is a rule in a list.
 - **One definition of the messages** between the two pages (`infra/protocol.js`), one of their direct calls (`infra/direct-calls.js`), and one interface for where the EDITOR runs (`hosts/`) instead of `if (ws)` branches.
 - **Unit tests in Node** for the parts without DOM: `core/`, the hosts, the protocol, both link states and the WORKSPACE's list.
-- **Still large:** `workspace/workspace.js` (about 960 lines, the view) and `editor/item-keyboard.js` (about 510).
+- **Still large:** `workspace/workspace.js` (about 1360 lines, the view) and `editor/item-keyboard.js` (about 650).
 
 ## Structure
 

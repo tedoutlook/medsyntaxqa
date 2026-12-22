@@ -2,13 +2,14 @@
 // Bombadil explores the page with random clicks, typing, Back, Forward and Reload, and checks these properties in
 // every state it reaches. Run it with `npm run bombadil-workspace` while `npm start` serves the site.
 
-import {always, extract} from '@antithesishq/bombadil';
+import {always, extract, next} from '@antithesishq/bombadil';
 import {actions, getFingerprint, registerCustomAction, weighted} from '@antithesishq/bombadil/browser';
 import {defaultActions} from '@antithesishq/bombadil/browser/defaults';
 // Bombadil's own helpers for its default clicks; available at runtime, but not in the package's type exports
 // @ts-ignore
 import {ClickablePoints, Viewport, isVisible, queryAll} from '@antithesishq/bombadil/browser/dom';
 import {MedsyntaxTimingMarks} from '../site/scripts/infra/timing-marks.js';
+import {exportFileName, exportFormats} from '../site/scripts/workspace/workspace-file.js';
 import {catchesUp, catchesUpWith, itemReadyBound, staysRight, workspaceBound} from './liveness.ts';
 
 // No uncaught exceptions, unhandled rejections, console errors or HTTP error codes.
@@ -116,6 +117,33 @@ const itemsInLink = extract((state) => {
     });
 });
 
+// The WORKSPACE's dialogs (workspace/import-export.js, wip-notice.js, unfinished-edit.js): which are open, and what
+// the export dialog shows. exportFormat is the checked format; nameIsBlank: the file name it would export to is empty.
+const dialogs = extract((state) => {
+    const open = [...state.document.querySelectorAll('dialog[open]')].map((dialog) => dialog.id);
+    const exportDialog = state.document.getElementById('export-dialog');
+    const format = (exportDialog?.querySelector('input[name="export-format"]:checked') as HTMLInputElement | null)?.value
+        ?? null;
+    const name = (state.document.getElementById('export-file-name') as HTMLInputElement | null)?.value ?? '';
+    return {
+        open,
+        exportCount: Number(state.document.getElementById('export-count')?.dataset.count ?? -1),
+        exportFormat: format,
+        nameIsBlank: format === null || !(format in exportFormats)
+            || exportFileName(name, format as keyof typeof exportFormats) === '',
+        exportDisabled: Boolean((state.document.getElementById('export-confirm') as HTMLButtonElement | null)?.disabled),
+        extension: state.document.getElementById('export-extension')?.textContent ?? '',
+    };
+});
+const isOpen = (id: string) => dialogs.current.open.includes(id);
+const importOrExportIsOpen = () => isOpen('export-dialog') || isOpen('import-dialog');
+
+// The last action was Escape
+const lastActionIsEscape = extract((state) => {
+    const action = state.lastAction as {PressKey?: {code: number}} | null;
+    return typeof action === 'object' && action !== null && action.PressKey?.code === 27;
+});
+
 // --- Properties ---
 
 // Only one scope edit is open in the whole WORKSPACE (workspace-one-scope-edit).
@@ -215,6 +243,45 @@ export const itemLookStaysRight = staysRight(itemsLookLikeTheirCards, whatTheCar
 export const referencesStayRight = staysRight(referencesMatchTheirItems, whatTheCardsShow);
 
 
+// --- Export and import (workspace/import-export.js) ---
+
+// The export dialog counts the items it exports: all of them.
+export const exportDialogCountsTheItems = always(() =>
+    !isOpen('export-dialog') || dialogs.current.exportCount === itemsOnPage.current.length);
+
+// Export can't be clicked exactly when the file name, cleaned up, is empty (exportFileName of workspace-file.js).
+export const exportNeedsAName = always(() =>
+    !isOpen('export-dialog') || dialogs.current.exportDisabled === dialogs.current.nameIsBlank);
+
+// The extension after the file name is that of the chosen format.
+export const fileNameHasItsExtension = always(() => !isOpen('export-dialog') || dialogs.current.exportFormat === null
+    || dialogs.current.extension === '.' + exportFormats[dialogs.current.exportFormat as keyof typeof exportFormats]
+        .extension);
+
+// At most one of the WORKSPACE's dialogs is open: export, import, the unfinished edit and the work-in-progress
+// warning are modal, and none opens another.
+export const atMostOneModal = always(() => dialogs.current.open.length <= 1);
+
+// Escape closes the export or import dialog at once.
+export const escapeClosesDialogs = always(() =>
+    !importOrExportIsOpen() || next(() => !lastActionIsEscape.current || !importOrExportIsOpen()));
+
+// While the export or import dialog is open, the list stays as it is: no WORKSPACE or item key, and no button behind
+// it, changes the items, their titles or the database. Only closing the import dialog with Append, Replace all or
+// Import changes them, and then the dialog is closed.
+const theList = () => JSON.stringify([chosenDatabase.current, itemsOnPage.current.map((item) => [item.id, item.title])]);
+export const listStaysUnderDialog = always(() => {
+    if (!importOrExportIsOpen()) {
+        return true;
+    }
+    const was = theList();
+    return next(() => !importOrExportIsOpen() || theList() === was);
+});
+
+// The export dialog never opens while an item has a scope edit open: the unfinished-edit dialog asks first.
+export const exportWaitsForOpenEdit = always(() =>
+    !isOpen('export-dialog') || itemsOnPage.current.every((item) => !item.openScopeEdit));
+
 // --- Actions ---
 
 // Typing goes to whatever has the focus, also a field inside an item. Bombadil's default typing only types when a
@@ -272,12 +339,61 @@ const chooseDatabase = registerCustomAction('chooseDatabase', async (document: D
 // As many positions as the list has, so every database is chosen. An extractor, because the list is the page's.
 const databaseCount = extract((state) => (state.document.getElementById('database-choice') as HTMLSelectElement | null)
     ?.options.length ?? 0);
-const changeDatabase = actions(() => (onWorkspace.current
+// Not while a dialog is open: a user can't reach the choice behind a modal dialog, and this action would.
+const changeDatabase = actions(() => (onWorkspace.current && dialogs.current.open.length === 0
     ? Array.from({length: databaseCount.current}, (_, position) => chooseDatabase(position)) : []));
+
+// Imports a file, as the file picker of Import... would: Bombadil can't use the picker. The file is made in the page
+// and put in the hidden input, which then sends its change event. Only when the button could: no dialog open and no
+// scope edit, since the button first asks about an open edit (workspace/unfinished-edit.js). Small files on purpose:
+// under fuzz every Append makes the list longer.
+//  - semicolons with a BOM, no database, a reference (#1)
+//  - commas, Ovid, a row without title or query (left out), a reference (1) and doubled quotes
+//  - JSON, Embase
+//  - two files the WORKSPACE refuses, with a message: no Query column, and a newer version
+const importableFiles = [
+    {name: 'two-queries.csv', text: '\uFEFFNumber;Title;Query;Database\r\n1;Heart;heart OR cardiac;\r\n2;Both;#1 AND lung;\r\n'},
+    {name: 'ovid.csv', text: 'Number,Title,Query,Database\r\n1,Lung,lung OR pulmonary,Ovid\r\n2,,,Ovid\r\n'
+        + '3,Both,"1 AND (child OR ""young"")",Ovid\r\n'},
+    {name: 'one-query.json', text: JSON.stringify({format: 'medsyntax-workspace', version: 1, database: 'embase',
+        items: [{title: 'Kidney', query: 'kidney OR renal'}]}, null, 2)},
+    {name: 'no-query-column.csv', text: 'Name;Age\r\nAnn;3\r\n'},
+    {name: 'newer-version.json', text: JSON.stringify({format: 'medsyntax-workspace', version: 2, items: []})},
+];
+const chooseImportFile = registerCustomAction('chooseImportFile', async (document: Document, window: Window,
+                                                                         name: string, text: string) => {
+    const input = document.getElementById('import-file') as HTMLInputElement | null;
+    if (!input) {
+        return;
+    }
+    const files = new window.DataTransfer();
+    files.items.add(new window.File([text], name, {type: name.endsWith('.json') ? 'application/json' : 'text/csv'}));
+    input.files = files.files;
+    input.dispatchEvent(new window.Event('change', {bubbles: true}));
+});
+const importFile = actions(() => (onWorkspace.current && dialogs.current.open.length === 0
+    && itemsOnPage.current.every((item) => !item.openScopeEdit)
+    ? importableFiles.map(({name, text}) => chooseImportFile(name, text))
+    : []));
+
+// In the export dialog: clear the file name (Bombadil's default typing only adds), or Escape in either dialog.
+const clearFileName = registerCustomAction('clearFileName', async (document: Document) => {
+    const field = document.getElementById('export-file-name') as HTMLInputElement | null;
+    if (field) {
+        field.value = '';
+        field.dispatchEvent(new Event('input', {bubbles: true}));
+    }
+});
+const inDialog = actions(() => [
+    ...(isOpen('export-dialog') ? [clearFileName()] : []),
+    ...(importOrExportIsOpen() ? [{PressKey: {code: 27}}] : []),
+]);
 
 export const workspaceActions = weighted([
     [3, defaultActions],
     [3, typeInItem],
     [2, clickVisualisation],
     [1, changeDatabase],
+    [1, importFile],
+    [1, inDialog],
 ]);

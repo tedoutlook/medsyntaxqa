@@ -1,0 +1,535 @@
+[
+  {
+    "name": "an export with semicolons: BOM, CRLF, a database",
+    "encoding": "utf-8-bom",
+    "text": "Number;Title;Query;Database\r\n1;Population;heart OR lung;Embase\r\n2;Intervention;\"drug; \"\"new\"\"\";Embase\r\n3;Both;#1 AND #2;Embase\r\n",
+    "items": [
+      [
+        "Population",
+        "heart OR lung",
+        1
+      ],
+      [
+        "Intervention",
+        "drug; \"new\"",
+        2
+      ],
+      [
+        "Both",
+        "#1 AND #2",
+        3
+      ]
+    ],
+    "database": "embase"
+  },
+  {
+    "name": "an export with commas",
+    "encoding": "utf-8-bom",
+    "text": "Number,Title,Query,Database\r\n1,\"P, adults\",\"heart, lung\",\r\n2,I,drug,\r\n",
+    "items": [
+      [
+        "P, adults",
+        "heart, lung",
+        1
+      ],
+      [
+        "I",
+        "drug",
+        2
+      ]
+    ]
+  },
+  {
+    "name": "tab-separated",
+    "text": "Number\tTitle\tQuery\n1\tP\theart; lung, kidney\n",
+    "items": [
+      [
+        "P",
+        "heart; lung, kidney",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "the delimiter comes from the header, not from the queries",
+    "text": "Number;Title;Query\n1;a, b;x, y, z\t1\n",
+    "items": [
+      [
+        "a, b",
+        "x, y, z\t1",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "commas in the header, a semicolon in a query without quotes",
+    "text": "Number,Title,Query\n1,a,x;y\n",
+    "items": [
+      [
+        "a",
+        "x;y",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "quoted fields span lines: LF, CRLF and CR, with doubled quotes",
+    "text": "Title;Query\r\n\"line\nbreak\";\"a \"\"b\"\"\r\nc\rd\"\r\n",
+    "items": [
+      [
+        "line\nbreak",
+        "a \"b\"\r\nc\rd",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "text after a closing quote is kept",
+    "text": "Title;Query\n\"a\"b;\"x\" y\n",
+    "items": [
+      [
+        "ab",
+        "x y",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "a quote inside a field that does not start with one is text",
+    "text": "Title;Query\nP;heart \"failure\"[tiab]\n",
+    "items": [
+      [
+        "P",
+        "heart \"failure\"[tiab]",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "UTF-8 without a BOM",
+    "text": "Title;Query\nPatiënten;age ≥ 65 AND café\n",
+    "items": [
+      [
+        "Patiënten",
+        "age ≥ 65 AND café",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "Windows-1252, as Excel saves \"CSV\" on Windows",
+    "encoding": "windows-1252",
+    "text": "Title;Query\r\nPatiënten – é;“heart” OR ‘lung’ AND € …\r\n",
+    "items": [
+      [
+        "Patiënten – é",
+        "“heart” OR ‘lung’ AND € …",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "UTF-16 LE with a BOM, as Excel saves Unicode text",
+    "encoding": "utf-16le-bom",
+    "text": "Number\tTitle\tQuery\r\n1\tPatiënten\tage ≥ 65 OR 𝛼\r\n",
+    "items": [
+      [
+        "Patiënten",
+        "age ≥ 65 OR 𝛼",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "UTF-16 BE with a BOM",
+    "encoding": "utf-16be-bom",
+    "text": "Title;Query\nP;é ≥\n",
+    "items": [
+      [
+        "P",
+        "é ≥",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "header names in any case and order, with spaces and extra columns",
+    "text": " query ;Notes;TITLE ;NUMBER\nq1;note;t1;9\n",
+    "items": [
+      [
+        "t1",
+        "q1",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "no Title column: queries without titles",
+    "text": "Query\nheart\nlung\n",
+    "items": [
+      [
+        "",
+        "heart",
+        1
+      ],
+      [
+        "",
+        "lung",
+        2
+      ]
+    ]
+  },
+  {
+    "name": "no Query column",
+    "text": "Number;Title\n1;P\n",
+    "error": "This file is not a MedSyntaxMulti export: it has no Query column. Export a file from MedSyntaxMulti, or give your sheet a column named Query."
+  },
+  {
+    "name": "a sheet with other columns only",
+    "text": "Name,Age\nAnn,3\n",
+    "error": "This file is not a MedSyntaxMulti export: it has no Query column. Export a file from MedSyntaxMulti, or give your sheet a column named Query."
+  },
+  {
+    "name": "the Number column is ignored: the order of the file counts",
+    "text": "Number;Title;Query;Database\r\n3;c;cc;\n1;a;aa;\n2;b;bb;\n",
+    "items": [
+      [
+        "c",
+        "cc",
+        1
+      ],
+      [
+        "a",
+        "aa",
+        2
+      ],
+      [
+        "b",
+        "bb",
+        3
+      ]
+    ]
+  },
+  {
+    "name": "empty rows and delimiters Excel adds at the end are no rows",
+    "text": "Number;Title;Query;Database\r\n1;a;aa;;;\r\n;;;\r\n;;;\r\n\r\n",
+    "items": [
+      [
+        "a",
+        "aa",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "rows with fewer or more fields than the header",
+    "text": "Number;Title;Query;Database\r\n1;a\n2;b;bb;;extra;more\n",
+    "items": [
+      [
+        "a",
+        "",
+        1
+      ],
+      [
+        "b",
+        "bb",
+        2
+      ]
+    ]
+  },
+  {
+    "name": "no line end after the last row",
+    "text": "Title;Query\nP;heart",
+    "items": [
+      [
+        "P",
+        "heart",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "a quote that is never closed",
+    "text": "Title;Query\nP;\"heart\n",
+    "error": "The file can't be read: a quote (\") is opened and never closed."
+  },
+  {
+    "name": "an empty file",
+    "text": "",
+    "error": "The file is empty."
+  },
+  {
+    "name": "a file with only spaces and line ends",
+    "text": " \r\n\t\n",
+    "error": "The file is empty."
+  },
+  {
+    "name": "only a header",
+    "text": "Number;Title;Query;Database\r\n",
+    "error": "The file has no queries to import."
+  },
+  {
+    "name": "only empty rows",
+    "text": "Number;Title;Query;Database\r\n;;;\n;  ;\t;\n",
+    "error": "The file has no queries to import."
+  },
+  {
+    "name": "rows without a title or query are skipped and counted; references keep their positions",
+    "text": "Number;Title;Query;Database\r\n1;;;\n2;b;#1 OR #3;\n3; ;  ;\n4;d;dd;\n",
+    "items": [
+      [
+        "b",
+        "#1 OR #3",
+        2
+      ],
+      [
+        "d",
+        "dd",
+        4
+      ]
+    ],
+    "skipped": 2
+  },
+  {
+    "name": "one database on every row, by its label in any case",
+    "text": "Number;Title;Query;Database\r\n1;a;aa;cinahl (ebsco)\n2;b;bb;CINAHL (EBSCO)\n",
+    "items": [
+      [
+        "a",
+        "aa",
+        1
+      ],
+      [
+        "b",
+        "bb",
+        2
+      ]
+    ],
+    "database": "ebsco"
+  },
+  {
+    "name": "a database by its id",
+    "text": "Number;Title;Query;Database\r\n1;a;aa;ovid\n",
+    "items": [
+      [
+        "a",
+        "aa",
+        1
+      ]
+    ],
+    "database": "ovid"
+  },
+  {
+    "name": "a database on some rows only",
+    "text": "Number;Title;Query;Database\r\n1;a;aa;\n2;b;bb;PubMed\n",
+    "items": [
+      [
+        "a",
+        "aa",
+        1
+      ],
+      [
+        "b",
+        "bb",
+        2
+      ]
+    ],
+    "database": "pubmed"
+  },
+  {
+    "name": "more than one database: the first, with a note",
+    "text": "Number;Title;Query;Database\r\n1;a;aa;Embase\n2;b;bb;PubMed\n",
+    "items": [
+      [
+        "a",
+        "aa",
+        1
+      ],
+      [
+        "b",
+        "bb",
+        2
+      ]
+    ],
+    "database": "embase",
+    "notes": [
+      "The file names more than one database; the first, Embase, is used."
+    ]
+  },
+  {
+    "name": "an unknown database: none, with a note",
+    "text": "Number;Title;Query;Database\r\n1;a;aa;Medline Plus\n",
+    "items": [
+      [
+        "a",
+        "aa",
+        1
+      ]
+    ],
+    "notes": [
+      "The database Medline Plus is unknown here; the file is read as having no database."
+    ]
+  },
+  {
+    "name": "a first line sep=; as Excel understands it",
+    "text": "sep=,\r\nTitle,Query\r\na;b,c;d\r\n",
+    "items": [
+      [
+        "a;b",
+        "c;d",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "the apostrophe in front of what Excel would take for a formula is taken off",
+    "text": "Title;Query\n'=SUM(A1);'+heart\n'@x;'-lung\n'hello;''=y\n",
+    "items": [
+      [
+        "=SUM(A1)",
+        "+heart",
+        1
+      ],
+      [
+        "@x",
+        "-lung",
+        2
+      ],
+      [
+        "'hello",
+        "'=y",
+        3
+      ]
+    ]
+  },
+  {
+    "name": "an Excel workbook",
+    "encoding": "bytes",
+    "text": "PK\u0003\u0004\u0014\u0000rest of a zip",
+    "error": "This is an Excel workbook, not a CSV file. In Excel, choose File > Save As > CSV UTF-8, and import that file."
+  },
+  {
+    "name": "JSON: an export",
+    "format": "json",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 1, \"database\": \"ovid\", \"items\": [{\"title\": \"P\", \"query\": \"heart\"}, {\"title\": \"Both\", \"query\": \"1 AND 2\"}]}",
+    "items": [
+      [
+        "P",
+        "heart",
+        1
+      ],
+      [
+        "Both",
+        "1 AND 2",
+        2
+      ]
+    ],
+    "database": "ovid"
+  },
+  {
+    "name": "JSON: no database, a title left out, extra keys",
+    "format": "json",
+    "encoding": "utf-8-bom",
+    "text": "\n  {\"format\": \"medsyntax-workspace\", \"version\": 1, \"database\": null, \"view\": \"minimal\", \"items\": [{\"query\": \"é ≥\", \"colour\": \"red\"}]}",
+    "items": [
+      [
+        "",
+        "é ≥",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "JSON: empty items are skipped",
+    "format": "json",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 1, \"items\": [{\"title\": \"\", \"query\": \" \"}, {\"title\": \"b\", \"query\": \"#1\"}]}",
+    "items": [
+      [
+        "b",
+        "#1",
+        2
+      ]
+    ],
+    "skipped": 1
+  },
+  {
+    "name": "JSON: an unknown database: none, with a note",
+    "format": "json",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 1, \"database\": \"future-db\", \"items\": [{\"title\": \"a\", \"query\": \"b\"}]}",
+    "items": [
+      [
+        "a",
+        "b",
+        1
+      ]
+    ],
+    "notes": [
+      "The database future-db is unknown here; the file is read as having no database."
+    ]
+  },
+  {
+    "name": "JSON: without the format",
+    "text": "{\"version\": 1, \"items\": []}",
+    "error": "This JSON file is not a MedSyntaxMulti export."
+  },
+  {
+    "name": "JSON: another format",
+    "text": "{\"format\": \"other\", \"version\": 1, \"items\": []}",
+    "error": "This JSON file is not a MedSyntaxMulti export."
+  },
+  {
+    "name": "JSON: a version that is no whole number",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": \"1\", \"items\": []}",
+    "error": "This JSON file is not a MedSyntaxMulti export."
+  },
+  {
+    "name": "JSON: version 0",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 0, \"items\": []}",
+    "error": "This JSON file is not a MedSyntaxMulti export."
+  },
+  {
+    "name": "JSON: a newer version",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 2, \"items\": []}",
+    "error": "This file was made by a newer version of MedSyntaxMulti (format version 2). Reload the page to get the newest version, and import it again."
+  },
+  {
+    "name": "JSON: items that are no list",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 1, \"items\": {}}",
+    "error": "This JSON file is not a MedSyntaxMulti export."
+  },
+  {
+    "name": "JSON: an item without a query",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 1, \"items\": [{\"query\": \"a\"}, {\"title\": \"b\"}]}",
+    "error": "Query 2 in the file is not valid: it needs a query as text."
+  },
+  {
+    "name": "JSON: a title that is no text",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 1, \"items\": [{\"title\": 3, \"query\": \"a\"}]}",
+    "error": "Query 1 in the file is not valid: it needs a query as text."
+  },
+  {
+    "name": "JSON: an item that is no object",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 1, \"items\": [\"a\"]}",
+    "error": "Query 1 in the file is not valid: it needs a query as text."
+  },
+  {
+    "name": "JSON: no items",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 1, \"items\": []}",
+    "error": "The file has no queries to import."
+  },
+  {
+    "name": "JSON: a list at the top",
+    "text": "[{\"title\": \"a\", \"query\": \"b\"}]",
+    "error": "This JSON file is not a MedSyntaxMulti export."
+  },
+  {
+    "name": "JSON: broken",
+    "text": "{\"format\": \"medsyntax-workspace\", \"version\": 1, \"items\": [",
+    "error": "This JSON file can't be read: it is broken."
+  },
+  {
+    "name": "JSON: null",
+    "text": " null",
+    "error": "This file is not a MedSyntaxMulti export: it has no Query column. Export a file from MedSyntaxMulti, or give your sheet a column named Query."
+  }
+]

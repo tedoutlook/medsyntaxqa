@@ -14,6 +14,8 @@
          level. Keep it the same as the imports: a missing one only loads later. -->
     <link rel="modulepreload" href="../scripts/workspace/main.js">
     <link rel="modulepreload" href="../scripts/workspace/unfinished-edit.js">
+    <link rel="modulepreload" href="../scripts/workspace/import-export.js">
+    <link rel="modulepreload" href="../scripts/workspace/workspace-file.js">
     <link rel="modulepreload" href="../scripts/workspace/wip-notice.js">
     <link rel="modulepreload" href="../scripts/workspace/workspace.js">
     <link rel="modulepreload" href="../scripts/databases.js">
@@ -64,7 +66,7 @@
         <!-- The rest, collapsed unless the user opened it: remembered in the browser (scripts/workspace/header-section.js,
              which also shows it open before the first paint). -->
         <div class="header-section">
-            <button type="button" id="header-section-toggle" aria-expanded="false" aria-controls="header-section-content">Links, colours &amp; help</button>
+            <button type="button" id="header-section-toggle" aria-expanded="false" aria-controls="header-section-content">Links, colours, import/export &amp; help</button>
             <div id="header-section-content">
                 <nav aria-label="MedSyntax tools">
                     <a href="https://www.medsyntax.org" target="_blank" rel="noopener">MedSyntax Editor <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
@@ -79,6 +81,13 @@
                         <option value="greyscale">Greyscale</option>
                         <option value="system">System</option>
                     </select>
+                </div>
+                <!-- The list as a file and back (scripts/workspace/import-export.js). Like every button, they wait while
+                     an item has a scope edit open. -->
+                <div class="import-export" role="group" aria-label="Import and export">
+                    <button type="button" class="btn" id="export-button" aria-haspopup="dialog">Export…</button>
+                    <button type="button" class="btn" id="import-button">Import…</button>
+                    <input type="file" id="import-file" accept=".csv,.json,.txt,text/csv,application/json" hidden>
                 </div>
                 <!-- Each remembers whether it is open (header-section.js). -->
                 <div class="header-help">
@@ -137,6 +146,53 @@
         <button class="btn primary" value="accept" autofocus>Accept edit</button>
         <button class="btn" value="discard">Discard edit</button>
         <button class="btn" value="keep">Keep editing</button>
+    </form>
+</dialog>
+
+<!-- Export: the format and the file name (scripts/workspace/import-export.js) -->
+<dialog id="export-dialog" aria-labelledby="export-title">
+    <form method="dialog">
+        <h2 id="export-title">Export <span id="export-count" data-count="0">0 queries</span></h2>
+        <fieldset class="export-formats">
+            <legend>Format</legend>
+            <label><input type="radio" name="export-format" value="csv-semicolon" checked>
+                <span><b>Excel, semicolons (.csv)</b> <small>For Excel in Dutch and most other European languages: opens in columns.</small></span></label>
+            <label><input type="radio" name="export-format" value="csv-comma">
+                <span><b>Excel, commas (.csv)</b> <small>For Excel in English: opens in columns.</small></span></label>
+            <label><input type="radio" name="export-format" value="json">
+                <span><b>JSON (.json)</b> <small>An exact copy, to import again later. Not for Excel.</small></span></label>
+        </fieldset>
+        <label class="file-name-label" for="export-file-name">File name</label>
+        <div class="file-name-field">
+            <input type="text" id="export-file-name" spellcheck="false" autocomplete="off"><span id="export-extension">.csv</span>
+        </div>
+        <div class="dialog-buttons">
+            <button class="btn primary" id="export-confirm" value="export">Export</button>
+            <button class="btn" id="export-cancel" value="cancel">Cancel</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Import: what the file holds, and append or replace (scripts/workspace/import-export.js) -->
+<dialog id="import-dialog" aria-labelledby="import-title" aria-describedby="import-text">
+    <form method="dialog">
+        <h2 id="import-title">Import</h2>
+        <p id="import-text"></p>
+        <ul id="import-notes"></ul>
+        <fieldset id="import-database" hidden>
+            <legend>The file is for another database. Which one do you want to keep?</legend>
+            <label><input type="radio" name="import-database" id="import-database-choice-file" value="file">
+                <span id="import-database-file"></span></label>
+            <label><input type="radio" name="import-database" id="import-database-choice-workspace" value="workspace" checked>
+                <span id="import-database-workspace"></span></label>
+        </fieldset>
+        <p id="import-replace-warning">Replace all removes the queries that are here now. This can't be undone.</p>
+        <div class="dialog-buttons">
+            <button class="btn primary" id="import-append" value="append">Append</button>
+            <button class="btn" id="import-replace" value="replace">Replace all</button>
+            <button class="btn primary" id="import-only" value="import" hidden>Import</button>
+            <button class="btn" id="import-cancel" value="cancel">Cancel</button>
+        </div>
     </form>
 </dialog>
 

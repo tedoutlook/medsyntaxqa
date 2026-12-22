@@ -42,7 +42,7 @@ for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const vi
     });
 }
 
-// The header section "Links, colours & help" open, with Keyboard keys manual open in it, in light full view.
+// The header section "Links, colours, import/export & help" open, with Keyboard keys manual open in it, in light full view.
 test('WORKSPACE layout, light, header section open', async ({page}) => {
     await openWorkspace(page, [{title: 'Heart', query: '(heart OR (cardiac AND lung)) AND child*[tiab]'}]);
     await openHeaderSection(page);
@@ -56,3 +56,34 @@ test('WORKSPACE layout, light, header section open', async ({page}) => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(page).toHaveScreenshot('workspace-header-section-open-light.png', {fullPage: true, maxDiffPixelRatio: 0});
 });
+
+// The dialogs of export and import (workspace-import-export.spec.ts), light, dark and greyscale: the import dialog with
+// the question about the database and a note.
+for (const colorScheme of ['light', 'dark', 'greyscale'] as const) {
+    test(`WORKSPACE layout, ${colorScheme}, export and import dialogs`, async ({page}) => {
+        await openWorkspace(page, [{title: 'Heart', query: 'heart OR cardiac'}]);
+        if (colorScheme === 'dark') {
+            await page.emulateMedia({colorScheme: 'dark'});
+            await page.evaluate(() => localStorage.setItem('medsyntaxqa-color-mode', 'system'));
+        } else if (colorScheme === 'greyscale') {
+            await page.evaluate(() => localStorage.setItem('medsyntaxqa-color-mode', 'greyscale'));
+        }
+        await page.reload();
+        await waitForItems(page, 1);
+        await openHeaderSection(page);
+        await page.getByRole('button', {name: 'Export…', exact: true}).click();
+        const exportDialog = page.locator('#export-dialog');
+        // A fixed name: the one it has holds the time.
+        await page.getByLabel('File name', {exact: true}).fill('medsyntax-2026-12-22-0930');
+        await page.mouse.move(0, 0);
+        await expect(exportDialog).toHaveScreenshot(`workspace-export-dialog-${colorScheme}.png`, {maxDiffPixelRatio: 0});
+        await page.keyboard.press('Escape');
+
+        await page.locator('#import-file').setInputFiles({name: 'strategy.csv', mimeType: 'text/csv', buffer: Buffer.from(
+            'Number;Title;Query;Database\r\n1;;;Ovid\r\n2;X;xx;Ovid\r\n3;Y;yy;PubMed\r\n')});
+        const importDialog = page.locator('#import-dialog');
+        await expect(importDialog).toBeVisible();
+        await page.mouse.move(0, 0);
+        await expect(importDialog).toHaveScreenshot(`workspace-import-dialog-${colorScheme}.png`, {maxDiffPixelRatio: 0});
+    });
+}

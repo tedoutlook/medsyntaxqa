@@ -50,14 +50,14 @@ The classic look of the EDITOR (`site/style.css`): light grey page, whitesmoke b
 
 | Use | Value | Contrast |
 |---|---|---|
-| Page background and inside of a card | `lightgrey` (`#d3d3d3`) | |
+| Page around the items (also behind the header section "Links, colours, import/export & help") / inside of a card | `#c0c0c0` / `lightgrey` (`#d3d3d3`) | the page is a step darker than the cards: 1.22:1 |
 | Fields and plain buttons | `whitesmoke` (`#f5f5f5`) | |
 | Font | Tahoma, Verdana, sans-serif | |
-| Text / secondary text | `#111` / `#3d3d3d` | secondary: 7.26:1 on the page, 9.96:1 on a field |
-| Card border | the item colour all round, 5px, 10px radius (as the EDITOR's `.manual` box). In greyscale `#5e5e5e` for every item, as are the query box and visualisation borders | decoration; see A11Y-1 |
-| Accent (buttons, selected colour mode, links, focus), with white text | `#2b2b2b` | text 14.16:1, as link 9.46:1 |
+| Text / secondary text | `#111` / `#3d3d3d` | secondary: 5.97:1 on the page, 7.26:1 on a card, 9.96:1 on a field |
+| Card border | the item colour all round, 5px, 6px radius. In greyscale `#5e5e5e` for every item, as are the query box and visualisation borders | decoration; see A11Y-1 |
+| Accent (buttons, selected colour mode, links, focus), with white text | `#2b2b2b` | text 14.16:1, as link 7.78:1 on the page, 9.46:1 on a card |
 | Hover of every button, with `#111` text | `darkorange` (`#ff8c00`) | 8.10:1 |
-| Text field and plain button border | `#5e5e5e` | 4.33:1 on the page, 5.95:1 on a field |
+| Text field and plain button border | `#5e5e5e` | 3.56:1 on the page, 4.33:1 on a card, 5.95:1 on a field |
 | Danger button: text, background, border | `#8b1d1d`, `#fbe4e4`, `#b86b6b` | text: 7.56:1 |
 | Items with white badge text: 1, 4, 5, 7, 9 | `#E12A39` `#7527A1` `#1F6FD1` `#14613B` `#7A4A2B` | text: at least 4.57:1 |
 | Items with dark badge text (`#232323`): 2, 3, 6, 8 | `#FFB407` `#89CA26` `#F2760C` `#17B8C9` | text: at least 5.52:1. As a line on white only 1.78:1 to 2.85:1, see STYLE-8. As the card's border on light grey from 1.19:1: decoration, the badge and the frames carry the colour |
@@ -66,10 +66,10 @@ Dark mode:
 
 | Use | Value | Contrast |
 |---|---|---|
-| Page background and inside of a card / fields and plain buttons | `#272727` / `#3a3a3a` | |
-| Text / secondary text and placeholders | `#eee` / `#b8b8b8` | on the page 12.88:1 / 7.53:1, on a field 9.80:1 / 5.73:1 |
-| Text field and plain button border | `#8d8d8d` | 4.50:1 on the page, 3.43:1 on a field |
-| Accent (buttons, focus), with `#1e1e1e` text / links | `#ececec` / `#f2f2f2` | text 14.11:1, link 13.33:1 |
+| Page around the items (also behind the header section) / inside of a card / dialogs / plain buttons and selects | `#1a1a1a` / `#272727` / `#3a3a3a` / `#141414` | the page is a step darker than the cards: 1.17:1. Buttons are darker than page and card, as in light mode they are lighter than both, next to the black fields |
+| Text / secondary text and placeholders | `#eee` / `#b8b8b8` | on the page 15.00:1 / 8.77:1, on a card 12.88:1 / 7.53:1, on a field 9.80:1 / 5.73:1 |
+| Text field and plain button border | `#8d8d8d` | 5.24:1 on the page, 4.50:1 on a card, 3.43:1 on a field |
+| Accent (buttons, focus), with `#1e1e1e` text / links | `#ececec` / `#f2f2f2` | text 14.11:1, link 15.55:1 on the page, 13.33:1 on a card |
 | Hover of every button, with `#111` text | `#ffa64d` | 9.72:1 |
 | Danger: text, background, border | `#f4b4b4`, `#3b1d1d`, `#a05555` | text 8.72:1 |
 | Item badge | the same colours and text as in light mode | text: at least 4.57:1 |
@@ -87,14 +87,14 @@ Dark mode:
 | ID | Requirement | Priority |
 |---|---|---|
 | STYLE-1 | A header shows the brand mark (text only, so it does not look like a button), the name MedSyntaxMulti as the page heading, the line "Workspace for multiline searches", and links to the EDITOR and to "Report an issue" (the same issues page as the EDITOR's menu). Changed by HDR-1 in [WORKSPACE-HEADER-SECTION.md](WORKSPACE-HEADER-SECTION.md): the link to the EDITOR is in the header section. | Must |
-| STYLE-2 | Each item is a light grey card with a 5px border in the item's colour all round and a 10px radius (the EDITOR's classic look). In greyscale every card, query box and visualisation has the same grey border. It replaces the random border. | Must |
+| STYLE-2 | Each item is a light grey card with a 5px border in the item's colour all round and a 6px radius (the EDITOR's classic look). In greyscale every card, query box and visualisation has the same grey border. It replaces the random border. | Must |
 | STYLE-3 | The card's header shows a badge with the item's number in its colour (white text, or dark where white has less than 4.5:1), the title field, and the item's buttons as icons (Lucide, `site/scripts/third-party/lucide/`) in three groups with a line between them: Collapse/Expand, Move up, Move down · Duplicate, Edit query, Copy query, Copy full query (with references), Clear query · Add query after, Remove. Each icon's text shows in a tooltip on hover and keyboard focus; Escape hides it until the pointer moves (WCAG 1.4.13). Their accessible names stay as before ("Collapse query 1", "+ Add query after 1"). There is no More menu: a narrow card wraps between groups, never inside one; on a phone the buttons are below the title, without the lines. After item 9 the colours repeat. | Must |
 | STYLE-4 | The content is centred and at most 1240px wide. | Must |
 | STYLE-5 | Add is a primary (accent) button, Remove a danger button, the others are plain. Every button except Remove turns dark orange on hover, like the EDITOR's menu button. | Must |
 | STYLE-6 | Colours are CSS variables in `site/workspace/style.css` and, for items, `site/iframe.css`. The font is Tahoma, as in the EDITOR. | Must |
 | STYLE-7 | The title field is whitesmoke and bold, with a 1px border and a 3px radius. While an item is collapsed and has no title, the field's placeholder is the start of the query, or "Empty query". The item has no title field of its own. | Should |
 | STYLE-8 | Items have the card's grey background. The query box is whitesmoke, monospace, with a 3px border in the item's colour and a 1px line in the text field border colour around it, because some item colours have less than 3:1 on white. | Must |
-| STYLE-9 | The visualisation is on white (dark in dark mode, STYLE-11), in a frame with a 3px border in the item's colour and an 8px radius. Its syntax colours stay as now. | Must |
+| STYLE-9 | The visualisation is on white (dark in dark mode, STYLE-11), in a frame with a 2px border in the item's colour and an 8px radius. Its syntax colours stay as now. | Must |
 | STYLE-10 | Warnings in items are dark red on light red with a dark red left edge. | Must |
 | STYLE-11 | With Dark, or with System and a dark system setting, the WORKSPACE and its items use the dark colours. They change at once when the choice or the setting changes, without reloading items. The visualisation and the input of an empty item are on dark paper, with lighter syntax colours where needed; a hovered scope stays orange with dark text, and a scope edit in it stays light. | Must |
 | STYLE-12 | Dark mode and the switch don't reach an EDITOR opened directly. | Must |

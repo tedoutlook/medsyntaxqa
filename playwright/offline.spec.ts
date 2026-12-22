@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type {Page, TestInfo} from '@playwright/test';
 import {expect, test} from './base-test';
-import {emptyItemInput, enterQuery, itemQuery, queryBox, waitForItems, workspaceItem} from './helpers';
+import {emptyItemInput, enterQuery, itemQuery, openHeaderSection, queryBox, waitForItems, workspaceItem} from './helpers';
 
 test.use({serviceWorkers: 'allow'});
 
@@ -87,6 +87,23 @@ test.describe('with the service worker', () => {
         await openCachedWorkspace(page, await serve(testInfo, copyOfSite(testInfo)));
         await loseConnection();
         await expectItemsToWork(page);
+    });
+
+    test('offline, a WORKSPACE exports and imports', async ({page}, testInfo) => {
+        await openCachedWorkspace(page, await serve(testInfo, copyOfSite(testInfo)));
+        await loseConnection();
+        await page.reload();
+        await waitForItems(page, 1);
+        await openHeaderSection(page);
+        await page.getByRole('button', {name: 'Export…', exact: true}).click();
+        const [download] = await Promise.all([page.waitForEvent('download'),
+            page.locator('#export-dialog').getByRole('button', {name: 'Export', exact: true}).click()]);
+        expect(fs.readFileSync((await download.path())!, 'utf8')).toContain('Number;Title;Query;Database');
+        await page.locator('#import-file').setInputFiles({name: 'strategy.csv', mimeType: 'text/csv',
+            buffer: Buffer.from('Title;Query\r\nX;asthma AND child\r\n')});
+        await page.locator('#import-dialog').getByRole('button', {name: 'Import', exact: true}).click();
+        await waitForItems(page, 1);
+        await expect.poll(() => itemQuery(page, 0)).toBe('asthma AND child');
     });
 
     test('offline, a published version keeps working too', async ({page}, testInfo) => {
