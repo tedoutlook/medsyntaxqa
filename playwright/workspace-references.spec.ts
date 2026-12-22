@@ -110,7 +110,7 @@ test.describe('References: what they are and look like', () => {
         await openWorkspace(page, base);
         const chip = chips(page, 3).first();
         await expect(drawn(page, 3).first()).toHaveCSS('background-color', 'rgb(137, 202, 38)');
-        await expect(drawn(page, 3).first()).toHaveCSS('color', 'rgb(28, 37, 37)');
+        await expect(drawn(page, 3).first()).toHaveCSS('color', 'rgb(35, 35, 35)');
         await expect(chip).toHaveAttribute('title', '3. C: ' + fullC);
         await expect(drawn(page, 3).nth(1)).toHaveCSS('color', 'rgb(255, 255, 255)');
         await enterItemTitle(page, 2, 'New');

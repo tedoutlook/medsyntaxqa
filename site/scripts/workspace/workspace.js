@@ -237,7 +237,7 @@ export function refreshReferences() {
             payload[key] = problem ? {problem} : {
                 problem: '',
                 color: itemColor(position),
-                ink: inkOn(itemColor(position)) === '#ffffff' ? '#ffffff' : '#1c2525',
+                ink: inkOn(itemColor(position)) === '#ffffff' ? '#ffffff' : '#232323',
                 title: key + '. ' + [itemTitle(items[position]), resolved[position].full.slice(0, 500)]
                     .filter((text) => text).join(': '),
             };

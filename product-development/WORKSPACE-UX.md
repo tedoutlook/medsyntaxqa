@@ -60,23 +60,23 @@ The classic look of the EDITOR (`site/style.css`): light grey page, whitesmoke b
 | Text field and plain button border | `#5e5e5e` | 4.33:1 on the page, 5.95:1 on a field |
 | Danger button: text, background, border | `#8b1d1d`, `#fbe4e4`, `#b86b6b` | text: 7.56:1 |
 | Items with white badge text: 1, 4, 5, 7, 9 | `#E12A39` `#7527A1` `#1F6FD1` `#14613B` `#7A4A2B` | text: at least 4.57:1 |
-| Items with dark badge text (`#1c2525`): 2, 3, 6, 8 | `#FFB407` `#89CA26` `#F2760C` `#17B8C9` | text: at least 5.50:1. As a line on white only 1.78:1 to 2.85:1, see STYLE-8. As the card's border on light grey from 1.19:1: decoration, the badge and the frames carry the colour |
+| Items with dark badge text (`#232323`): 2, 3, 6, 8 | `#FFB407` `#89CA26` `#F2760C` `#17B8C9` | text: at least 5.52:1. As a line on white only 1.78:1 to 2.85:1, see STYLE-8. As the card's border on light grey from 1.19:1: decoration, the badge and the frames carry the colour |
 
 Dark mode:
 
 | Use | Value | Contrast |
 |---|---|---|
-| Page background and inside of a card / fields and plain buttons | `#26272b` / `#383a3f` | |
-| Text / secondary text and placeholders | `#eee` / `#b8b8b8` | on the page 12.86:1 / 7.52:1, on a field 9.81:1 / 5.74:1 |
-| Text field and plain button border | `#8a8d94` | 4.49:1 on the page, 3.42:1 on a field |
+| Page background and inside of a card / fields and plain buttons | `#272727` / `#3a3a3a` | |
+| Text / secondary text and placeholders | `#eee` / `#b8b8b8` | on the page 12.88:1 / 7.53:1, on a field 9.80:1 / 5.73:1 |
+| Text field and plain button border | `#8d8d8d` | 4.50:1 on the page, 3.43:1 on a field |
 | Accent (buttons, focus), with `#1e1e1e` text / links | `#ececec` / `#f2f2f2` | text 14.11:1, link 13.33:1 |
 | Hover of every button, with `#111` text | `#ffa64d` | 9.72:1 |
 | Danger: text, background, border | `#f4b4b4`, `#3b1d1d`, `#a05555` | text 8.72:1 |
 | Item badge | the same colours and text as in light mode | text: at least 4.57:1 |
 | Card border, query box and visualisation border | the item colour, 55% mixed with white | at least 5.19:1 on a card |
-| Visualisation and the input of an empty item: paper / text | `#1b1c1f` / `#eee` | text 14.69:1 |
-| Visualisation: operators / field tags, NEAR and database names / term underline | `#9fb3ff` / `#a8a8a8` / `#6a6d73` | 8.41:1 / 7.17:1 / 3.28:1 on the paper |
-| Visualisation: quoted phrase, with `#eee` text | `#4a4c52` | text 7.40:1 |
+| Visualisation and the input of an empty item: paper / text | `#1c1c1c` / `#eee` | text 14.69:1 |
+| Visualisation: operators / field tags, NEAR and database names / term underline | `#9fb3ff` / `#a8a8a8` / `#6d6d6d` | 8.41:1 / 7.17:1 / 3.29:1 on the paper |
+| Visualisation: quoted phrase, with `#eee` text | `#4c4c4c` | text 7.40:1 |
 | Visualisation: hovered scope | the light mode's orange, with `#111` text | |
 | Marker of the current item or scope (every mode) | dashes in the item's colour on a white (`#fff`) line, 3px, with a glow. Around an item the dashes are slightly longer (9px, gaps 4px) | dashes: at least 3:1 on the white; the brightest colours are darkened for that |
 

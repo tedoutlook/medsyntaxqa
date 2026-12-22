@@ -870,7 +870,7 @@ test.describe('WORKSPACE style', () => {
 
     test('nine item colours that repeat, with readable badges', async ({page}) => {
         await openWorkspace(page, Array.from({length: 10}, (_, n) => ({title: 'T' + n, query: 'heart'})));
-        const dark = 'rgb(28, 37, 37)', white = 'rgb(255, 255, 255)';
+        const dark = 'rgb(35, 35, 35)', white = 'rgb(255, 255, 255)';
         const text = [white, dark, dark, white, white, dark, white, dark, white];
         // Item 10 has the colour of item 1 again.
         for (let n = 0; n < 10; n++) {
@@ -889,8 +889,8 @@ test.describe('WORKSPACE style', () => {
         await page.emulateMedia({colorScheme: 'dark'});
         await openHeaderSection(page);
         await page.getByLabel('Colours', {exact: true}).selectOption('system');
-        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
-        await expect(itemFrame(page, 0).locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
+        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(39, 39, 39)');
+        await expect(itemFrame(page, 0).locator('body')).toHaveCSS('background-color', 'rgb(39, 39, 39)');
 
         // Black paper, with white text and lighter syntax colours; a hovered scope keeps dark text on orange.
         const paper = 'rgb(0, 0, 0)';
@@ -898,7 +898,7 @@ test.describe('WORKSPACE style', () => {
         // Around it the lighter item colour of dark mode, faded towards a dark grey; the card's border
         // runs from the full item colour, as on the number badge, to the same faded colour.
         const lighter = `color-mix(in srgb, ${colors[0]} 55%, white)`; // --item-line of dark mode
-        const fadedDark = await fadedLine(page, lighter, '#1b1c1f');
+        const fadedDark = await fadedLine(page, lighter, '#1c1c1c');
         await expect(visual(page, 0)).toHaveCSS('border-top-color', fadedDark);
         await expectCardGradient(page, 0, colors[0], fadedDark);
         await expect(visual(page, 0).locator('.search-string')).toHaveCSS('background-color', paper);
@@ -954,7 +954,7 @@ test.describe('WORKSPACE colour switch', () => {
     async function expectTheme(page: Page, theme: string, count: number) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.locator('body')).toHaveCSS('background-color',
-            {light: 'rgb(211, 211, 211)', dark: 'rgb(38, 39, 43)', greyscale: 'rgb(211, 211, 211)'}[theme]!);
+            {light: 'rgb(211, 211, 211)', dark: 'rgb(39, 39, 39)', greyscale: 'rgb(211, 211, 211)'}[theme]!);
         for (const part of ['header', 'main', '#undo-toast']) {
             await expect(page.locator(part)).toHaveCSS('filter', theme === 'greyscale' ? 'grayscale(1)' : 'none');
         }
@@ -963,7 +963,7 @@ test.describe('WORKSPACE colour switch', () => {
             // In grey the item has the tinted background of its card in the WORKSPACE.
             const itemBackground = theme === 'greyscale'
                 ? await card(page, n).evaluate((element) => getComputedStyle(element).backgroundColor)
-                : theme === 'dark' ? 'rgb(38, 39, 43)' : 'rgb(211, 211, 211)';
+                : theme === 'dark' ? 'rgb(39, 39, 39)' : 'rgb(211, 211, 211)';
             await expect(itemFrame(page, n).locator('body')).toHaveCSS('background-color', itemBackground);
             await expect(visual(page, n)).toHaveCSS('background-color',
                 theme === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)');
