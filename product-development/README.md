@@ -23,5 +23,6 @@ Documents:
 - [WORKSPACE-IMPORT-EXPORT.md](WORKSPACE-IMPORT-EXPORT.md): requirements for exporting the WORKSPACE's queries to a CSV or JSON file and importing them (built).
 - [OFFLINE-CACHING.md](OFFLINE-CACHING.md): requirements and design for working offline with a service worker (built).
 - [ARCHITECTURE-PLAN.md](ARCHITECTURE-PLAN.md): the layered structure of the JavaScript (SOLID), its open points, and how both pages load their ES modules.
+- [COMPLEXITY-PLAN.md](COMPLEXITY-PLAN.md): a plan to bring the functions over the cognitive and cyclomatic limits of `npm run code-quality` back under them (not built).
 
 Note: only `site/` is published on GitHub Pages, so files here are not on the website. They are still visible to anyone who can see the repo, so don't put private or confidential material in this folder.

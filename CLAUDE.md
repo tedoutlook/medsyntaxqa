@@ -106,6 +106,7 @@ See `product-development/FEATURES.md` for the feature list and `product-developm
   - `WORKSPACE-MINIMAL-VIEW.md`: requirements for the WORKSPACE's minimal view (a Full · Minimal switch, `view=minimal` in the link). Built.
   - `WORKSPACE-HEADER-SECTION.md`: requirements for the WORKSPACE header's collapsible section "Links, colours, import/export & help". Built.
   - `OFFLINE-CACHING.md`: requirements for working offline with a service worker. Built.
+  - `COMPLEXITY-PLAN.md`: a plan to bring the functions over the cognitive and cyclomatic limits of `npm run code-quality` back under them, step by step. Not built.
   - `prototypes/`: throwaway prototypes, opened straight from disk. Not part of the site and not tested.
   - `external documents/`: source documents from outside the project. **Read-only.** See Conventions.
     - `Zoekstrategie Medsyntax Ted.docx`: a PubMed search strategy, the query used in `playwright/editor.spec.ts`.
