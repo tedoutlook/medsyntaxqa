@@ -24,6 +24,7 @@ setUpMenu();
 setUpColorMode();
 setUpHelpImage();
 // What follows each render of the visualisation, in this order. Only in an item: opened directly, nothing.
+/** @type {Array<() => void>} */
 const afterRender = [];
 editorHost.setUpItem(() => afterRender.push(updateQueryView, followRender, drawReferences, drawDatabaseFindings));
 setUpEditor({scopeEditMayStart, afterRender});

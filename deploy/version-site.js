@@ -20,12 +20,20 @@ const path = require('path');
 const SITE = path.join(__dirname, '..', 'site');
 const REMOVER = path.join(__dirname, '..', 'tools', 'remove-sw.js');
 
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function fail(message) {
     console.error('version-site: ' + message);
     process.exit(1);
 }
 
-// The HTML, CSS and JS files in a folder that are ours: not those in third-party/.
+/**
+ * The HTML, CSS and JS files in a folder that are ours: not those in third-party/.
+ * @param {string} folder
+ * @returns {string[]}
+ */
 function ownFiles(folder) {
     return fs.readdirSync(folder, {withFileTypes: true}).flatMap(entry => {
         const file = path.join(folder, entry.name);
@@ -36,6 +44,10 @@ function ownFiles(folder) {
 
 // Only quoted paths (attributes, url("…") and strings), so comments and links to other sites stay as they are.
 // Of the links to index.html only that of an item (?ws=).
+/**
+ * @param {string} text
+ * @param {string} version
+ */
 function withVersion(text, version) {
     return text
         .replace(/(["'`](?:\.{1,2}\/)*)scripts\//g, `$1scripts-${version}/`)
@@ -43,7 +55,11 @@ function withVersion(text, version) {
         .replace(/(["'`](?:\.{1,2}\/)*index)\.html(?=\?ws=)/g, `$1-${version}.html`);
 }
 
-// The local files that a file loads: href, src and url("…") in HTML and CSS, imports in modules.
+/**
+ * The local files that a file loads: href, src and url("…") in HTML and CSS, imports in modules.
+ * @param {string} file
+ * @param {string} text
+ */
 function localReferences(file, text) {
     const pattern = file.endsWith('.js')
         ? /^\s*(?:import\s*|(?:import|export)\b[^'"`;]*?\bfrom\s*)["']([^"']+)["']/gm
@@ -56,6 +72,11 @@ function localReferences(file, text) {
 
 // What would break the published site: a missing file, a path that would not work under a sub-path, or items that
 // don't load the EDITOR of their own version.
+/**
+ * @param {string} output
+ * @param {string} version
+ * @returns {string[]}
+ */
 function problems(output, version) {
     const files = ownFiles(output).map(file => ({file, text: fs.readFileSync(file, 'utf8')}));
     const found = files.flatMap(({file, text}) => localReferences(file, text).flatMap(reference => {
@@ -72,6 +93,11 @@ function problems(output, version) {
 
 // The service worker caches what its list says: a missing file stops its install, and a file that isn't listed isn't
 // there offline.
+/**
+ * @param {string} output
+ * @param {string} version
+ * @returns {string[]}
+ */
 function serviceWorkerProblems(output, version) {
     const text = fs.readFileSync(path.join(output, 'sw.js'), 'utf8');
     // The way out (tools/remove-sw.js, copied over sw.js): it caches nothing, so it has no version and no list.

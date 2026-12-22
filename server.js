@@ -14,6 +14,7 @@ const ROOT = path.resolve(process.env.SITE_ROOT || path.join(__dirname, 'site'))
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '127.0.0.1';
 
+/** @type {Record<string, string>} */
 const MIME = {
     '.html': 'text/html; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
@@ -30,6 +31,12 @@ const MIME = {
     '.woff2': 'font/woff2',
 };
 
+/**
+ * @param {import('http').ServerResponse} res
+ * @param {number} status
+ * @param {string} body
+ * @param {string} [type]
+ */
 function send(res, status, body, type = 'text/plain; charset=utf-8') {
     res.writeHead(status, {'Content-Type': type, 'Cache-Control': 'no-store'});
     res.end(body);
@@ -42,7 +49,8 @@ const server = http.createServer((req, res) => {
 
     let pathname;
     try {
-        pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+        // A request to a server always has a URL.
+        pathname = decodeURIComponent(new URL(/** @type {string} */ (req.url), 'http://localhost').pathname);
     } catch {
         return send(res, 400, 'Bad Request');
     }

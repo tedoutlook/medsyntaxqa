@@ -11,6 +11,9 @@ import {MedsyntaxDatabases} from '../site/scripts/databases.js';
 import {findReferences} from '../site/scripts/references.js';
 import {databaseResult, expectedDatabaseResult, expectedPart} from './cases/results.js';
 
+/** @import {DatabaseCase} from './cases/results.js' */
+
+/** @type {DatabaseCase[]} */
 const cases = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'cases/databases.json'), 'utf8'));
 
 for (const one of cases) {

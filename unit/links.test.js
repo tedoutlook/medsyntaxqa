@@ -8,16 +8,25 @@ import test from 'node:test';
 import LZString from '../site/scripts/third-party/lzstring.js';
 import {MedsyntaxUrlState} from '../site/scripts/infra/url-state.js';
 import {MedsyntaxLinkState} from '../site/scripts/editor/link-state.js';
+import {asHost, asWindow} from './fakes.js';
 
 globalThis.LZString = LZString;
 
+/**
+ * @typedef {object} FrozenLinks cases/links.json
+ * @property {{name: string, link: string, title: string, query: string}[]} editor
+ * @property {{name: string, link: string, items: {title: string, query: string}[], database: string | null,
+ *     view: string}[]} workspace
+ */
+
+/** @type {FrozenLinks} */
 const cases = JSON.parse(readFileSync(new URL('./cases/links.json', import.meta.url), 'utf8'));
 
 for (const {name, link, title, query} of cases.editor) {
     test(`EDITOR link: ${name}`, () => {
         const {href, search, hash} = new URL(link, 'http://host/index.html');
         const win = {location: {href, search, hash}};
-        const linkState = MedsyntaxLinkState.create(win, {});
+        const linkState = MedsyntaxLinkState.create(asWindow(win), asHost({}));
         assert.equal(linkState.read('querytitle'), title);
         assert.equal(linkState.read('query'), query);
     });

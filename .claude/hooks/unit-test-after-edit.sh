@@ -1,7 +1,8 @@
 #!/bin/sh
 # PostToolUse hook (Edit|Write): runs the unit tests (npm run unit-test) after
 # Claude changes a file they can catch: site/ (not scripts/third-party/), unit/,
-# deploy/ or tools/remove-sw.js.
+# deploy/, tools/, types/, server.js, playwright.config.js or a tsconfig (the type
+# check, unit/typecheck.test.js, covers all of these).
 # Silent when they pass. When they fail, it exits 2, so Claude gets the output
 # and fixes it in the same turn. Registered in .claude/settings.json.
 
@@ -15,7 +16,7 @@ root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 
 case "${file#"$root"/}" in
     site/scripts/third-party/*) exit 0 ;;
-    site/*|unit/*|deploy/*|tools/remove-sw.js) ;;
+    site/*|unit/*|deploy/*|tools/*|types/*|server.js|playwright.config.js|tsconfig*.json) ;;
     *) exit 0 ;;
 esac
 

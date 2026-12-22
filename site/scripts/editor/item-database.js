@@ -10,18 +10,30 @@ import {findReferences} from '../references.js';
 import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
 import {editorHost} from './editor.js';
 
+/**
+ * @import {DatabaseFinding} from '../databases.js'
+ * @import {Finding} from '../core/rules/index.js'
+ */
+
 // The id of the WORKSPACE's database, or null: no database, no checks (also before itemState arrives).
+/** @type {string | null} */
 export let itemDatabase = null;
 
 // What else follows a change of database: the references (main.js passes drawReferences of item-references.js, which
 // imports this module, so it can't be imported here). Set in setUpItemDatabase.
+/** @type {() => void} */
 let afterDatabaseChange = () => {};
 
 // One warning per kind of finding, after the EDITOR's own warnings.
 const databaseWarnings = document.createElement('div');
 
 // "message …text before [spot] text after…" with the spot marked, and the number of them if there are more.
-function databaseWarning({key, text, at, count}) {
+/**
+ * @param {Finding} finding A finding of the database rule.
+ * @returns {HTMLParagraphElement}
+ */
+function databaseWarning(finding) {
+    const {key, text, at, count} = /** @type {Finding & DatabaseFinding} */ (finding);
     const warning = document.createElement('p');
     warning.className = 'warning-medsyntax warning-database';
     warning.dataset.finding = key;
@@ -40,8 +52,9 @@ function databaseWarning({key, text, at, count}) {
     return warning;
 }
 
+/** Shows the database warnings of the query. */
 export function drawDatabaseFindings() {
-    const query = document.getElementById('query-input1').value;
+    const query = /** @type {HTMLTextAreaElement} */ (document.getElementById('query-input1')).value;
     const references = findReferences(query, MedsyntaxDatabases.referencePrefix(itemDatabase));
     const found = MedsyntaxRules.check({text: query, database: itemDatabase, references}, 'database');
     databaseWarnings.replaceChildren(...found.map(databaseWarning));
@@ -51,6 +64,10 @@ export function drawDatabaseFindings() {
 // A database (id or null) from the WORKSPACE: in itemState, or at once when it renumbers this item's references
 // (renumberItemReferences). Which words are references can change with it (Ovid: 1, EBSCO: S1).
 // A change of database in the WORKSPACE is timed until here, also when it was this one already (timing-marks.js).
+/**
+ * The item's database changed (or not).
+ * @param {string | null} database A databases.js id, or null.
+ */
 export function setItemDatabase(database) {
     if (database !== itemDatabase) {
         itemDatabase = database;
@@ -62,6 +79,10 @@ export function setItemDatabase(database) {
 }
 
 // Only in an item (hosts/workspace-host.js). afterDatabaseChange: what else follows a change of database.
+/**
+ * Only in an item: the database warnings.
+ * @param {{afterDatabaseChange: () => void}} options
+ */
 export const setUpItemDatabase = ({afterDatabaseChange: followUp}) => editorHost.setUpItem(() => {
     afterDatabaseChange = followUp;
     databaseWarnings.id = 'warnings-database';

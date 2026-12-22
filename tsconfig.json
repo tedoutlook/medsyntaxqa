@@ -1,0 +1,5 @@
+{
+    // For editors: the two type checks (npm run typecheck runs them). See tsconfig.site.json and tsconfig.node.json.
+    "files": [],
+    "references": [{"path": "./tsconfig.site.json"}, {"path": "./tsconfig.node.json"}]
+}

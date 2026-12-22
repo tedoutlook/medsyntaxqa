@@ -14,9 +14,14 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {limits, measureFolder, metricNames, overLimits, summarise} from './metrics.mjs';
 
+/** @import {FunctionMetrics, MetricName} from './metrics.mjs' */
+/** @typedef {ReturnType<typeof summarise>} Summary */
+
 const folder = 'site/scripts';
 
+/** @param {string[]} argv */
 function parseArgs(argv) {
+    /** @type {{compare: string | null, top: number, json: boolean}} */
     const options = {compare: null, top: 10, json: false};
     for (let i = 0; i < argv.length; i++) {
         if (argv[i] === '--compare') {
@@ -32,9 +37,12 @@ function parseArgs(argv) {
     return options;
 }
 
-const git = (...args) => execFileSync('git', args, {encoding: 'utf8'}).trim();
+const git = (/** @type {string[]} */ ...args) => execFileSync('git', args, {encoding: 'utf8'}).trim();
 
-// site/scripts/ as it is at a commit, measured from a temporary copy.
+/**
+ * site/scripts/ as it is at a commit, measured from a temporary copy.
+ * @param {string} ref
+ */
 function measureAt(ref) {
     const dir = mkdtempSync(join(tmpdir(), 'code-quality-'));
     try {
@@ -49,18 +57,29 @@ function measureAt(ref) {
     }
 }
 
-const key = (f) => `${f.file}::${f.name}`;
+const key = (/** @type {FunctionMetrics} */ f) => `${f.file}::${f.name}`;
 
-// What changed between two measurements, matched by file and name (not by line).
+/**
+ * A function whose metrics changed: [before, after] per metric.
+ * @typedef {{file: string, name: string, line: number} & Record<MetricName, [number, number]>} ChangedFunction
+ */
+
+/**
+ * What changed between two measurements, matched by file and name (not by line).
+ * @param {FunctionMetrics[]} before
+ * @param {FunctionMetrics[]} after
+ */
 export function compare(before, after) {
     const old = new Map(before.map((f) => [key(f), f]));
     const now = new Map(after.map((f) => [key(f), f]));
+    /** @type {ChangedFunction[]} */
     const changed = [];
     for (const [k, f] of now) {
         const was = old.get(k);
         if (was && metricNames.some((metric) => was[metric] !== f[metric])) {
             changed.push({file: f.file, name: f.name, line: f.line,
-                ...Object.fromEntries(metricNames.map((metric) => [metric, [was[metric], f[metric]]]))});
+                .../** @type {Record<MetricName, [number, number]>} */ (
+                    Object.fromEntries(metricNames.map((metric) => [metric, [was[metric], f[metric]]])))});
         }
     }
     return {
@@ -70,28 +89,35 @@ export function compare(before, after) {
     };
 }
 
-const number = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const number = (/** @type {number} */ n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
+/** @param {Array<Array<string | number>>} rows */
 function table(rows) {
     const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => String(row[column]).length)));
     return rows.map((row) => row.map((cell, column) => column < 2
         ? String(cell).padEnd(widths[column]) : String(cell).padStart(widths[column])).join('  ')).join('\n');
 }
 
-const functionRow = (f) => [f.file + ':' + f.line, f.name, ...metricNames.map((metric) => f[metric])];
+const functionRow = (/** @type {FunctionMetrics} */ f) => [f.file + ':' + f.line, f.name, ...metricNames.map((metric) => f[metric])];
 const header = ['where', 'function', ...metricNames];
 
+/**
+ * @param {Summary} summary
+ * @param {Summary | null} before
+ */
 function summaryTable(summary, before) {
+    /** @type {Array<Array<string | number>>} */
     const rows = [['', '', 'total', 'mean', 'median', 'max', `over limit`, 'limit']];
     for (const metric of metricNames) {
         const s = summary[metric];
-        const delta = (field) => (before ? ` (${signed(s[field] - before[metric][field])})` : '');
+        const delta = (/** @type {keyof Summary[MetricName]} */ field) => (before ? ` (${signed(s[field] - before[metric][field])})` : '');
         rows.push([metric, '', number(s.total) + delta('total'), number(s.mean) + delta('mean'),
             number(s.median), number(s.max) + delta('max'), s.overLimit + delta('overLimit'), limits[metric]]);
     }
     return table(rows);
 }
 
+/** @param {number} n */
 function signed(n) {
     const text = number(Math.abs(n));
     return n > 0 ? `+${text}` : n < 0 ? `-${text}` : '±0';
@@ -135,7 +161,8 @@ function main() {
                 ...metricNames.map((metric) => f[metric][0] === f[metric][1]
                     ? f[metric][1] : `${f[metric][0]}→${f[metric][1]}`)])]));
         }
-        for (const [label, list] of [['New', changes.added], ['Removed', changes.removed]]) {
+        for (const [label, list] of /** @type {Array<[string, FunctionMetrics[]]>} */ (
+            [['New', changes.added], ['Removed', changes.removed]])) {
             if (list.length) {
                 console.log(`\n${label}:`);
                 console.log(table([header, ...list.map(functionRow)]));

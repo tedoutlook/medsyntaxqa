@@ -25,18 +25,50 @@
 import {MedsyntaxLinkState} from '../editor/link-state.js';
 import {MedsyntaxTimingMarks} from '../infra/timing-marks.js';
 
+/**
+ * @import {ItemCalls} from '../infra/direct-calls.js'
+ * @import {ToWorkspacePayloads, ToWorkspaceType} from '../infra/protocol.js'
+ */
+
+/**
+ * Where the EDITOR runs: the interface of both hosts (the list above).
+ * @typedef {object} EditorHost
+ * @property {(latest?: URLSearchParams | null) => URLSearchParams} linkParams
+ * @property {(queryParams: URLSearchParams) => void} saveLink
+ * @property {() => void} flushLink
+ * @property {() => void} replaceStartLink
+ * @property {() => void} dropPendingLink
+ * @property {(restore: () => void) => void} onHistoryChange
+ * @property {(editing: boolean) => void} reportEditMode
+ * @property {<T extends ToWorkspaceType>(type: T, payload: ToWorkspacePayloads[T]) => void} send
+ * @property {() => boolean} otherScopeEditIsOpen
+ * @property {() => void} askBeforeScopeEdit
+ * @property {(calls: Omit<ItemCalls, 'queryString'>) => void} offerItemCalls
+ * @property {() => void} startUp
+ * @property {(setup: () => void) => void} setUpItem
+ * @property {(setup: () => void) => void} setUpStandalone
+ */
+
 export const MedsyntaxStandaloneHost = (() => {
     // Not on every key: Safari allows 100 history changes in 10 seconds, and each step would be a Back step.
     // The link is written after this pause in typing, as one history entry: one Back step.
     const linkPause = 200;
 
+    /**
+     * The host of an EDITOR opened directly in win.
+     * @param {Window} win
+     * @returns {EditorHost}
+     */
     function create(win) {
         // The link to write: its path and its state after the #, without a query string
+        /** @type {string | null} */
         let pendingLink = null;
-        let linkTimer = null;
+        /** @type {number | undefined} */
+        let linkTimer;
         // The link shown last (opened, written or restored), and the one a popstate restored whose hashchange still
         // follows (onHistoryChange)
         let shownHref = win.location.href;
+        /** @type {string | null} */
         let restoredHref = null;
 
         function writeLink() {
@@ -50,7 +82,7 @@ export const MedsyntaxStandaloneHost = (() => {
                 return;
             }
             try {
-                win.history.pushState(null, null, pendingLink);
+                win.history.pushState(null, '', pendingLink);
                 pendingLink = null;
                 shownHref = win.location.href;
                 MedsyntaxTimingMarks.end(win, 'link');
@@ -60,6 +92,7 @@ export const MedsyntaxStandaloneHost = (() => {
             }
         }
 
+        /** @type {EditorHost} */
         const host = {
             // The link can be behind (writeLink): start from the last state.
             linkParams(latest) {
@@ -78,7 +111,7 @@ export const MedsyntaxStandaloneHost = (() => {
                 MedsyntaxTimingMarks.cancel(win, 'link');
                 if (pendingLink !== null) {
                     try {
-                        win.history.replaceState(null, null, pendingLink);
+                        win.history.replaceState(null, '', pendingLink);
                         shownHref = win.location.href;
                     } catch (error) {
                         // refused: the link stays as it was opened
@@ -95,6 +128,7 @@ export const MedsyntaxStandaloneHost = (() => {
             // that differs only after the # loads no page: its hashchange (with popstate, in most browsers) shows it.
             // Our own changes (pushState, replaceState) fire neither.
             onHistoryChange(restore) {
+                /** @param {string} href */
                 const hashOf = (href) => new URL(href).hash;
                 win.addEventListener('popstate', () => {
                     const href = win.location.href;

@@ -2,12 +2,15 @@
 // takes the worker's place in every browser, deletes its caches and unregisters itself. The pages keep registering it,
 // which does no harm. It has no fetch handler, so everything comes from the network again.
 
-self.addEventListener('install', () => self.skipWaiting());
+/** self, as the service worker it is (types/service-worker.d.ts). */
+const worker = /** @type {ServiceWorkerScope & typeof self} */ (/** @type {unknown} */ (self));
 
-self.addEventListener('activate', (event) => {
-    event.waitUntil((async () => {
+worker.addEventListener('install', () => worker.skipWaiting());
+
+worker.addEventListener('activate', (event) => {
+    /** @type {ExtendableEvent} */ (event).waitUntil((async () => {
         const names = (await caches.keys()).filter((name) => name.startsWith('medsyntax-'));
         await Promise.all(names.map((name) => caches.delete(name)));
-        await self.registration.unregister();
+        await worker.registration.unregister();
     })());
 });

@@ -22,15 +22,45 @@
 
 import {MedsyntaxRules} from '../core/rules/index.js';
 
+/** @import {Finding} from '../core/rules/index.js' */
+
+/**
+ * What create needs (the list above).
+ * @typedef {object} ScopeEditorOptions
+ * @property {HTMLElement} target
+ * @property {(scope: JQuery) => boolean} mayStart
+ * @property {(query: string) => void} onConfirm
+ * @property {() => void} onCancel
+ * @property {(editing: boolean) => void} onEditMode
+ */
+/**
+ * The scope editor (the list above).
+ * @typedef {object} ScopeEditor
+ * @property {() => void} enableHover
+ * @property {(scope: JQuery) => boolean} start
+ * @property {() => boolean} confirm
+ * @property {() => void} cancel
+ * @property {() => HTMLTextAreaElement | null} input
+ * @property {() => boolean} isBlank
+ * @property {(text: string) => HTMLTextAreaElement} createInput
+ */
+
 export const MedsyntaxScopeEditor = (() => {
+    /**
+     * Size a textarea, also the query box.
+     * @param {HTMLTextAreaElement} element
+     * @param {boolean} [updateHeight]
+     * @param {number} [targetWidth] The width of the visualisation; without it, the window's.
+     */
     function fitTextarea(element, updateHeight, targetWidth) {
         element.style.height = "50px";
-        if (targetWidth > 0) {
+        if ((targetWidth ?? 0) > 0) {
+            const width = /** @type {number} */ (targetWidth);
             if (bracketAncestorCount(element) > 0) {
-                element.style.width = (targetWidth) - (bracketAncestorCount(element) * 25) + "px";
+                element.style.width = (width) - (bracketAncestorCount(element) * 25) + "px";
             }
         } else {
-            element.style.width = ($(window).width() - 200) + "px";
+            element.style.width = (/** @type {number} */ ($(window).width()) - 200) + "px";
         }
         if (updateHeight) {
             element.style.height = "1px";
@@ -38,8 +68,10 @@ export const MedsyntaxScopeEditor = (() => {
         }
     }
 
+    /** @param {HTMLElement} element */
     function bracketAncestorCount(element) {
         // number of brackets in ancestors
+        /** @type {HTMLElement[]} */
         let nodes = [];
         let element1 = element;
         nodes.push(element1);
@@ -52,23 +84,33 @@ export const MedsyntaxScopeEditor = (() => {
         return nodes.length;
     }
 
-    // The alert for a finding that keeps a scope edit from being accepted
+    /**
+     * The alert for a finding that keeps a scope edit from being accepted
+     * @param {Finding} finding
+     */
     function problemMessage(finding) {
-        const problem = {
+        const problem = /** @type {Record<string, () => string>} */ ({
             'quotes': () => 'number of ' + finding.quote + ' error',
             'round-brackets': () => '( or ) bracket error',
             'square-brackets': () => '[ or ] bracket error',
-        }[finding.rule]();
+        })[finding.rule]();
         return problem + ': please fix before pressing Enter';
     }
 
+    /**
+     * The scope editor of a visualisation.
+     * @param {ScopeEditorOptions} options
+     * @returns {ScopeEditor}
+     */
     function create({target, mayStart, onConfirm, onCancel, onEditMode}) {
         // The width of the visualisation when the last edit started, for the size of the dynamic input
+        /** @type {number | undefined} */
         let targetWidth;
 
         function enableHover() {
+            /** @type {HTMLElement | null | undefined} */
             let elementForHover;
-            $(target).find('.search-string div').mousemove(function () {
+            $(target).find('.search-string div').mousemove(/** @this {HTMLElement} */ function () {
                 if (elementForHover !== this) {
                     if ($(this).hasClass('hover')) {
                         return false;
@@ -84,6 +126,7 @@ export const MedsyntaxScopeEditor = (() => {
 
         // Determine edit scope: a bracketed part on its own, or else the part with its neighbours on both sides, up to
         // the nearest bracketed ones
+        /** @param {HTMLElement} element */
         function makeEditScope(element) {
             $(target).find('div').removeClass('hover').off('mousedown');
 
@@ -96,15 +139,21 @@ export const MedsyntaxScopeEditor = (() => {
             scope.addClass('hover').mousedown(hoverMouseDown);
         }
 
-        // Start edit on mouse down method
+        /**
+         * Start edit on mouse down method
+         * @param {JQuery.TriggeredEvent} event
+         */
         function hoverMouseDown(event) {
             event.preventDefault();
             start($(".hover"));
         }
 
-        // The open dynamic input, or null. Also that of an empty item (item.js).
+        /**
+         * The open dynamic input, or null. Also that of an empty item (item.js).
+         * @returns {HTMLTextAreaElement | null}
+         */
         function input() {
-            return document.getElementById('dynamic-input');
+            return /** @type {HTMLTextAreaElement | null} */ (document.getElementById('dynamic-input'));
         }
 
         function isBlank() {
@@ -112,6 +161,10 @@ export const MedsyntaxScopeEditor = (() => {
             return Boolean(open && open.classList.contains('empty-query-input') && open.value.trim() === '');
         }
 
+        /**
+         * @param {JQuery} scope
+         * @returns {boolean}
+         */
         function start(scope) {
             if (!mayStart(scope)) {
                 return false;
@@ -128,6 +181,10 @@ export const MedsyntaxScopeEditor = (() => {
             return true;
         }
 
+        /**
+         * @param {string} text
+         * @returns {HTMLTextAreaElement}
+         */
         function createInput(text) {
             const newInput = document.createElement('textarea');
             newInput.id = 'dynamic-input';
@@ -151,7 +208,7 @@ export const MedsyntaxScopeEditor = (() => {
                 return false;
             }
             const emptyItem = $("#dynamic-input").hasClass('empty-query-input');
-            const dyText = $("#dynamic-input").val();
+            const dyText = /** @type {string} */ ($("#dynamic-input").val());
             $("#dynamic-input").val(dyText.replace(/\n/g, ' '));
             // As text, never as HTML: it can come from a shared link
             $("#dynamic-input").append($('<div id="entered-text">').text(" " + $("#dynamic-input").val() + " "));

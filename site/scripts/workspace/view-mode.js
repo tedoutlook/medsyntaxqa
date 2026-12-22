@@ -6,12 +6,14 @@
 
 const viewModes = ['full', 'minimal'];
 
+/** @returns {'full' | 'minimal'} */
 function viewFromLink() {
     const view = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('view')
         ?? new URLSearchParams(window.location.search).get('view');
     return view === 'minimal' ? 'minimal' : 'full';
 }
 
+/** @type {string} */
 let viewMode = viewFromLink();
 
 function applyView() {
@@ -25,7 +27,9 @@ function applyView() {
 applyView();
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('input[name="view-mode"]').forEach((radio) => {
+    /** @type {NodeListOf<HTMLInputElement>} */
+    const radios = document.querySelectorAll('input[name="view-mode"]');
+    radios.forEach((radio) => {
         radio.checked = radio.value === viewMode;
     });
 });

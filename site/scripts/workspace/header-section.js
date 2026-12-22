@@ -7,6 +7,10 @@ const headerSectionKey = 'medsyntaxqa-header-section';
 // The help disclosures in the section, by class: their own storage keys.
 const headerHelpKeys = {'keys-help': 'medsyntaxqa-header-keys', 'scope-manual': 'medsyntaxqa-header-scope-manual'};
 
+/**
+ * @param {string} key
+ * @returns {boolean}
+ */
 function storedOpen(key) {
     try {
         return localStorage.getItem(key) === 'open';
@@ -15,6 +19,10 @@ function storedOpen(key) {
     }
 }
 
+/**
+ * @param {string} key
+ * @param {boolean} open
+ */
 function storeOpen(key, open) {
     try {
         localStorage.setItem(key, open ? 'open' : 'closed');
@@ -23,6 +31,7 @@ function storeOpen(key, open) {
     }
 }
 
+/** @param {boolean} open */
 function applyHeaderSection(open) {
     if (open) {
         document.documentElement.dataset.headerSection = 'open';
@@ -39,6 +48,7 @@ function headerSectionIsOpen() {
     return document.documentElement.dataset.headerSection === 'open';
 }
 
+/** @param {boolean} open */
 function setHeaderSection(open) {
     storeOpen(headerSectionKey, open);
     applyHeaderSection(open);
@@ -47,8 +57,9 @@ function setHeaderSection(open) {
 applyHeaderSection(storedOpen(headerSectionKey));
 
 document.addEventListener('DOMContentLoaded', () => {
-    const toggle = document.getElementById('header-section-toggle');
-    const content = document.getElementById('header-section-content');
+    // Both in the WORKSPACE's page, which has been parsed now.
+    const toggle = /** @type {HTMLElement} */ (document.getElementById('header-section-toggle'));
+    const content = /** @type {HTMLElement} */ (document.getElementById('header-section-content'));
     applyHeaderSection(headerSectionIsOpen());
     toggle.addEventListener('click', () => setHeaderSection(!headerSectionIsOpen()));
 
@@ -64,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     Object.entries(headerHelpKeys).forEach(([className, key]) => {
-        const details = content.querySelector('details.' + className);
+        const details = /** @type {HTMLDetailsElement} */ (content.querySelector('details.' + className));
         details.open = storedOpen(key);
         details.addEventListener('toggle', () => storeOpen(key, details.open));
     });

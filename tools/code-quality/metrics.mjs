@@ -31,23 +31,43 @@ import {join, relative, sep} from 'node:path';
 // threshold, and the defaults of common linters for nesting depth and number of returns.
 export const limits = {cognitive: 15, cyclomatic: 10, npath: 200, nesting: 4, exits: 4};
 
+/** @typedef {keyof typeof limits} MetricName */
+
+/** The names of the metrics, in the order they are reported. @type {MetricName[]} */
 export const metricNames = ['cognitive', 'cyclomatic', 'npath', 'nesting', 'exits'];
+
+/**
+ * A function as this file measures it: a node that has parameters and (mostly) a body.
+ * @typedef {ts.FunctionDeclaration | ts.MethodDeclaration | ts.FunctionExpression | ts.ArrowFunction
+ *     | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration | ts.ConstructorDeclaration} FunctionNode
+ */
+/** What is measured: a function, or a module's top-level code (its source file). @typedef {ts.SourceFile | FunctionNode} Unit */
+/** The value of each metric. @typedef {Record<MetricName, number>} Metrics */
+/**
+ * The metrics of one function, with where it is: its file, its qualified name, its first line and its length.
+ * @typedef {{file: string, name: string, line: number, lines: number} & Metrics} FunctionMetrics
+ */
 
 const K = ts.SyntaxKind;
 const logicalOperators = new Set([K.AmpersandAmpersandToken, K.BarBarToken, K.QuestionQuestionToken]);
 const logicalAssignments = new Set([K.AmpersandAmpersandEqualsToken, K.BarBarEqualsToken,
     K.QuestionQuestionEqualsToken]);
 
-const isFunction = (node) => ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)
+const isFunction = (/** @type {ts.Node} */ node) => ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)
     || ts.isFunctionExpression(node) || ts.isArrowFunction(node) || ts.isGetAccessorDeclaration(node)
     || ts.isSetAccessorDeclaration(node) || ts.isConstructorDeclaration(node);
 
-const isLoop = (node) => ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node)
+const isLoop = (/** @type {ts.Node} */ node) => ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node)
     || ts.isWhileStatement(node) || ts.isDoStatement(node);
 
+/**
+ * @param {ts.Node} node
+ * @returns {node is ts.BinaryExpression}
+ */
 const isLogical = (node) => ts.isBinaryExpression(node)
     && (logicalOperators.has(node.operatorToken.kind) || logicalAssignments.has(node.operatorToken.kind));
 
+/** @param {ts.Node} node */
 function skipParentheses(node) {
     let up = node.parent;
     while (up && ts.isParenthesizedExpression(up)) {
@@ -56,7 +76,11 @@ function skipParentheses(node) {
     return up;
 }
 
-// The name of a function, or null if it is anonymous.
+/**
+ * The name of a function, or null if it is anonymous.
+ * @param {FunctionNode} node
+ * @returns {string | null}
+ */
 function nameOf(node) {
     if (ts.isConstructorDeclaration(node)) {
         return 'constructor';
@@ -79,14 +103,18 @@ function nameOf(node) {
     return null;
 }
 
-const isNamedFunction = (node) => isFunction(node) && nameOf(node) !== null;
+const isNamedFunction = (/** @type {ts.Node} */ node) => isFunction(node) && nameOf(node) !== null;
 
-// `const X = (() => {…})()`: the variable the result of an anonymous IIFE is assigned to.
+/**
+ * `const X = (() => {…})()`: the variable the result of an anonymous IIFE is assigned to.
+ * @param {ts.Node} node
+ */
 function iifeHolder(node) {
     const call = skipParentheses(node);
     if (!call || !ts.isCallExpression(call)) {
         return null;
     }
+    /** @type {ts.Expression} */
     let callee = call.expression;
     while (ts.isParenthesizedExpression(callee)) {
         callee = callee.expression;
@@ -95,10 +123,14 @@ function iifeHolder(node) {
     return holder && ts.isVariableDeclaration(holder) ? holder.name.getText() : null;
 }
 
-// A function's name with the names it sits in: `MedsyntaxProtocol.post`, `extract.walk`.
+/**
+ * A function's name with the names it sits in: `MedsyntaxProtocol.post`, `extract.walk`.
+ * @param {FunctionNode} node
+ */
 function qualifiedName(node) {
     const parts = [nameOf(node)];
     for (let up = node.parent; up && !ts.isSourceFile(up); up = up.parent) {
+        /** @type {string | null} */
         let part = null;
         if (isFunction(up)) {
             part = nameOf(up) ?? iifeHolder(up);
@@ -117,10 +149,17 @@ function qualifiedName(node) {
 
 // --- Cognitive, cyclomatic, nesting and exits: one walk over a function's own code
 
+/** @param {Unit} unit */
 function walkMetrics(unit) {
     const m = {cognitive: 0, cyclomatic: 1, nesting: 0, exits: 0};
 
-    // nest: SonarSource's nesting level; depth: the stack for the nesting metric; inLambda: inside a callback.
+    /**
+     * nest: SonarSource's nesting level; depth: the stack for the nesting metric; inLambda: inside a callback.
+     * @param {ts.Node} node
+     * @param {number} nest
+     * @param {number} depth
+     * @param {boolean} inLambda
+     */
     function walk(node, nest, depth, inLambda) {
         if (isFunction(node)) {
             if (isNamedFunction(node)) {
@@ -173,6 +212,13 @@ function walkMetrics(unit) {
         ts.forEachChild(node, (child) => walk(child, nest, depth, inLambda));
     }
 
+    /**
+     * @param {ts.IfStatement} node
+     * @param {number} nest
+     * @param {number} depth
+     * @param {boolean} inLambda
+     * @param {boolean} isElseIf
+     */
     function walkIf(node, nest, depth, inLambda, isElseIf) {
         m.cognitive += isElseIf ? 1 : 1 + nest;
         m.cyclomatic += 1;
@@ -206,9 +252,11 @@ function walkMetrics(unit) {
 
 // Whether a `break` in node leaves node itself: an unlabelled one that isn't inside a loop or switch of its own, or
 // one to a label that isn't inside node.
+/** @param {ts.Node} node */
 function containsBreak(node) {
+    /** @type {Set<string>} */
     const innerLabels = new Set();
-    (function collect(n) {
+    (function collect(/** @type {ts.Node} */ n) {
         if (isFunction(n)) {
             return;
         }
@@ -218,7 +266,7 @@ function containsBreak(node) {
         ts.forEachChild(n, collect);
     })(node);
     let found = false;
-    (function look(n, inner) {
+    (function look(/** @type {ts.Node} */ n, /** @type {boolean} */ inner) {
         if (found || isFunction(n)) {
             return;
         }
@@ -233,9 +281,13 @@ function containsBreak(node) {
 }
 
 // A condition that is always true: `true` or a number other than 0.
-const alwaysTrue = (node) => !node || node.kind === K.TrueKeyword
+const alwaysTrue = (/** @type {ts.Expression | undefined} */ node) => !node || node.kind === K.TrueKeyword
     || (ts.isNumericLiteral(node) && Number(node.text) !== 0);
 
+/**
+ * @param {ts.Node | undefined} node
+ * @returns {boolean}
+ */
 function alwaysEnds(node) {
     if (!node) {
         return false;
@@ -272,8 +324,13 @@ function alwaysEnds(node) {
 
 // --- NPath
 
+/** @param {Unit} unit */
 function npathOf(unit) {
-    // The paths through an expression (or any node that isn't a statement handled below).
+    /**
+     * The paths through an expression (or any node that isn't a statement handled below).
+     * @param {ts.Node | undefined} node
+     * @returns {number}
+     */
     function expression(node) {
         if (!node) {
             return 1;
@@ -282,7 +339,9 @@ function npathOf(unit) {
             if (isNamedFunction(node)) {
                 return 1;
             }
-            return ts.isBlock(node.body) ? statement(node.body) : expression(node.body);
+            // An anonymous function (a function expression or an arrow function) always has a body.
+            const body = /** @type {ts.ConciseBody} */ (node.body);
+            return ts.isBlock(body) ? statement(body) : expression(body);
         }
         if (ts.isConditionalExpression(node)) {
             return condition(node.condition) + expression(node.whenTrue) + expression(node.whenFalse);
@@ -301,15 +360,20 @@ function npathOf(unit) {
     }
 
     // What a condition adds: its logical operators (and the paths of anything else in it).
-    const condition = (node) => (node ? expression(node) - 1 : 0);
+    const condition = (/** @type {ts.Expression | undefined} */ node) => (node ? expression(node) - 1 : 0);
 
-    const sequence = (statements) => statements.reduce((paths, s) => paths * statement(s), 1);
+    const sequence = (/** @type {ts.NodeArray<ts.Statement>} */ statements) => statements.reduce((paths, s) => paths * statement(s), 1);
 
+    /** @param {ts.Node} node */
     function isStatement(node) {
         return ts.isBlock(node) || ts.isIfStatement(node) || isLoop(node) || ts.isSwitchStatement(node)
             || ts.isTryStatement(node) || ts.isLabeledStatement(node);
     }
 
+    /**
+     * @param {ts.Node} node
+     * @returns {number}
+     */
     function statement(node) {
         if (ts.isBlock(node)) {
             return sequence(node.statements);
@@ -364,13 +428,20 @@ function npathOf(unit) {
 
 // The metrics of every function in one script: [{file, name, line, lines, cognitive, cyclomatic, npath, nesting,
 // exits}], `(module)` first, then in the order they are written.
+/**
+ * The metrics of every function in one script.
+ * @param {string} text
+ * @param {string} [file]
+ * @returns {FunctionMetrics[]}
+ */
 export function measureSource(text, file = 'script.js') {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-    const lineOf = (pos) => source.getLineAndCharacterOfPosition(pos).line + 1;
+    const lineOf = (/** @type {number} */ pos) => source.getLineAndCharacterOfPosition(pos).line + 1;
+    /** @type {Unit[]} */
     const units = [source];
-    (function find(node) {
+    (function find(/** @type {ts.Node} */ node) {
         if (isNamedFunction(node)) {
-            units.push(node);
+            units.push(/** @type {FunctionNode} */ (node));
         }
         ts.forEachChild(node, find);
     })(source);
@@ -388,10 +459,16 @@ export function measureSource(text, file = 'script.js') {
     });
 }
 
-// The metrics of every .js file under root, but not under the folders in ignore (paths relative to root).
+/**
+ * The metrics of every .js file under root, but not under the folders in ignore (paths relative to root).
+ * @param {string} root
+ * @param {{ignore?: string[]}} [options]
+ * @returns {FunctionMetrics[]}
+ */
 export function measureFolder(root, {ignore = ['third-party']} = {}) {
+    /** @type {FunctionMetrics[]} */
     const results = [];
-    (function walk(dir) {
+    (function walk(/** @type {string} */ dir) {
         for (const name of readdirSync(dir).sort()) {
             const path = join(dir, name);
             const rel = relative(root, path).split(sep).join('/');
@@ -408,9 +485,13 @@ export function measureFolder(root, {ignore = ['third-party']} = {}) {
     return results;
 }
 
-// Per metric: total, mean, median, max and how many functions are over its limit.
+/**
+ * Per metric: total, mean, median, max and how many functions are over its limit.
+ * @param {Metrics[]} functions
+ * @returns {Record<MetricName, {total: number, mean: number, median: number, max: number, overLimit: number}>}
+ */
 export function summarise(functions) {
-    return Object.fromEntries(metricNames.map((metric) => {
+    return /** @type {ReturnType<typeof summarise>} */ (Object.fromEntries(metricNames.map((metric) => {
         const values = functions.map((f) => f[metric]).sort((a, b) => a - b);
         const total = values.reduce((sum, v) => sum + v, 0);
         const middle = Math.floor(values.length / 2);
@@ -418,10 +499,15 @@ export function summarise(functions) {
             : values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2;
         return [metric, {total, mean: values.length ? total / values.length : 0, median,
             max: values.at(-1) ?? 0, overLimit: values.filter((v) => v > limits[metric]).length}];
-    }));
+    })));
 }
 
-// The functions over at least one limit, with the metrics they are over, worst cognitive complexity first.
+/**
+ * The functions over at least one limit, with the metrics they are over, worst cognitive complexity first.
+ * @template {Metrics} F
+ * @param {F[]} functions
+ * @returns {(F & {over: MetricName[]})[]}
+ */
 export function overLimits(functions) {
     return functions
         .map((f) => ({...f, over: metricNames.filter((metric) => f[metric] > limits[metric])}))

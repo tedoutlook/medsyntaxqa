@@ -1,0 +1,29 @@
+{
+    // The type check of the JavaScript that runs in Node (npm run typecheck, unit/typecheck.test.js): the unit tests,
+    // tools/, deploy/, server.js and playwright.config.js. Strict, like tsconfig.site.json. The unit tests import the
+    // site's modules, which are checked here too, so this also has the browser libraries and types/.
+    // module preserve: package.json has no "type", and Node runs each .js file as what its syntax is (server.js and
+    // deploy/version-site.js use require, the rest import). nodenext would take every .js file for CommonJS.
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "strict": true,
+        "target": "es2022",
+        "lib": ["es2022", "dom", "dom.iterable"],
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "types": ["node", "jquery"],
+        "skipLibCheck": true
+    },
+    "include": [
+        "unit/**/*.js",
+        "tools/**/*.js",
+        "tools/**/*.mjs",
+        "deploy/**/*.js",
+        "server.js",
+        "playwright.config.js",
+        "types/**/*.d.ts"
+    ],
+    "exclude": ["unit/code-map-fixture/**", "unit/code-map-fixture-tests/**", "site/scripts/third-party/**"]
+}

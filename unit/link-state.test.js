@@ -5,22 +5,27 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import LZString from '../site/scripts/third-party/lzstring.js';
 import {MedsyntaxLinkState} from '../site/scripts/editor/link-state.js';
+import {asHost, asWindow} from './fakes.js';
 
 // The pages load it with a classic script tag: a global, used only when a function is called
 globalThis.LZString = LZString;
-const compressed = (text) => LZString.compressToEncodedURIComponent(text);
+const compressed = (/** @type {string} */ text) => LZString.compressToEncodedURIComponent(text);
 
-// A link state for this link (its query string and #), and what its host was asked to do
+/**
+ * A link state for this link (its query string and #), and what its host was asked to do
+ * @param {string} [link]
+ */
 function linkState(link = '') {
     const {href, search, hash} = new URL(link, 'http://127.0.0.1:8080/index.html');
     const win = {location: {href, search, hash}};
+    /** @type {string[]} */
     const calls = [];
-    const host = {
-        linkParams: (latest) => new URLSearchParams(latest || MedsyntaxLinkState.stateInLink(win.location)),
-        saveLink: (queryParams) => calls.push(queryParams.toString()),
+    const host = asHost({
+        linkParams: (/** @type {string | null} */ latest) => new URLSearchParams(latest || MedsyntaxLinkState.stateInLink(win.location)),
+        saveLink: (/** @type {URLSearchParams} */ queryParams) => calls.push(queryParams.toString()),
         dropPendingLink: () => calls.push('drop'),
-    };
-    return {link: MedsyntaxLinkState.create(win, host), calls};
+    });
+    return {link: MedsyntaxLinkState.create(asWindow(win), host), calls};
 }
 
 test('read: the text of a parameter', () => {
@@ -40,7 +45,7 @@ test('read: after the #, or else in the query string of an older link', () => {
 });
 
 test('stateInLink: after the # only when it holds query or querytitle', () => {
-    const at = (link) => MedsyntaxLinkState.stateInLink(new URL(link, 'http://host/index.html'));
+    const at = (/** @type {string} */ link) => MedsyntaxLinkState.stateInLink(new URL(link, 'http://host/index.html'));
     assert.equal(at('?query=a#querytitle=b'), 'querytitle=b');
     assert.equal(at('?query=a#query='), 'query=');
     // A # added to an older link (an anchor, a tool) leaves its state in the query string.

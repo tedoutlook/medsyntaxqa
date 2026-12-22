@@ -3,11 +3,26 @@
 // there). The same interface as hosts/standalone-host.js, where it is described. Everything comes from the window,
 // the item's id, the protocol (infra/protocol.js) and the direct calls (infra/direct-calls.js) passed in.
 
+/**
+ * @import {MedsyntaxDirectCalls, WorkspaceCalls} from '../infra/direct-calls.js'
+ * @import {MedsyntaxProtocol, Payloads} from '../infra/protocol.js'
+ * @import {EditorHost} from './standalone-host.js'
+ */
+
 export const MedsyntaxWorkspaceHost = (() => {
+    /**
+     * The host of an item.
+     * @param {Window} win
+     * @param {string} id The item's id (ws).
+     * @param {typeof MedsyntaxProtocol} protocol
+     * @param {typeof MedsyntaxDirectCalls} directCalls
+     * @returns {EditorHost}
+     */
     function create(win, id, protocol, directCalls) {
         const workspace = win.parent;
         // The item's newest state, or null before the first one. The WORKSPACE reads it (queryString), before the
         // updateUrl message arrives.
+        /** @type {string | null} */
         let queryString = null;
 
         return {
@@ -23,7 +38,7 @@ export const MedsyntaxWorkspaceHost = (() => {
                 queryString = queryParams.toString();
                 // Only replace: an item must not add to the browser history of the WORKSPACE.
                 try {
-                    win.history.replaceState(null, null, '?ws=' + encodeURIComponent(id) + '#' + queryString);
+                    win.history.replaceState(null, '', '?ws=' + encodeURIComponent(id) + '#' + queryString);
                 } catch (error) {
                     // Safari allows 100 changes in 10 seconds; the WORKSPACE keeps the state.
                 }
@@ -42,7 +57,8 @@ export const MedsyntaxWorkspaceHost = (() => {
             // Not to ourselves, when the item is opened outside of the WORKSPACE.
             send(type, payload) {
                 if (workspace !== win) {
-                    protocol.post(workspace, win.location.origin, type, payload);
+                    // The same payload type: TypeScript doesn't see it through the intersection Payloads.
+                    protocol.post(workspace, win.location.origin, type, /** @type {Payloads[typeof type]} */ (payload));
                 }
             },
             // Only one scope edit in the WORKSPACE (workspace/unfinished-edit.js). Outside of it there is no other.
@@ -50,8 +66,9 @@ export const MedsyntaxWorkspaceHost = (() => {
                 const calls = directCalls.ofWorkspace(workspace);
                 return calls !== null && calls.otherScopeEditIsOpen(win);
             },
+            // Only after otherScopeEditIsOpen said yes, so in the WORKSPACE.
             askBeforeScopeEdit() {
-                directCalls.ofWorkspace(workspace).askBeforeScopeEdit(win);
+                /** @type {Readonly<WorkspaceCalls>} */ (directCalls.ofWorkspace(workspace)).askBeforeScopeEdit(win);
             },
             offerItemCalls(calls) {
                 directCalls.offerItem(win, {...calls, queryString: () => queryString});

@@ -5,18 +5,30 @@
 //   show(findings)        only the warnings of these findings
 //   structureIsBroken()   whether a warning about brackets or quotes shows
 
+/** @import {Finding} from '../core/rules/index.js' */
+
 export const MedsyntaxWarningsView = (() => {
     const structureKeys = ['bracket-open', 'bracket-close', 'square-bracket-open', 'square-bracket-close', 'quotes'];
     const keys = [...structureKeys, 'double-or', 'double-and', 'misplaced-operator', 'ambiguous-and'];
 
-    const element = (key) => document.getElementById('warning-' + key);
+    /**
+     * The warning's element: every key in keys has one in the EDITOR.
+     * @param {string} key
+     * @returns {HTMLElement}
+     */
+    const element = (key) => /** @type {HTMLElement} */ (document.getElementById('warning-' + key));
 
+    /** No warnings. */
     function hideAll() {
         keys.forEach((key) => {
             element(key).hidden = true;
         });
     }
 
+    /**
+     * Only the warnings of these findings.
+     * @param {Finding[]} findings
+     */
     function show(findings) {
         hideAll();
         findings.forEach((finding) => {
@@ -24,6 +36,7 @@ export const MedsyntaxWarningsView = (() => {
         });
     }
 
+    /** Whether a warning about brackets or quotes shows. */
     const structureIsBroken = () => structureKeys.some((key) => !element(key).hidden);
 
     return {element, hideAll, show, structureIsBroken};

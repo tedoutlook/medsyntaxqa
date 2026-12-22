@@ -3,10 +3,16 @@
 
 import {MedsyntaxDatabases} from '../../databases.js';
 
+/** @import {Query, Rule} from './index.js' */
+
+/** @type {Rule} */
 export const MedsyntaxDatabaseSyntaxRule = {
     id: 'database-syntax',
     kind: 'database',
-    // [{key, text, at: {pre, ch, post}, count}], one per key; none without a database
+    /**
+     * [{key, text, at: {pre, ch, post}, count}], one per key; none without a database
+     * @param {Query} query
+     */
     check({text, database, references = []}) {
         return MedsyntaxDatabases.findings(text, database, references);
     },

@@ -5,6 +5,7 @@
   "devDependencies": {
     "@antithesishq/bombadil": "^0.9.0",
     "@playwright/test": "^1.66.1",
+    "@types/jquery": "^3.5.34",
     "@types/node": "^24.19.5",
     "cytoscape": "^3.35.1",
     "typescript": "^6.0.3"
@@ -23,6 +24,7 @@
     "bombadil-fuzz": "node tools/bombadil-fuzz.mjs editor",
     "bombadil-fuzz-workspace": "node tools/bombadil-fuzz.mjs workspace",
     "unit-test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"unit/**/*.test.js\"",
+    "typecheck": "node --test unit/typecheck.test.js",
     "update-test-tools": "tools/update-test-tools.sh",
     "code-map": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/code-map/build.mjs",
     "code-quality": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/code-quality/report.mjs"

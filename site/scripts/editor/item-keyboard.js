@@ -13,7 +13,21 @@ import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
 import {editorHost, scopeEditor, setEditMode} from './editor.js';
 import {emptyQueryInput, itemLabel, openQueryBox, queryBoxElement, queryBoxFocused} from './item.js';
 
+/**
+ * A scope: its parts in the visualisation, and the scopes inside it. The whole query has no type.
+ * @typedef {object} Scope
+ * @property {'run' | 'group'} [type]
+ * @property {ChildNode[]} nodes
+ * @property {Scope[]} children
+ */
+/**
+ * A scope edit that waits for another item's to close.
+ * @typedef {{nodes: HTMLElement[], path: number[], trim: boolean, emptyInput?: undefined} | {emptyInput: true}}
+ *     PendingScopeEdit
+ */
+
 // The current node: indexes of scopes from the top level. [] is the top node: the whole query, or the item.
+/** @type {number[]} */
 let currentPath = [];
 
 const treeElement = document.createElement('div');
@@ -21,20 +35,30 @@ export const markerElement = document.createElement('div');
 
 // --- Scopes, from the rendered visualisation
 
-// [{type, nodes, children}] of the parts in this element
+// Elements and text always have text content (null only for documents and doctypes).
+/** @param {Node} node */
+const textOf = (node) => /** @type {string} */ (node.textContent);
+
+/**
+ * [{type, nodes, children}] of the parts in this element
+ * @param {Node} element
+ * @returns {Scope[]}
+ */
 function scopesIn(element) {
+    /** @type {Scope[]} */
     const scopes = [];
+    /** @type {ChildNode[]} */
     let run = [];
     const endRun = () => {
-        while (run.length && run[0].textContent.trim() === '') run.shift();
-        while (run.length && run[run.length - 1].textContent.trim() === '') run.pop();
+        while (run.length && textOf(run[0]).trim() === '') run.shift();
+        while (run.length && textOf(run[run.length - 1]).trim() === '') run.pop();
         if (run.length) {
             scopes.push({type: 'run', nodes: run, children: []});
         }
         run = [];
     };
     element.childNodes.forEach((node) => {
-        const classes = node.classList;
+        const classes = /** @type {Partial<Element>} */ (node).classList;
         if (classes && classes.contains('brackets')) {
             endRun();
             scopes.push({type: 'group', nodes: [node], children: scopesIn(node)});
@@ -46,7 +70,10 @@ function scopesIn(element) {
     return scopes;
 }
 
-// null for an empty query, or one with an error
+/**
+ * null for an empty query, or one with an error
+ * @returns {Scope | null}
+ */
 function wholeQueryScope() {
     const searchString = document.getElementById('search-string');
     // Scope editing is off while brackets or quotes are unbalanced.
@@ -59,16 +86,25 @@ function wholeQueryScope() {
     return {nodes: [...searchString.childNodes], children};
 }
 
+/** @returns {Scope[]} */
 function topScopes() {
     const scope = wholeQueryScope();
     return scope ? scope.children : [];
 }
 
+/**
+ * @param {number[]} path
+ * @returns {Scope[]}
+ */
 function scopesAt(path) {
     return path.reduce((scopes, index) => scopes[index].children, topScopes());
 }
 
-// For the top node: null if it is the item itself
+/**
+ * For the top node: null if it is the item itself
+ * @param {number[]} path
+ * @returns {Scope | null}
+ */
 function scopeAt(path) {
     if (!path.length) {
         return wholeQueryScope();
@@ -76,12 +112,18 @@ function scopeAt(path) {
     return scopesAt(path.slice(0, -1))[path[path.length - 1]];
 }
 
+/** @param {Scope} scope */
 function scopeText(scope) {
     return scope.nodes.map((node) => node.textContent).join('').trim();
 }
 
-// The nearest remaining place: a neighbour, then the surrounding scope, then the item.
+/**
+ * The nearest remaining place: a neighbour, then the surrounding scope, then the item.
+ * @param {number[]} path
+ * @returns {number[]}
+ */
 function validPath(path) {
+    /** @type {number[]} */
     const result = [];
     for (const index of path) {
         const scopes = scopesAt(result);
@@ -96,7 +138,12 @@ function validPath(path) {
     return result;
 }
 
-// The path of the scope that holds this element of the visualisation
+/**
+ * The path of the scope that holds this element of the visualisation
+ * @param {Node} element
+ * @param {Scope[]} [scopes]
+ * @returns {number[]}
+ */
 function pathOf(element, scopes = topScopes()) {
     const index = scopes.findIndex((scope) => scope.nodes.some((node) => node.contains(element)));
     return index === -1 ? [] : [index, ...pathOf(element, scopes[index].children)];
@@ -109,16 +156,25 @@ function topNodeLabel() {
 
 // --- The hidden tree
 
+/**
+ * @param {number[]} path
+ * @param {string} label
+ */
 function treeNode(path, label) {
     const node = document.createElement('div');
     node.setAttribute('role', 'treeitem');
-    node.setAttribute('aria-level', path.length + 1);
+    node.setAttribute('aria-level', String(path.length + 1));
     node.setAttribute('aria-label', label);
     node.dataset.path = path.join('.');
     node.tabIndex = -1;
     return node;
 }
 
+/**
+ * @param {HTMLElement} parent
+ * @param {Scope[]} scopes
+ * @param {number[]} path
+ */
 function appendScopes(parent, scopes, path) {
     if (!scopes.length) {
         return;
@@ -133,6 +189,10 @@ function appendScopes(parent, scopes, path) {
     parent.append(group);
 }
 
+/**
+ * @param {number[]} path
+ * @returns {HTMLElement | null}
+ */
 function nodeElement(path) {
     return treeElement.querySelector('[data-path="' + path.join('.') + '"]');
 }
@@ -149,7 +209,7 @@ function buildTree() {
     updateTreeLabel();
 }
 
-// After a render (main.js passes it to setUpEditor). Typing in the query box: back to the item.
+/** After a render (main.js passes it to setUpEditor). Typing in the query box: back to the item. */
 export function followRender() {
     if (queryBoxFocused) {
         currentPath = [];
@@ -157,6 +217,7 @@ export function followRender() {
     rebuildTree();
 }
 
+/** Builds the hidden tree again, keeping the current node where it can. */
 export function rebuildTree() {
     const hadFocus = treeHasFocus();
     currentPath = validPath(currentPath);
@@ -168,6 +229,7 @@ export function rebuildTree() {
     }
 }
 
+/** The tree's labels follow the item's label. */
 export function updateTreeLabel() {
     treeElement.setAttribute('aria-label', itemLabel());
     const root = nodeElement([]);
@@ -183,17 +245,23 @@ function updateTabStop() {
         currentPath = validPath(currentPath);
         buildTree();
     }
-    treeElement.querySelectorAll('[role=treeitem]').forEach((node) => {
+    /** @type {NodeListOf<HTMLElement>} */ (treeElement.querySelectorAll('[role=treeitem]')).forEach((node) => {
         node.tabIndex = -1;
     });
-    nodeElement(currentPath).tabIndex = 0;
+    // Built just above, if it wasn't there.
+    /** @type {HTMLElement} */ (nodeElement(currentPath)).tabIndex = 0;
 }
 
+/** @param {number[]} path */
 function selectNode(path) {
     currentPath = validPath(path);
     updateTabStop();
-    nodeElement(currentPath).focus({preventScroll: true});
-    const visible = currentPath.length ? scopeAt(currentPath).nodes.find((node) => node.scrollIntoView) : document.body;
+    /** @type {HTMLElement} */ (nodeElement(currentPath)).focus({preventScroll: true});
+    // A valid path below the top has a scope.
+    const visible = currentPath.length
+        ? /** @type {Element | undefined} */ (/** @type {Scope} */ (scopeAt(currentPath)).nodes
+            .find((node) => /** @type {Partial<Element>} */ (node).scrollIntoView))
+        : document.body;
     if (visible) {
         visible.scrollIntoView({block: 'nearest'});
     }
@@ -206,6 +274,7 @@ function selectTopNode() {
     editorHost.send('centerItem', null);
 }
 
+/** @param {number[]} path */
 function selectNodeOrTopNode(path) {
     if (path.length) {
         selectNode(path);
@@ -216,13 +285,19 @@ function selectNodeOrTopNode(path) {
 
 // --- The marker of the current node
 
-// One rectangle per line
+/**
+ * One rectangle per line
+ * @param {Scope} scope
+ * @returns {Array<{left: number, right: number, top: number, bottom: number}>}
+ */
 function rectsOfScope(scope) {
+    /** @type {Array<{left: number, right: number, top: number, bottom: number}>} */
     const lines = [];
     scope.nodes.forEach((node) => {
         const range = document.createRange();
         range.selectNode(node);
-        const rects = node.getBoundingClientRect ? [node.getBoundingClientRect()] : [...range.getClientRects()];
+        const element = /** @type {Partial<Element>} */ (node);
+        const rects = element.getBoundingClientRect ? [element.getBoundingClientRect()] : [...range.getClientRects()];
         rects.filter((rect) => rect.width > 0).forEach((rect) => {
             const middle = (rect.top + rect.bottom) / 2;
             const line = lines[lines.length - 1];
@@ -240,11 +315,13 @@ function rectsOfScope(scope) {
 }
 
 // The marked node and since when: drawing it again must not start its pulse (iframe.css) again.
+/** @type {string | null} */
 let markedNode = null;
 let markedSince = 0;
 
 // It also runs in a ResizeObserver. There it moves the boxes it has instead of making new ones: iframe-resizer
 // observes every new positioned element, and new ones in each round give WebKit's "ResizeObserver loop" error.
+/** Draws the marker of the current node over the visualisation. */
 export function drawMarker() {
     const shown = treeHasFocus();
     const node = shown ? currentPath.join('.') : null;
@@ -257,11 +334,11 @@ export function drawMarker() {
     document.documentElement.classList.toggle('item-is-current', shown && !scope);
     const rects = scope ? rectsOfScope(scope) : [];
     while (markerElement.children.length > rects.length) {
-        markerElement.lastElementChild.remove();
+        /** @type {Element} */ (markerElement.lastElementChild).remove();
     }
     const gap = 3;
     rects.forEach((rect, index) => {
-        let box = markerElement.children[index];
+        let box = /** @type {HTMLElement | undefined} */ (markerElement.children[index]);
         if (!box) {
             box = document.createElement('div');
             box.className = 'current-scope';
@@ -277,11 +354,15 @@ export function drawMarker() {
 
 // --- Keys
 
-// Edit these neighbouring parts of the visualisation; path is the node to go back to.
+/**
+ * Edit these neighbouring parts of the visualisation; path is the node to go back to.
+ * @param {number[]} path
+ * @param {ChildNode[]} nodes
+ */
 function startKeyboardScopeEdit(path, nodes) {
     editedPath = path;
     keyboardScopeEdit = true;
-    const started = scopeEditor.start($(nodes));
+    const started = scopeEditor.start($(/** @type {HTMLElement[]} */ (nodes)));
     keyboardScopeEdit = false;
     if (started) {
         trimScopeEdit();
@@ -290,10 +371,12 @@ function startKeyboardScopeEdit(path, nodes) {
 
 // The spaces around a run belong to its neighbours.
 function trimScopeEdit() {
-    const input = scopeEditor.input();
+    // Just started.
+    const input = /** @type {HTMLTextAreaElement} */ (scopeEditor.input());
     input.value = input.value.trim();
 }
 
+/** @param {string} key */
 function onTopNodeKey(key) {
     const scope = wholeQueryScope();
     if (key === 'Enter' && scope) {
@@ -308,11 +391,12 @@ function onTopNodeKey(key) {
     }
 }
 
+/** @param {string} key */
 function onScopeKey(key) {
     const parent = currentPath.slice(0, -1);
     const index = currentPath[currentPath.length - 1];
     if (key === 'Enter') {
-        startKeyboardScopeEdit(currentPath, scopeAt(currentPath).nodes);
+        startKeyboardScopeEdit(currentPath, /** @type {Scope} */ (scopeAt(currentPath)).nodes);
     } else if (key === 'ArrowUp' || (key === 'ArrowLeft' && index === 0)
         || (key === 'ArrowRight' && index === scopesAt(parent).length - 1)) {
         // Left and Right go up where they can't go further.
@@ -326,6 +410,7 @@ function onScopeKey(key) {
     }
 }
 
+/** @param {KeyboardEvent} event */
 function onTreeKey(event) {
     if (event.ctrlKey || event.metaKey) {
         return;
@@ -354,9 +439,13 @@ function onTreeKey(event) {
 
 // --- Scope edits, started with the keyboard or the mouse
 
+/** @type {number[]} */
 let editedPath = [];
 
-// The node that a scope edit goes back to
+/**
+ * The node that a scope edit goes back to
+ * @param {number[]} path
+ */
 export function setEditedPath(path) {
     editedPath = path;
 }
@@ -370,6 +459,11 @@ function endScopeEdit() {
 // The WORKSPACE calls this before a button runs (workspace/unfinished-edit.js): 'accept' the open scope edit
 // (as Enter), 'discard' it, or anything else to keep editing. Returns whether the edit is closed; when it is
 // not, the focus is back in it.
+/**
+ * Accepts, discards or keeps the open scope edit; whether it is closed.
+ * @param {string} choice
+ * @returns {boolean}
+ */
 export function settleScopeEdit(choice) {
     if (choice === 'accept') {
         scopeEditor.confirm();
@@ -395,10 +489,16 @@ export function settleScopeEdit(choice) {
 // true while startKeyboardScopeEdit starts an edit: it trims the text
 let keyboardScopeEdit = false;
 // {nodes, path, trim}, or {emptyInput: true}: the edit that waits
+/** @type {PendingScopeEdit | null} */
 let pendingScopeEdit = null;
 
 // The scope editor asks this first (main.js passes it to setUpEditor, editor.js). Opened directly, no other item
 // has a scope edit open, so it may always start.
+/**
+ * Whether a scope edit may start now; if not, it waits and the WORKSPACE asks.
+ * @param {JQuery} scope
+ * @returns {boolean}
+ */
 export function scopeEditMayStart(scope) {
     if (!editorHost.otherScopeEditIsOpen()) {
         return true;
@@ -408,7 +508,10 @@ export function scopeEditMayStart(scope) {
     return false;
 }
 
-// Focusing the input of an empty item (item.js) starts an edit too.
+/**
+ * Focusing the input of an empty item (item.js) starts an edit too.
+ * @returns {boolean}
+ */
 export function emptyInputMayFocus() {
     if (!editorHost.otherScopeEditIsOpen()) {
         return true;
@@ -420,6 +523,7 @@ export function emptyInputMayFocus() {
 
 // The WORKSPACE calls this once no other item has a scope edit open. The visualisation may have changed in
 // the meantime (references): then the scope at the same place, if there is one.
+/** The waiting scope edit starts. */
 export function resumeScopeEdit() {
     const pending = pendingScopeEdit;
     pendingScopeEdit = null;
@@ -435,6 +539,7 @@ export function resumeScopeEdit() {
         return;
     }
     editedPath = pending.path;
+    /** @type {ChildNode[] | null} */
     let nodes = pending.nodes.length && pending.nodes.every((node) => document.contains(node))
         ? pending.nodes : null;
     if (!nodes) {
@@ -445,21 +550,24 @@ export function resumeScopeEdit() {
         selectNodeOrTopNode(validPath(pending.path));
         return;
     }
-    if (scopeEditor.start($(nodes)) && pending.trim) {
+    if (scopeEditor.start($(/** @type {HTMLElement[]} */ (nodes))) && pending.trim) {
         trimScopeEdit();
     }
 }
 
+/** The waiting scope edit doesn't start. */
 export function cancelPendingScopeEdit() {
     pendingScopeEdit = null;
 }
 
+/** @param {KeyboardEvent} event */
 function onScopeEditKey(event) {
     if (event.key === 'Enter') {
         event.preventDefault();
         // Still the same input: invalid, keep editing. A new one is that of an item the edit emptied (item.js).
-        if (scopeEditor.input() === event.target) {
-            event.target.focus();
+        const input = scopeEditor.input();
+        if (input && input === event.target) {
+            input.focus();
         } else {
             endScopeEdit();
         }
@@ -472,6 +580,7 @@ function onScopeEditKey(event) {
 }
 
 // Only in an item (hosts/workspace-host.js)
+/** Only in an item: keyboard navigation. */
 export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
     treeElement.id = 'item-tree';
     treeElement.setAttribute('role', 'tree');
@@ -484,21 +593,25 @@ export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
     treeElement.addEventListener('keydown', onTreeKey);
     treeElement.addEventListener('focusin', drawMarker);
     treeElement.addEventListener('focusout', () => setTimeout(drawMarker));
-    new ResizeObserver(drawMarker).observe(document.getElementById('medsyntax'));
+    new ResizeObserver(drawMarker).observe(/** @type {HTMLElement} */ (document.getElementById('medsyntax')));
+
+    // Keys go to an element: the focused one, or the body.
+    /** @param {Event} event */
+    const targetOf = (event) => /** @type {HTMLElement} */ (event.target);
 
     // Enter that ends the composing of text (IME) does not confirm.
     document.addEventListener('keydown', (event) => {
-        if (event.target.id === 'dynamic-input' && event.key === 'Enter' && event.isComposing) {
+        if (targetOf(event).id === 'dynamic-input' && event.key === 'Enter' && event.isComposing) {
             event.stopPropagation();
         }
     }, true);
     document.addEventListener('keydown', (event) => {
-        if (event.target.id === 'dynamic-input') {
+        if (targetOf(event).id === 'dynamic-input') {
             onScopeEditKey(event);
-        } else if (event.key === 'Escape' && !event.isComposing && event.target.id === 'query-input1') {
+        } else if (event.key === 'Escape' && !event.isComposing && targetOf(event).id === 'query-input1') {
             event.preventDefault(); // Safari: stay in full screen
             // First: leaving the query box renders the query again, which rebuilds the tree.
-            event.target.blur();
+            targetOf(event).blur();
             selectTopNode();
         }
     });
@@ -510,7 +623,7 @@ export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
     // A digit selects the item with that number. The WORKSPACE knows the numbers.
     document.addEventListener('keydown', (event) => {
         if (!/^[0-9]$/.test(event.key) || event.ctrlKey || event.altKey || event.metaKey || event.repeat
-            || event.isComposing || event.target.matches('textarea, input:not([type=radio], [type=checkbox])')) {
+            || event.isComposing || targetOf(event).matches('textarea, input:not([type=radio], [type=checkbox])')) {
             return;
         }
         const inTree = treeHasFocus();
@@ -521,9 +634,9 @@ export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
     });
 
     // Clicking an item or scope makes it the current node. On a scope this starts its edit, as before.
-    document.getElementById('medsyntax-target1').addEventListener('mousedown', (event) => {
-        if (event.target.id !== 'dynamic-input') {
-            editedPath = pathOf(event.target);
+    /** @type {HTMLElement} */ (document.getElementById('medsyntax-target1')).addEventListener('mousedown', (event) => {
+        if (targetOf(event).id !== 'dynamic-input') {
+            editedPath = pathOf(targetOf(event));
             currentPath = editedPath;
             updateTabStop();
         }
@@ -531,7 +644,7 @@ export const setUpItemKeyboard = () => editorHost.setUpItem(() => {
     document.addEventListener('click', (event) => {
         // The border and empty parts of the visualisation too
         if (event.target === document.body || event.target === document.documentElement
-            || ['medsyntax', 'medsyntax-target1', 'search-string'].includes(event.target.id)) {
+            || ['medsyntax', 'medsyntax-target1', 'search-string'].includes(targetOf(event).id)) {
             selectNode([]);
         }
     });

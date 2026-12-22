@@ -3,7 +3,9 @@
 // Read by editor.js, which applies it to each new visualisation
 export let grayscale = false;
 
+/** The colour mode's listeners. */
 export function setUpColorMode() {
+    /** @type {NodeListOf<HTMLInputElement>} */
     const colorModeRadios = document.querySelectorAll('#colors input[name="color-mode"]');
     for (const radio of colorModeRadios) {
         radio.addEventListener('change', function () {

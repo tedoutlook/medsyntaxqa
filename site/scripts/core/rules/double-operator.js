@@ -3,11 +3,21 @@
 
 import {MedsyntaxParser} from '../parser.js';
 
+/**
+ * @import {Container} from '../parser.js'
+ * @import {Query, Rule} from './index.js'
+ */
+
+/** @type {Rule} */
 export const MedsyntaxDoubleOperatorRule = {
     id: 'double-operator',
     kind: 'syntax',
-    // {key: 'double-and'} and/or {key: 'double-or'}, with the parts of the tree: nodes
-    check({tree}) {
+    /**
+     * {key: 'double-and'} and/or {key: 'double-or'}, with the parts of the tree: nodes
+     * @param {Query} query
+     */
+    check(query) {
+        const tree = /** @type {Container} */ (query.tree);
         return ['AND', 'OR'].map((operator) => ({
             key: 'double-' + operator.toLowerCase(),
             nodes: MedsyntaxParser.findNodes(tree,

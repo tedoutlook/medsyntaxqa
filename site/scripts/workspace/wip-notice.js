@@ -2,8 +2,9 @@
 // the header opens it again.
 
 const wipNoticeKey = 'medsyntaxqa-wip-notice-seen';
-const wipNotice = document.getElementById('wip-notice');
+const wipNotice = /** @type {HTMLDialogElement} */ (document.getElementById('wip-notice'));
 
+/** Whether the warning is open. */
 export function wipNoticeIsOpen() {
     return wipNotice.open;
 }
@@ -24,11 +25,12 @@ function markWipNoticeSeen() {
     }
 }
 
+/** Shows the warning once per tab, and the header button that shows it again. */
 export function setUpWipNotice() {
     // The close event comes a moment later, so also on the button (submit) and Escape (cancel) themselves.
     ['submit', 'cancel', 'close'].forEach((type) => wipNotice.addEventListener(type, markWipNoticeSeen));
 
-    document.getElementById('show-wip-notice').addEventListener('click', () => wipNotice.showModal());
+    /** @type {HTMLElement} */ (document.getElementById('show-wip-notice')).addEventListener('click', () => wipNotice.showModal());
 
     if (!wipNoticeSeen()) {
         wipNotice.showModal();

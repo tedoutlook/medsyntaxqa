@@ -15,17 +15,57 @@
 
 import {MedsyntaxTokenizer} from './tokenizer.js';
 
+/** @import {Token} from './tokenizer.js' */
+
+/**
+ * A part of the syntax tree: a container or a leaf (the list above).
+ * @typedef {Container | Leaf} Node
+ */
+/**
+ * A part with parts in it.
+ * @typedef {object} Container
+ * @property {'query' | 'group' | 'square-group' | 'quote'} type
+ * @property {Node[]} children
+ * @property {undefined} [text]
+ * @property {undefined} [operator]
+ */
+/**
+ * A part with only text.
+ * @typedef {object} Leaf
+ * @property {'term' | 'operator' | 'double-operator' | 'proximity' | 'field' | 'unpaired-bracket' | 'text'} type
+ * @property {string} text
+ * @property {'AND' | 'OR' | 'NOT'} [operator] For 'operator' and 'double-operator'.
+ * @property {undefined} [children]
+ */
+
+/**
+ * A token in flatten's list: a bracket or other token, or where a quote starts or ends.
+ * @typedef {{token: Token, quoteStart?: undefined, quoteEnd?: undefined}
+ *     | {quoteStart: Token, token?: undefined, quoteEnd?: undefined}
+ *     | {quoteEnd: Token, token?: undefined, quoteStart?: undefined}} FlatItem
+ */
+
 export const MedsyntaxParser = (() => {
+    /** @param {string} text */
     const isOpening = (text) => text === '(' || text === '[';
+    /**
+     * @param {string} text
+     * @returns {'round' | 'square'}
+     */
     const kindOf = (text) => (text === '(' || text === ')' ? 'round' : 'square');
 
-    // The bracket tokens in order, also those inside quotes, with for each quote where it starts and ends.
+    /**
+     * The bracket tokens in order, also those inside quotes, with for each quote where it starts and ends.
+     * @param {Token[]} tokens
+     * @returns {FlatItem[]}
+     */
     function flatten(tokens) {
+        /** @type {FlatItem[]} */
         const flat = [];
         for (const token of tokens) {
             if (token.type === 'quote') {
                 flat.push({quoteStart: token});
-                token.children.forEach((child) => flat.push({token: child}));
+                /** @type {Token[]} */ (token.children).forEach((child) => flat.push({token: child}));
                 flat.push({quoteEnd: token});
             } else {
                 flat.push({token});
@@ -36,9 +76,15 @@ export const MedsyntaxParser = (() => {
 
     // Pairs of brackets (a Map from each bracket token to its partner). Round and square brackets pair on their own,
     // each with the nearest unpaired one before it. A pair that crosses another pair or a quote is no pair.
+    /**
+     * @param {Token[]} tokens
+     * @returns {Map<Token, Token>}
+     */
     function pairBrackets(tokens) {
         const flat = flatten(tokens).filter((item) => item.quoteStart || item.quoteEnd || item.token.type === 'bracket');
+        /** @type {Map<Token, Token>} */
         const partners = new Map();
+        /** @type {{round: Token[], square: Token[]}} */
         const open = {round: [], square: []};
         for (const item of flat) {
             if (item.token) {
@@ -46,16 +92,18 @@ export const MedsyntaxParser = (() => {
                 if (isOpening(item.token.text)) {
                     open[kind].push(item.token);
                 } else if (open[kind].length) {
-                    const opening = open[kind].pop();
+                    const opening = /** @type {Token} */ (open[kind].pop());
                     partners.set(opening, item.token);
                     partners.set(item.token, opening);
                 }
             }
         }
         // Now check the nesting: every pair must close the innermost open one.
+        /** @type {Token[]} */
         const nesting = [];
+        /** @param {Token} token */
         const unpair = (token) => {
-            const partner = partners.get(token);
+            const partner = /** @type {Token} */ (partners.get(token));
             partners.delete(token);
             partners.delete(partner);
         };
@@ -64,7 +112,7 @@ export const MedsyntaxParser = (() => {
                 nesting.push(item.quoteStart);
             } else if (item.quoteEnd) {
                 while (nesting[nesting.length - 1] !== item.quoteEnd) {
-                    unpair(nesting.pop());
+                    unpair(/** @type {Token} */ (nesting.pop()));
                 }
                 nesting.pop();
             } else if (partners.has(item.token)) {
@@ -73,7 +121,7 @@ export const MedsyntaxParser = (() => {
                 } else if (nesting[nesting.length - 1] === partners.get(item.token)) {
                     nesting.pop();
                 } else {
-                    const index = nesting.indexOf(partners.get(item.token));
+                    const index = nesting.indexOf(/** @type {Token} */ (partners.get(item.token)));
                     if (index >= 0) {
                         nesting.splice(index, 1);
                     }
@@ -84,27 +132,38 @@ export const MedsyntaxParser = (() => {
         return partners;
     }
 
-    // Build the containers. A square group keeps its brackets as text.
+    /**
+     * Build the containers. A square group keeps its brackets as text.
+     * @param {Token[]} tokens
+     * @param {Map<Token, Token>} partners
+     * @returns {Container}
+     */
     function build(tokens, partners) {
+        /** @type {Container} */
         const root = {type: 'query', children: []};
         const stack = [root];
+        /** @param {Node} node */
         const add = (node) => stack[stack.length - 1].children.push(node);
+        /** @param {Token[]} list */
         const addTokens = (list) => {
             for (const token of list) {
                 if (token.type === 'quote') {
+                    /** @type {Container} */
                     const quote = {type: 'quote', children: []};
                     add(quote);
                     stack.push(quote);
-                    addTokens(token.children);
+                    addTokens(/** @type {Token[]} */ (token.children));
                     stack.pop();
                 } else if (token.type === 'bracket') {
                     if (!partners.has(token)) {
                         add({type: 'unpaired-bracket', text: token.text});
                     } else if (token.text === '(') {
+                        /** @type {Container} */
                         const group = {type: 'group', children: []};
                         add(group);
                         stack.push(group);
                     } else if (token.text === '[') {
+                        /** @type {Container} */
                         const group = {type: 'square-group', children: []};
                         add(group);
                         stack.push(group);
@@ -116,6 +175,7 @@ export const MedsyntaxParser = (() => {
                         stack.pop();
                     }
                 } else {
+                    /** @type {Leaf} */
                     const node = {type: token.type, text: token.text};
                     if (token.operator) {
                         node.operator = token.operator;
@@ -128,8 +188,12 @@ export const MedsyntaxParser = (() => {
         return root;
     }
 
-    // Join neighbouring text nodes, everywhere in the tree.
+    /**
+     * Join neighbouring text nodes, everywhere in the tree.
+     * @param {Container} container
+     */
     function joinTexts(container) {
+        /** @type {Node[]} */
         const children = [];
         for (const child of container.children) {
             const last = children[children.length - 1];
@@ -147,10 +211,16 @@ export const MedsyntaxParser = (() => {
 
     // A round group has a bracket part before and after its children (in the visualisation); the others start and
     // end with text: the query with nothing, a square group and a quote with their brackets or quotes.
+    /** @param {Container} container */
     const startsWithPart = (container) => container.type === 'group';
+    /** @param {Container} container */
     const endsWithPart = (container) => container.type === 'group' || container.type === 'query';
 
-    // The first full stop right after another part is a field of its own: heart.ti,ab. ends with the field '.'.
+    /**
+     * The first full stop right after another part is a field of its own: heart.ti,ab. ends with the field '.'.
+     * @param {Container} container
+     * @returns {boolean}
+     */
     function splitFirstFullStop(container) {
         for (let i = 0; i < container.children.length; i++) {
             const child = container.children[i];
@@ -158,7 +228,7 @@ export const MedsyntaxParser = (() => {
             if (child.type === 'text' && afterPart && child.text.startsWith('.')) {
                 const rest = child.text.slice(1);
                 container.children.splice(i, 1, {type: 'field', text: '.'},
-                    ...(rest ? [{type: 'text', text: rest}] : []));
+                    .../** @type {Leaf[]} */ (rest ? [{type: 'text', text: rest}] : []));
                 return true;
             }
             if (child.children && splitFirstFullStop(child)) {
@@ -170,6 +240,7 @@ export const MedsyntaxParser = (() => {
 
     // Text between two other parts is a term, unless it is only spaces. Text at the end of a quote or square group,
     // after another part, is a term if it starts with a letter or digit (spaces before a letter allowed).
+    /** @param {Container} container */
     function markTerms(container) {
         const children = container.children;
         children.forEach((child, i) => {
@@ -187,6 +258,11 @@ export const MedsyntaxParser = (() => {
         });
     }
 
+    /**
+     * The syntax tree of a query.
+     * @param {string} query
+     * @returns {Container} Its type is 'query'.
+     */
     function parse(query) {
         const tokens = MedsyntaxTokenizer.tokenize(query);
         const tree = build(tokens, pairBrackets(tokens));
@@ -196,7 +272,11 @@ export const MedsyntaxParser = (() => {
         return tree;
     }
 
-    // The query text of a tree, or of a part of it
+    /**
+     * The query text of a tree, or of a part of it.
+     * @param {Node} node
+     * @returns {string}
+     */
     function treeText(node) {
         if (node.children) {
             const inner = node.children.map(treeText).join('');
@@ -205,7 +285,12 @@ export const MedsyntaxParser = (() => {
         return node.text;
     }
 
-    // All parts of the tree (depth first) for which test(node) is true
+    /**
+     * All parts of the tree (depth first) for which test(node) is true.
+     * @param {Node} node
+     * @param {(node: Node) => boolean} test
+     * @returns {Node[]}
+     */
     function findNodes(node, test) {
         const found = test(node) ? [node] : [];
         (node.children || []).forEach((child) => found.push(...findNodes(child, test)));

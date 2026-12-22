@@ -24,24 +24,55 @@
 //   createLinkWriter(win)                write(state): replaces the link, retrying after the limit of Safari (an
 //                                        exception) or Chrome (the link stays as it was)
 
+/**
+ * The state of the WORKSPACE in its link.
+ * @typedef {object} WorkspaceState
+ * @property {string[]} queryStrings Every item's EDITOR query string.
+ * @property {string | null} database As in the link (an id or anything else), or null.
+ * @property {string | null} view As in the link ('minimal' or anything else), or null.
+ */
+
 export const MedsyntaxUrlState = (() => {
     const padLength = 9;
     const itemKeySuffix = 'iframequery';
     // Safari allows 100 changes in 10 seconds.
     const retryDelay = 1000;
 
+    /**
+     * An LZString value → text ('' for none or a broken one).
+     * @param {string | null | undefined} value
+     * @returns {string}
+     */
     function decompress(value) {
         return (value && LZString.decompressFromEncodedURIComponent(value)) || '';
     }
 
+    /**
+     * Text → an LZString value for a link.
+     * @param {string} text
+     * @returns {string}
+     */
     function compress(text) {
         return LZString.compressToEncodedURIComponent(text);
     }
 
+    /**
+     * A compressed parameter of a query string, as text.
+     * @param {string} queryString
+     * @param {string} name
+     * @returns {string}
+     */
     function param(queryString, name) {
         return decompress(new URLSearchParams(queryString).get(name));
     }
 
+    /**
+     * The query string with that parameter compressed and set.
+     * @param {string} queryString
+     * @param {string} name
+     * @param {string} text
+     * @returns {string}
+     */
     function withParam(queryString, name, text) {
         const params = new URLSearchParams(queryString);
         params.set(name, compress(text));
@@ -52,7 +83,11 @@ export const MedsyntaxUrlState = (() => {
     const compressedParams = ['query', 'querytitle'];
     const oldItemKey = new RegExp('^[0-9]{' + padLength + '}' + itemKeySuffix);
 
-    // Older links: the items in the query string
+    /**
+     * Older links: the items in the query string
+     * @param {URLSearchParams} searchParams
+     * @returns {string[]}
+     */
     function oldQueryStrings(searchParams) {
         return [...searchParams.entries()]
             .filter(([key]) => oldItemKey.test(key))
@@ -60,13 +95,22 @@ export const MedsyntaxUrlState = (() => {
             .map(([, value]) => decompress(value).replace(/^&/, ''));
     }
 
+    /**
+     * @param {string[]} queryStrings
+     * @returns {string}
+     */
     function itemsValue(queryStrings) {
         return compress(JSON.stringify(queryStrings.map((queryString) => [...new URLSearchParams(queryString)]
             .map(([name, value]) => [name, compressedParams.includes(name) ? decompress(value) : value]))));
     }
 
-    // A broken value gives no items.
+    /**
+     * A broken value gives no items.
+     * @param {string | null} value
+     * @returns {string[]}
+     */
     function queryStringsFromItems(value) {
+        /** @type {unknown} */
         let items;
         try {
             items = JSON.parse(decompress(value));
@@ -76,15 +120,22 @@ export const MedsyntaxUrlState = (() => {
         if (!Array.isArray(items)) {
             return [];
         }
-        return items.map((pairs) => {
+        return items.map((/** @type {unknown} */ pairs) => {
             const params = new URLSearchParams();
-            (Array.isArray(pairs) ? pairs : []).filter((pair) => Array.isArray(pair) && pair.length === 2)
+            /** @type {unknown[]} */ (Array.isArray(pairs) ? pairs : [])
+                .filter(/** @returns {pair is [unknown, unknown]} */ (pair) => Array.isArray(pair) && pair.length === 2)
                 .forEach(([name, text]) => params.append(String(name),
-                    compressedParams.includes(name) ? compress(String(text)) : String(text)));
+                    /** @type {unknown[]} */ (compressedParams).includes(name) ? compress(String(text)) : String(text)));
             return params.toString();
         });
     }
 
+    /**
+     * The state in a link (also an older one).
+     * @param {string} search
+     * @param {string} hash
+     * @returns {WorkspaceState}
+     */
     function readLink(search, hash) {
         const searchParams = new URLSearchParams(search);
         const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
@@ -96,7 +147,12 @@ export const MedsyntaxUrlState = (() => {
         };
     }
 
-    // database: an id or null; view: 'minimal' or anything else for full
+    /**
+     * {search, hash} of the link for a state. database: an id or null; view: 'minimal' or anything else for full.
+     * @param {string} search
+     * @param {WorkspaceState} state
+     * @returns {{search: string, hash: string}}
+     */
     function workspaceLink(search, {queryStrings, database, view}) {
         const searchParams = new URLSearchParams(search);
         [...searchParams.keys()].filter((key) => oldItemKey.test(key) || key === 'db' || key === 'view')
@@ -113,9 +169,16 @@ export const MedsyntaxUrlState = (() => {
         return {search: rest ? '?' + rest : '', hash: '#' + hashParams.toString()};
     }
 
+    /**
+     * write(state): replaces the link, retrying after the limits of Safari and Chrome.
+     * @param {Window} win
+     * @returns {(state: WorkspaceState) => void}
+     */
     function createLinkWriter(win) {
-        let retry = null;
-        let latest = null;
+        /** @type {number | undefined} */
+        let retry;
+        /** @type {WorkspaceState} The state is set before the first write. */
+        let latest;
 
         // Safari refuses a change after its limit with an exception. Chrome (200 changes in 10 seconds) ignores it
         // without one, so the link is checked too.
@@ -124,7 +187,7 @@ export const MedsyntaxUrlState = (() => {
             const link = workspaceLink(win.location.search, latest);
             let written = false;
             try {
-                win.history.replaceState(null, null, win.location.pathname + link.search + link.hash);
+                win.history.replaceState(null, '', win.location.pathname + link.search + link.hash);
                 written = win.location.search === link.search && win.location.hash === link.hash;
             } catch (error) {
                 written = false;

@@ -9,17 +9,24 @@ import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
+const read = (/** @type {string[]} */ ...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
 const removed = read('site', 'sw.js') === read('tools', 'remove-sw.js') && 'site/sw.js is tools/remove-sw.js';
 
 const page = 'https://example.org/medsyntaxqa/index.html';
 
-// The worker with these caches (name → the answer each has for every request) and this network.
+/** @typedef {{status: number, cached?: boolean}} FakeResponse */
+/** @typedef {Record<string, FakeResponse | undefined>} Stored */
+
+/**
+ * The worker with these caches (name → the answer each has for every request) and this network.
+ * @param {{stored?: Stored, fetch: () => Promise<FakeResponse>, addAllFails?: boolean}} options
+ */
 function load({stored = {}, fetch, addAllFails = false}) {
+    /** @type {Record<string, (event: object) => void>} */
     const listeners = {};
     const caches = {
-        async has(name) { return name in stored; },
-        async open(name) {
+        async has(/** @type {string} */ name) { return name in stored; },
+        async open(/** @type {string} */ name) {
             stored[name] ??= undefined;
             return {
                 async match() { return stored[name]; },
@@ -28,27 +35,32 @@ function load({stored = {}, fetch, addAllFails = false}) {
             };
         },
         async match() { return Object.values(stored).find(Boolean); },
-        async delete(name) { delete stored[name]; },
+        async delete(/** @type {string} */ name) { delete stored[name]; },
     };
     vm.runInNewContext(read('site', 'sw.js'), {caches, fetch, URL, Promise, setTimeout, console, AbortSignal,
         Request: class {}, self: {location: {href: 'https://example.org/medsyntaxqa/sw.js'}, skipWaiting() {},
-            addEventListener(type, listener) { listeners[type] = listener; }}});
+            addEventListener(/** @type {string} */ type, /** @type {(event: object) => void} */ listener) {
+                listeners[type] = listener;
+            }}});
     return {
         stored,
         answer() {
+            /** @type {Promise<FakeResponse> | undefined} */
             let response;
-            listeners.fetch({request: {method: 'GET', url: page}, respondWith(value) { response = value; }});
-            return response;
+            listeners.fetch({request: {method: 'GET', url: page},
+                respondWith(/** @type {Promise<FakeResponse>} */ value) { response = value; }});
+            return /** @type {Promise<FakeResponse>} */ (response);
         },
         install() {
+            /** @type {Promise<void> | undefined} */
             let done;
-            listeners.install({waitUntil(value) { done = value; }});
-            return done;
+            listeners.install({waitUntil(/** @type {Promise<void>} */ value) { done = value; }});
+            return /** @type {Promise<void>} */ (done);
         },
     };
 }
 
-const answers = (status) => async () => ({status});
+const answers = (/** @type {number} */ status) => async () => ({status});
 
 test('a server error gives the cached file, if there is one', {skip: removed}, async () => {
     const cached = {status: 200, cached: true};
