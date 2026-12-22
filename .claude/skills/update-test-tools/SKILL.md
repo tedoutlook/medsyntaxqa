@@ -1,6 +1,6 @@
 ---
 name: .update-test-tools
-description: Update the test tools (Playwright and its browsers, Bombadil, @types/node; check Node) to their newest versions on a new feature branch, then run every test as /.test-everything does. Writes the date of the update when all pass. About 21 minutes.
+description: Update the test tools (Playwright and its browsers, Bombadil, @types/node; check Node) to their newest versions on a new feature branch, then run every test as /.test-everything does. Writes the date of the update when all pass. About 23 minutes.
 disable-model-invocation: true
 ---
 
@@ -22,7 +22,7 @@ It prints each tool's old and new version, and whether Node is the newest releas
 
 ## 3. Test
 
-Run every step of `.claude/skills/test-everything/SKILL.md` exactly as written there (unit tests, Bombadil fuzzing of the EDITOR and the WORKSPACE, the timing tests, all Playwright tests in all browsers), and report as it says. Also when nothing was updated: the tools' date then says the tests pass with them.
+Run every step of `.claude/skills/test-everything/SKILL.md` exactly as written there (unit tests, the timing tests, all Playwright tests in all browsers, Bombadil fuzzing of the EDITOR and the WORKSPACE), and report as it says. Also when nothing was updated: the tools' date then says the tests pass with them.
 
 One exception to it: always restart the dev server, so every test runs against this branch's `server.js` and `site/`. Before Bombadil, if a server already answers on port 8080 (the check there prints `200`), stop it:
 
