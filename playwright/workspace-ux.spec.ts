@@ -889,8 +889,8 @@ test.describe('WORKSPACE style', () => {
         await page.emulateMedia({colorScheme: 'dark'});
         await openHeaderSection(page);
         await page.getByLabel('Colours', {exact: true}).selectOption('system');
-        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
-        await expect(itemFrame(page, 0).locator('body')).toHaveCSS('background-color', 'rgb(38, 39, 43)');
+        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(39, 39, 39)');
+        await expect(itemFrame(page, 0).locator('body')).toHaveCSS('background-color', 'rgb(39, 39, 39)');
 
         // Black paper, with white text and lighter syntax colours; a hovered scope keeps dark text on orange.
         const paper = 'rgb(0, 0, 0)';
@@ -954,7 +954,7 @@ test.describe('WORKSPACE colour switch', () => {
     async function expectTheme(page: Page, theme: string, count: number) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.locator('body')).toHaveCSS('background-color',
-            {light: 'rgb(211, 211, 211)', dark: 'rgb(38, 39, 43)', greyscale: 'rgb(211, 211, 211)'}[theme]!);
+            {light: 'rgb(211, 211, 211)', dark: 'rgb(39, 39, 39)', greyscale: 'rgb(211, 211, 211)'}[theme]!);
         for (const part of ['header', 'main', '#undo-toast']) {
             await expect(page.locator(part)).toHaveCSS('filter', theme === 'greyscale' ? 'grayscale(1)' : 'none');
         }
@@ -963,7 +963,7 @@ test.describe('WORKSPACE colour switch', () => {
             // In grey the item has the tinted background of its card in the WORKSPACE.
             const itemBackground = theme === 'greyscale'
                 ? await card(page, n).evaluate((element) => getComputedStyle(element).backgroundColor)
-                : theme === 'dark' ? 'rgb(38, 39, 43)' : 'rgb(211, 211, 211)';
+                : theme === 'dark' ? 'rgb(39, 39, 39)' : 'rgb(211, 211, 211)';
             await expect(itemFrame(page, n).locator('body')).toHaveCSS('background-color', itemBackground);
             await expect(visual(page, n)).toHaveCSS('background-color',
                 theme === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)');
