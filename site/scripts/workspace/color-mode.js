@@ -2,14 +2,16 @@
 // greyscale), as data-theme on <html>. Loaded in the head, before anything is shown.
 
 const colorModeKey = 'medsyntaxqa-color-mode';
+/** @type {Array<string | null>} */
 const colorModes = ['system', 'light', 'dark', 'greyscale'];
 const defaultColorMode = 'light';
 const systemIsDark = window.matchMedia('(prefers-color-scheme: dark)');
 
+/** @returns {string} */
 function storedColorMode() {
     try {
         const stored = localStorage.getItem(colorModeKey);
-        return colorModes.includes(stored) ? stored : defaultColorMode;
+        return colorModes.includes(stored) ? /** @type {string} */ (stored) : defaultColorMode;
     } catch (error) { // storage is blocked
         return defaultColorMode;
     }
@@ -17,6 +19,10 @@ function storedColorMode() {
 
 let colorMode = storedColorMode();
 
+/**
+ * The theme of the colour choice: light, dark or greyscale.
+ * @returns {string}
+ */
 function currentTheme() {
     if (colorMode === 'system') {
         return systemIsDark.matches ? 'dark' : 'light';
@@ -32,6 +38,7 @@ function applyTheme() {
     }
 }
 
+/** @param {string} mode */
 function setColorMode(mode) {
     colorMode = mode;
     try {
@@ -46,7 +53,7 @@ applyTheme();
 systemIsDark.addEventListener('change', applyTheme);
 
 document.addEventListener('DOMContentLoaded', () => {
-    const colorModeChoice = document.getElementById('color-mode');
+    const colorModeChoice = /** @type {HTMLSelectElement} */ (document.getElementById('color-mode'));
     colorModeChoice.value = colorMode;
     colorModeChoice.addEventListener('change', () => setColorMode(colorModeChoice.value));
 });

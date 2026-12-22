@@ -62,6 +62,11 @@
  * @typedef {{problem: string, color?: string, ink?: string, title?: string}} ReferenceLook
  */
 /** @typedef {keyof ToWorkspacePayloads} ToWorkspaceType */
+/**
+ * A message to the WORKSPACE, by type: its payload follows from its type.
+ * @typedef {{[T in ToWorkspaceType]: {status: 'success', type: T, payload: ToWorkspacePayloads[T]}}[ToWorkspaceType]}
+ *     ToWorkspaceMessage
+ */
 /** @typedef {keyof ToItemPayloads} ToItemType */
 /** @typedef {ToWorkspacePayloads & ToItemPayloads} Payloads */
 /** @typedef {keyof Payloads} MessageType */

@@ -27,7 +27,7 @@
 /** @typedef {'itemReady' | 'visualisation' | 'itemState' | 'references' | 'databaseWarnings' | 'link'} WaitName */
 /**
  * A recorded duration.
- * @typedef {{name: WaitName, key: string, ms: number}} Duration
+ * @typedef {{name: WaitName, key: string | number, ms: number}} Duration
  */
 
 export const MedsyntaxTimingMarks = (() => {
@@ -43,13 +43,13 @@ export const MedsyntaxTimingMarks = (() => {
      * @param {Window} win
      */
     const nowIn = (win) => win.performance.timeOrigin + win.performance.now();
-    /** @type {(name: WaitName, key: string) => string} */
+    /** @type {(name: WaitName, key: string | number) => string} */
     const startName = (name, key) => startPrefix + name + ':' + key;
 
     /**
      * @param {Window} win
      * @param {WaitName} name
-     * @param {string} key
+     * @param {string | number} key
      * @returns {PerformanceMark | null}
      */
     function startMark(win, name, key) {
@@ -61,7 +61,7 @@ export const MedsyntaxTimingMarks = (() => {
      * The wait for name begins (see above).
      * @param {Window} win
      * @param {WaitName} name
-     * @param {string} [key]
+     * @param {string | number} [key]
      * @param {{restart?: boolean}} [options]
      */
     function start(win, name, key = '', {restart = false} = {}) {
@@ -82,7 +82,7 @@ export const MedsyntaxTimingMarks = (() => {
      * A duration measured in one go. Returns ms.
      * @param {Window} win
      * @param {WaitName} name
-     * @param {string} key
+     * @param {string | number} key
      * @param {number} ms
      * @returns {number}
      */
@@ -104,7 +104,7 @@ export const MedsyntaxTimingMarks = (() => {
      * The wait is over: its duration in ms, or null when it hadn't begun.
      * @param {Window} win
      * @param {WaitName} name
-     * @param {string} [key]
+     * @param {string | number} [key]
      * @returns {number | null}
      */
     function end(win, name, key = '') {
@@ -124,7 +124,7 @@ export const MedsyntaxTimingMarks = (() => {
      * The wait ends without counting.
      * @param {Window} win
      * @param {WaitName} name
-     * @param {string} [key]
+     * @param {string | number} [key]
      */
     function cancel(win, name, key = '') {
         try {

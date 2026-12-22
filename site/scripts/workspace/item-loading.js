@@ -29,53 +29,94 @@
 import {MedsyntaxTimingMarks} from '../infra/timing-marks.js';
 import {MedsyntaxUrlState} from '../infra/url-state.js';
 
+/**
+ * What this module needs of an item of workspace.js; it keeps its timers in loadingTimers.
+ * @typedef {object} LoadingItem
+ * @property {number} id
+ * @property {HTMLElement} element
+ * @property {string} queryString
+ * @property {ReturnType<typeof setTimeout>[]} [loadingTimers]
+ */
+
 const showAfter = 300;
 const failAfter = 20000;
 
+/**
+ * The cover: every item has one (createItem).
+ * @param {LoadingItem} item
+ * @returns {HTMLElement}
+ */
 function coverOf(item) {
-    return item.element.querySelector('.item-loading');
+    return /** @type {HTMLElement} */ (item.element.querySelector('.item-loading'));
 }
 
+/**
+ * @param {LoadingItem} item
+ * @returns {ReturnType<typeof setTimeout>[]} The item's timers, now none.
+ */
 function clearTimers(item) {
     (item.loadingTimers || []).forEach((timer) => clearTimeout(timer));
     item.loadingTimers = [];
+    return item.loadingTimers;
 }
 
+/**
+ * @param {LoadingItem} item
+ * @returns {boolean} Whether it has a query.
+ */
 function showQuery(item) {
     const query = (MedsyntaxUrlState.param(item.queryString, 'query') || '').trim();
-    const text = coverOf(item).querySelector('.item-loading-query');
+    const text = /** @type {HTMLElement} */ (coverOf(item).querySelector('.item-loading-query'));
     text.textContent = query;
     text.hidden = query === '';
     return query !== '';
 }
 
+/**
+ * @param {LoadingItem} item
+ * @param {'' | 'text' | 'busy' | 'failed'} state
+ */
 function show(item, state) {
     item.element.dataset.loading = state;
     const cover = coverOf(item);
     cover.hidden = state === '';
+    /** @param {string} selector */
+    const coverPart = (selector) => /** @type {HTMLElement} */ (cover.querySelector(selector));
     // Shown in 'text' too, but invisible, so the query doesn't move when the spinner joins it.
-    cover.querySelector('.item-loading-busy').hidden = state !== 'busy' && state !== 'text';
-    cover.querySelector('.item-loading-failed').hidden = state !== 'failed';
+    coverPart('.item-loading-busy').hidden = state !== 'busy' && state !== 'text';
+    coverPart('.item-loading-failed').hidden = state !== 'failed';
 }
 
+/**
+ * Its iframe starts to load; again during a load starts the waits again.
+ * @param {LoadingItem} item
+ */
 export function startLoading(item) {
-    clearTimers(item);
+    const timers = clearTimers(item);
     MedsyntaxTimingMarks.start(window, 'itemReady', item.id);
     const hasQuery = showQuery(item);
     // Already showing: it stays, so a retry doesn't make it blink.
     if (item.element.dataset.loading !== 'busy') {
         show(item, hasQuery ? 'text' : '');
-        item.loadingTimers.push(setTimeout(() => show(item, 'busy'), showAfter));
+        timers.push(setTimeout(() => show(item, 'busy'), showAfter));
     }
-    item.loadingTimers.push(setTimeout(() => failLoading(item), failAfter));
+    timers.push(setTimeout(() => failLoading(item), failAfter));
 }
 
+/**
+ * Its EDITOR is ready.
+ * @param {LoadingItem} item
+ */
 export function finishLoading(item) {
     clearTimers(item);
     MedsyntaxTimingMarks.end(window, 'itemReady', item.id);
     show(item, '');
 }
 
+/**
+ * It didn't load.
+ * @param {LoadingItem} item
+ */
 export function failLoading(item) {
     clearTimers(item);
     MedsyntaxTimingMarks.cancel(window, 'itemReady', item.id);

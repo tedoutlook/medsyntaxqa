@@ -13,12 +13,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // The files checked so far (paths from the repository root, or folders ending in /), while the types are added
 // layer by layer. Errors in other files are not reported yet.
-const checkedSoFar = ['types/', 'site/scripts/core/', 'site/scripts/references.js', 'site/scripts/databases.js',
-    'site/scripts/infra/', 'site/scripts/hosts/', 'site/scripts/ui/', 'site/scripts/editor/'];
+const checkedSoFar = ['types/', 'site/'];
+// Never checked: unmodified upstream code (CLAUDE.md). The unit tests import lzstring.js, which brings it into the
+// program, and only a comment in the file itself could keep tsc from checking it.
+const neverChecked = ['site/scripts/third-party/'];
 
 /** @param {string} file A path from the repository root. */
 function isChecked(file) {
-    return checkedSoFar.some((path) => path.endsWith('/') ? file.startsWith(path) : file === path);
+    const listed = (/** @type {string} */ path) => path.endsWith('/') ? file.startsWith(path) : file === path;
+    return checkedSoFar.some(listed) && !neverChecked.some(listed);
 }
 
 /**
