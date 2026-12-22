@@ -161,6 +161,16 @@ test.describe('EDITOR link after a pause', () => {
         expect(await changes(page)).toBe(0);
     });
 
+    test('text that comes in without keys (menu paste, drop, dictation) is checked and goes into the link', async ({page}) => {
+        await queryBox(page).focus();
+        // Only an input event: no keydown, keyup or click, and the focus stays in the box
+        await page.keyboard.insertText('heart AND (lung');
+        await expect(target(page)).toHaveText('heart AND (lung');
+        await expect(page.locator('#warning-bracket-open')).toBeVisible();
+        await expect.poll(() => linkQuery(page)).toBe('heart AND (lung');
+        await expect(queryBox(page)).toBeFocused();
+    });
+
     test('typing gives one history entry, after the pause, and the visualisation follows every key', async ({page}) => {
         expect(await typeAtOnce(page, 'heart AND lung')).toBe(0); // within the pause
         await expect(target(page)).toHaveText('heart AND lung');

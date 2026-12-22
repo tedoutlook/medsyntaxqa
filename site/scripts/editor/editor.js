@@ -60,6 +60,14 @@ export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps
     on('query-title1', 'focusin', () => setEditMode(true));
     on('query-title1', 'focusout', () => setEditMode(false));
     on('query-input1', 'keyup', check);
+    // Text that comes in without keys: pasted from the menu, dropped, dictated, autocorrected. Not while an input
+    // method composes a character (check rewrites the box, which would break it off): compositionend checks then.
+    on('query-input1', 'input', (event) => {
+        if (!event.isComposing) {
+            check();
+        }
+    });
+    on('query-input1', 'compositionend', check);
     on('query-input1', 'change', check);
     on('query-input1', 'click', check);
     on('query-input1', 'focusin', () => setEditMode(true));
