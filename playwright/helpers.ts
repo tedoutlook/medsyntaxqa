@@ -179,12 +179,14 @@ export async function enterItemTitle(page: Page, n: number, title: string) {
     await titleField(page, n).fill(title);
 }
 
-/** The toggle of the WORKSPACE header's section "Links, colours & help". */
-export const headerSectionToggle = (page: Page) => page.getByRole('button', {name: 'Links, colours & help', exact: true});
+/** The toggle of the WORKSPACE header's section "Links, colours, import/export & help". */
+export const headerSectionToggle = (page: Page) =>
+    page.getByRole('button', {name: 'Links, colours, import/export & help', exact: true});
 
 /**
- * Open the WORKSPACE header's section "Links, colours & help" (the tool links, Colours, Keyboard keys manual and Scope
- * editor manual), if it isn't open yet. It stays open after a reload (localStorage).
+ * Open the WORKSPACE header's section "Links, colours, import/export & help" (the tool links, Colours, Export,
+ * Import, Keyboard keys manual and Scope editor manual), if it isn't open yet. It stays open after a reload
+ * (localStorage).
  */
 export async function openHeaderSection(page: Page) {
     const toggle = headerSectionToggle(page);

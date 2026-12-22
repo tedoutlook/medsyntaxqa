@@ -1,7 +1,7 @@
-// The WORKSPACE's header section "Links, colours & help" (product-development/WORKSPACE-HEADER-SECTION.md): open or
-// collapsed, as data-header-section="open" on <html>, and the two help disclosures in it, each remembered in the
-// browser. Loaded in the head, before anything is shown, so a remembered open section never shows collapsed first and
-// the list doesn't jump down. Escape inside the open section collapses it.
+// The WORKSPACE's header section "Links, colours, import/export & help" (product-development/WORKSPACE-HEADER-SECTION.md):
+// open or collapsed, as data-header-section="open" on <html>, and the two help disclosures in it, each remembered in
+// the browser. Loaded in the head, before anything is shown, so a remembered open section never shows collapsed first
+// and the list doesn't jump down. Escape inside the open section collapses it.
 
 const headerSectionKey = 'medsyntaxqa-header-section';
 // The help disclosures in the section, by class: their own storage keys.

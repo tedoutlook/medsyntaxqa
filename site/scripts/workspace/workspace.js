@@ -16,10 +16,12 @@ import {MedsyntaxUrlState} from '../infra/url-state.js';
 import {renumberText, resolveQueries} from '../references.js';
 import {MedsyntaxItemList} from './item-list.js';
 import {failLoading, finishLoading, startLoading} from './item-loading.js';
+import {importedQueries} from './workspace-file.js';
 
 /**
  * @import {Mapping, Removal, Undo} from './item-list.js'
  * @import {Payloads, ToItemPayloads, ToItemType, ToWorkspaceMessage} from '../infra/protocol.js'
+ * @import {ExportItem, FileItem} from './workspace-file.js'
  */
 
 /**
@@ -1151,7 +1153,8 @@ databaseChoice.value = MedsyntaxDatabases.byId(MedsyntaxUrlState.readLink(window
 showDatabaseSub();
 // The database whose form the references in the queries have (#1, Ovid 1, EBSCO S1).
 let databaseOfReferences = chosenDatabaseId();
-databaseChoice.addEventListener('change', () => {
+/** Follows a new database choice: the references in every query in its form, and the items' warnings. */
+function applyDatabaseChoice() {
     // Until each item's database warnings follow (editor/item-database.js; ../infra/timing-marks.js)
     items.filter((item) => item.loaded)
         .forEach((item) => MedsyntaxTimingMarks.start(loadedWindow(item), 'databaseWarnings'));
@@ -1168,7 +1171,74 @@ databaseChoice.addEventListener('change', () => {
     }
     items.forEach(sendItemState);
     writeLink();
-});
+}
+databaseChoice.addEventListener('change', applyDatabaseChoice);
+
+/**
+ * Chooses a database, as the user does with the database choice.
+ * @param {string | null} databaseId
+ */
+function chooseDatabase(databaseId) {
+    databaseChoice.value = MedsyntaxDatabases.byId(databaseId)?.id ?? '';
+    applyDatabaseChoice();
+}
+
+// --- Export and import: the dialogs in import-export.js, the files in workspace-file.js
+
+/**
+ * Every item's title and query as stored, newest, in order, and the chosen database.
+ * @returns {{items: ExportItem[], database: string | null}}
+ */
+export function exportedState() {
+    items.forEach(currentQueryString);
+    return {
+        items: items.map((item) => ({title: storedTitle(item),
+            query: MedsyntaxUrlState.param(item.queryString, 'query')})),
+        database: chosenDatabaseId(),
+    };
+}
+
+/** The id of the chosen database, or null for none. */
+export function chosenDatabase() {
+    return chosenDatabaseId();
+}
+
+/** Whether every item is clear: an import then takes their place. */
+export function allItemsClear() {
+    items.forEach(currentQueryString);
+    return items.every(isClear);
+}
+
+/**
+ * Brings in the items of a file, after the others (append) or in place of all of them (replace), with the database
+ * chosen for them: the others' references follow a change of database first, then the file's references are
+ * renumbered to their new places and written in its form. No Undo: the dialog says so.
+ * @param {FileItem[]} fileItems
+ * @param {string | null} fileDatabase The database whose form the file's references have.
+ * @param {{replace: boolean, database: string | null}} options database: the one to keep.
+ */
+export function importItems(fileItems, fileDatabase, {replace, database}) {
+    clearUndo();
+    if (database !== chosenDatabaseId()) {
+        chooseDatabase(database);
+    }
+    const start = replace ? 0 : items.length;
+    const created = importedQueries(fileItems, start + 1, MedsyntaxDatabases.referencePrefix(fileDatabase),
+        referencePrefix()).map(({title, query}) => createItem(new URLSearchParams({
+        querytitle: MedsyntaxUrlState.compress(title),
+        query: MedsyntaxUrlState.compress(query),
+    }).toString()));
+    if (replace) {
+        [...items].forEach(takeItem);
+        created.forEach((item, position) => placeItem(item, position));
+    } else {
+        // Nothing moves, so nothing is renumbered; through changeItems all the same.
+        changeItems([...items, ...created], () => created.forEach((item, index) => placeItem(item, start + index)));
+    }
+    refreshList();
+    /** @type {HTMLElement} */ (document.activeElement).blur();
+    announce(created.length + (created.length === 1 ? ' query' : ' queries') + ' imported');
+}
 
 // --- The view (view-mode.js): full, or minimal without the buttons that change the list. Minimal expands every
 // collapsed item for good, because it has no Expand button, and ends a pending Undo. No item reloads. A scope edit

@@ -5,7 +5,7 @@ import {
     unfinishedEditDialog, waitForItems, workspaceItem,
 } from './helpers';
 
-// The WORKSPACE header's section "Links, colours & help" (product-development/WORKSPACE-HEADER-SECTION.md): the tool
+// The WORKSPACE header's section "Links, colours, import/export & help" (product-development/WORKSPACE-HEADER-SECTION.md): the tool
 // links, Colours, Keyboard keys manual and Scope editor manual, collapsed for a new visitor and remembered in the browser. View,
 // Database and "Report an issue" stay visible. The numbers are its scenarios.
 
@@ -47,6 +47,7 @@ test.beforeEach(async ({page}) => {
 test('1. a new visitor sees it collapsed; View, Database and Report an issue stay', async ({page}) => {
     await expectSectionOpen(page, false);
     await expect(headerSectionToggle(page)).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Export…', exact: true})).toBeHidden();
     await expect(link(page, 'Report an issue (opens in a new tab)')).toBeVisible();
     await expect(viewRadio(page, 'Full')).toBeVisible();
     await expect(page.getByLabel('Database', {exact: true})).toBeVisible();
@@ -63,6 +64,9 @@ test('2. opening it shows its contents with both help panels collapsed; the stat
     await expect(keysHelp(page)).not.toHaveAttribute('open');
     await expect(scopeManual(page)).not.toHaveAttribute('open');
     await expect(link(page, 'MedSyntax Editor (opens in a new tab)')).toHaveAttribute('target', '_blank');
+    // Export and import (workspace-import-export.spec.ts)
+    await expect(page.getByRole('button', {name: 'Export…', exact: true})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Import…', exact: true})).toBeVisible();
 
     await page.reload();
     await waitForItems(page, 3);

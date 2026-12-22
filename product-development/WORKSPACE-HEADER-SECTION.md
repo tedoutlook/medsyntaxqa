@@ -8,11 +8,11 @@ The WORKSPACE's header takes up a lot of space and attention: the tool links, Vi
 
 ## Decisions
 
-- **In the section:** the links MedSyntax Editor and MedSyntax Framework, the Colours dropdown, and the two help disclosures Keyboard keys manual and Scope editor manual.
+- **In the section:** the links MedSyntax Editor and MedSyntax Framework, the Colours dropdown, Export… and Import… (added later, [WORKSPACE-IMPORT-EXPORT.md](WORKSPACE-IMPORT-EXPORT.md)), and the two help disclosures Keyboard keys manual and Scope editor manual.
 - **Stays visible:** the brand, the heading, "Workspace for multiline searches", the work-in-progress button, "Report an issue", View and Database. View and Database decide what the list looks like and which warnings show, so hiding them would hide why the page looks as it does.
 - "Report an issue" moves next to the work-in-progress button: both are about the experimental state of the WORKSPACE.
 - View and Database share one row.
-- The section is one disclosure row (`<details>`) with the label **Links, colours & help**, and no summary of the current settings next to it. Open, it shows its contents in place and pushes the list down; it never floats over the items.
+- The section is one disclosure row (`<details>`) with the label **Links, colours, import/export & help**, and no summary of the current settings next to it. Open, it shows its contents in place and pushes the list down; it never floats over the items.
 - Keyboard keys and Scope editor stay disclosures of their own inside the section: opening the section shows their two labels, not their contents. Each remembers its own state in the browser, as the section does.
 - It is collapsed for a new visitor. After that, open or collapsed is remembered in the browser, like the colour choice (STYLE-14), not in the link.
 - Full and minimal view treat it the same, with the same remembered state.
@@ -37,7 +37,7 @@ The WORKSPACE's header takes up a lot of space and attention: the tool links, Vi
 
 | ID | Requirement | Priority |
 |---|---|---|
-| HDR-4 | The toggle reads "Links, colours & help", with an arrow that shows whether the section is open, like the help disclosures now. Its accessible name is that text; its state is announced as expanded or collapsed. | Must |
+| HDR-4 | The toggle reads "Links, colours, import/export & help", with an arrow that shows whether the section is open, like the help disclosures now. Its accessible name is that text; its state is announced as expanded or collapsed. | Must |
 | HDR-5 | Open, the section shows, in this order: the two tool links (MedSyntax Editor and MedSyntax Framework; the WORKSPACE doesn't link to itself), the Colours dropdown, and the Keyboard keys manual and Scope editor manual disclosures. Collapsed, none of them is in the Tab order or the accessibility tree. | Must |
 | HDR-6 | Keyboard keys and Scope editor keep their contents and behaviour, including the "Number keys work on the whole page" switch. Each is collapsed for a new visitor; after that, opening or collapsing it is remembered in the browser (`localStorage`, one key each), as HDR-7 says for the section. Collapsing the section hides them, open or not; opening it again, or a reload, shows them as they were. | Must |
 | HDR-7 | A new visitor sees the section collapsed. Opening or collapsing it is remembered in the browser (`localStorage`) and used on the next load, in every tab. If it can't be stored, the state lasts until the page closes. | Must |
