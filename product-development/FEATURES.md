@@ -9,7 +9,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - Clean-up of the input: a space between AND, OR or NOT and a bracket wherever they meet, with the operator in uppercase (`x and(y)` becomes `x AND (y)`). On purpose also inside quotes and words: `"heart AND(lung)"`, `(door)ORAL drug` and `FOR(heart)` get a space too
 
 ## Syntax visualisation
-- Live parsing and rendering of the query into a nested visual structure
+- Live parsing and rendering of the query into a nested visual structure, also for text that comes in without key presses (pasted from the menu, dropped, dictated, autocorrected); not while an input method composes a character
 - Highlights for:
   - Boolean operators: `AND`, `OR`, `NOT`
   - Round brackets `( )` and square brackets `[ ]`

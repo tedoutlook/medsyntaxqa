@@ -102,7 +102,7 @@ export const atMostOneScopeEdit = always(() => openScopeEdits.current <= 1);
 export const linkFollowsQuery = catchesUp(() => !onEditor.current
     || (queryBox.current ?? '').trim() === linkQuery.current.trim(), editorBound);
 
-// The visualisation catches up with the query box (syntaxCheck runs on keyup): the same text, spaces aside.
+// The visualisation catches up with the query box (syntaxCheck runs on input and keyup; Bombadil's typing fires input only): the same text, spaces aside.
 export const visualisationFollowsQuery = catchesUp(() => !onEditor.current || visualisationText.current === null
     || visualisationText.current === (queryBox.current ?? '').replace(/\s+/g, ''), editorBound);
 
