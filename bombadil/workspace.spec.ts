@@ -2,7 +2,7 @@
 // Bombadil explores the page with random clicks, typing, Back, Forward and Reload, and checks these properties in
 // every state it reaches. Run it with `npm run bombadil-workspace` while `npm start` serves the site.
 
-import {always, extract, next} from '@antithesishq/bombadil';
+import {always, extract, next, type Formula} from '@antithesishq/bombadil';
 import {actions, getFingerprint, registerCustomAction, weighted} from '@antithesishq/bombadil/browser';
 import {defaultActions} from '@antithesishq/bombadil/browser/defaults';
 // Bombadil's own helpers for its default clicks; available at runtime, but not in the package's type exports
@@ -36,7 +36,9 @@ function rgb(hex: string) {
 //  - treeLabel: the item's label (editor/item.js: its title, or Query <number>)
 //  - database: the database the item checks against (#warnings-database); visualisation: its text without spaces,
 //    null during a scope edit
-//  - references: the reference chips in the visualisation: the number, and the colour of the chip drawn over it
+//  - references: the reference chips in the visualisation: the number, and the colour of the chip drawn over it;
+//    referencesWarning: whether the warning about them shows under the query
+//  - collapsed; frameHeight: how high its iframe is, contentHeight: how high the page in it is
 const itemsOnPage = extract((state) => [...state.document.querySelectorAll('#item-list > li.item')].map((li) => {
     const frame = li.querySelector('iframe') as HTMLIFrameElement | null;
     const doc = frame?.contentDocument ?? null;
@@ -74,6 +76,10 @@ const itemsOnPage = extract((state) => [...state.document.querySelectorAll('#ite
             problem: chip.classList.contains('has-problem'),
             color: drawn[position]?.style.backgroundColor ?? '',
         })),
+        referencesWarning: Boolean(doc?.querySelector('#warning-references:not([hidden])')),
+        collapsed: element.classList.contains('is-collapsed'),
+        frameHeight: frame?.clientHeight ?? 0,
+        contentHeight: doc?.body?.getBoundingClientRect().height ?? 0,
     };
 }));
 
@@ -117,6 +123,37 @@ const itemsInLink = extract((state) => {
     });
 });
 
+// The rest of the link: the database ('' for none) and the view ('minimal' for rows; anything else is cards). Older
+// links have them in the query string.
+const choicesInLink = extract((state) => {
+    const url = new URL(state.window.location.href);
+    const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
+    return {
+        database: hash.get('db') ?? url.searchParams.get('db') ?? '',
+        rows: (hash.get('view') ?? url.searchParams.get('view')) === 'minimal',
+    };
+});
+// The Cards/Rows switch, and the view the page shows
+const view = extract((state) => ({
+    rowsChosen: Boolean((state.document.querySelector('input[name="view-mode"][value="minimal"]') as
+        HTMLInputElement | null)?.checked),
+    rowsShown: state.document.documentElement.dataset.view === 'minimal',
+}));
+
+// The page itself: when it started (a new one after every load), and how much wider than the window it is
+const page = extract((state) => ({
+    started: state.window.performance.timeOrigin,
+    tooWide: state.document.documentElement.scrollWidth - state.document.documentElement.clientWidth,
+}));
+
+// What has the focus on the top page (IFRAME for anything in an item), or null when nothing has: then Tab starts at
+// the top of the page again.
+const focused = extract((state) => {
+    const element = state.document.activeElement as HTMLElement | null;
+    return !element || element === state.document.body || element === state.document.documentElement ? null
+        : {tag: element.tagName, id: element.id, part: element.dataset.part ?? '', inDialog: element.closest('dialog') !== null};
+});
+
 // The WORKSPACE's dialogs (workspace/import-export.js, wip-notice.js, unfinished-edit.js): which are open, and what
 // the export dialog shows. exportFormat is the checked format; nameIsBlank: the file name it would export to is empty.
 const dialogs = extract((state) => {
@@ -138,11 +175,13 @@ const dialogs = extract((state) => {
 const isOpen = (id: string) => dialogs.current.open.includes(id);
 const importOrExportIsOpen = () => isOpen('export-dialog') || isOpen('import-dialog');
 
-// The last action was Escape
-const lastActionIsEscape = extract((state) => {
+// The key code of the last action, or null when it was no key
+const lastKey = extract((state) => {
     const action = state.lastAction as {PressKey?: {code: number}} | null;
-    return typeof action === 'object' && action !== null && action.PressKey?.code === 27;
+    return typeof action === 'object' && action !== null ? action.PressKey?.code ?? null : null;
 });
+const lastActionIsReload = extract((state) => state.lastAction === 'Reload');
+const enter = 13, space = 32, escape = 27, tab = 9;
 
 // --- Properties ---
 
@@ -165,7 +204,7 @@ export const badgesNumberTheItems = always(
 // loading for 10 seconds and more (liveness.ts), most of all with browsers in parallel (npm run
 // bombadil-fuzz-workspace). itemsGetReady catches an item that never gets ready, and a lost link shows once it has.
 const same = (a: string, b: string) => a.trim() === b.trim();
-export const linkFollowsItems = catchesUp(() => {
+const linkHoldsTheItems = () => {
     if (!onWorkspace.current) {
         return true;
     }
@@ -175,7 +214,55 @@ export const linkFollowsItems = catchesUp(() => {
         item.query !== null
         && same(item.query, inLink[position].query)
         && same(item.title, inLink[position].title)));
-}, workspaceBound);
+};
+export const linkFollowsItems = catchesUp(linkHoldsTheItems, workspaceBound);
+
+// The link holds the chosen database, and the chosen view, which is also the one that shows.
+export const linkFollowsDatabase = catchesUp(() => chosenDatabase.current === null
+    || choicesInLink.current.database === chosenDatabase.current, workspaceBound);
+export const linkFollowsView = catchesUp(() => !onWorkspace.current
+    || (choicesInLink.current.rows === view.current.rowsChosen && view.current.rowsShown === view.current.rowsChosen),
+workspaceBound);
+
+// A reload keeps the work: when the link was right before it, the list has the same titles and queries in the same
+// order in the first state in which it is back. The queries are read from the link, because the items are still
+// loading. Clear items are dropped on load, on purpose; the references are then renumbered, so their numbers aren't
+// compared. Spaces aside: a query is cleaned up when it is shown.
+const withoutSpaces = (text: string) => text.replace(/\s+/g, '');
+const theWork = (numbersCount: boolean) => itemsInLink.current
+    .filter(({query, title}) => query.trim() !== '' || title.trim() !== '')
+    .map(({query, title}) => withoutSpaces(title) + ': '
+        + (numbersCount ? withoutSpaces(query) : withoutSpaces(query).replace(/[0-9]+\??/g, '0')));
+function listIsBackWith(before: string[], numbersCount: boolean): Formula | boolean {
+    if (itemsOnPage.current.length === 0) {
+        return next(() => listIsBackWith(before, numbersCount));
+    }
+    const titles = itemsOnPage.current.map((item) => withoutSpaces(item.title));
+    const now = theWork(numbersCount);
+    return JSON.stringify(now) === JSON.stringify(before) && titles.length === Math.max(1, before.length)
+        && before.every((item, position) => item.startsWith(titles[position] + ': '));
+}
+export const reloadKeepsTheWork = always(() => {
+    if (!onWorkspace.current || itemsOnPage.current.length === 0 || !linkHoldsTheItems()) {
+        return true;
+    }
+    const numbersCount = theWork(true).length === itemsInLink.current.length;
+    const before = theWork(numbersCount);
+    return next(() => !lastActionIsReload.current || listIsBackWith(before, numbersCount));
+});
+
+// An open scope edit changes nothing yet: the item's query box keeps its text while the edit stays open, and after
+// Escape. Spaces aside, as above. Another database rewrites the references, also during an edit.
+export const openEditChangesNothing = always(() => {
+    const before = itemsOnPage.current.filter((item) => item.openScopeEdit)
+        .map(({id, page, query}) => ({id, page, query: withoutSpaces(query ?? '')}));
+    const database = chosenDatabase.current;
+    return before.length === 0 || next(() => chosenDatabase.current !== database || before.every(({id, page, query}) => {
+        const item = itemsOnPage.current.find((now) => now.id === id && now.page === page);
+        return !item || !(item.openScopeEdit || lastKey.current === escape)
+            || withoutSpaces(item.query ?? '') === query;
+    }));
+});
 
 // --- Loading and the view catching up (liveness.ts) ---
 
@@ -221,6 +308,44 @@ const referencesMatchTheirItems = () => readyItems().every(({item}) => item.refe
 }));
 export const referencesFollowTheirItems = catchesUp(referencesMatchTheirItems, workspaceBound);
 
+// A chip shows a problem only for a reason, and then the warning under the query says which. Worked out here from the
+// text, not with references.js: a reference to another item that is there, with a query of plain words (no brackets,
+// quotes or numbers, so nothing can be wrong with it), has no problem. Of the keys only plain numbers: #1 in Ovid or
+// EBSCO, and #1? for a removed item, always have one (their key is no number: NaN).
+export const referenceProblemsHaveAReason = catchesUp(() => readyItems().every(({item, position}) => {
+    const problems = item.references.filter((chip) => chip.problem);
+    return (problems.length === 0 || item.referencesWarning) && problems.every((chip) => {
+        const other = itemsOnPage.current[chip.key - 1];
+        return !other || chip.key === position + 1 || !other.ready || !other.query?.trim()
+            || /[()[\]"'0-9#?]/.test(other.query);
+    });
+}), workspaceBound);
+
+// The iframe of each ready, expanded item gets as high as the page in it: nothing is cut off, no empty space. 2px for
+// rounding.
+export const itemsFitTheirFrames = catchesUp(() => readyItems().every(({item}) =>
+    item.collapsed || Math.abs(item.frameHeight - item.contentHeight) <= 2), workspaceBound);
+
+// The page never scrolls sideways (A11Y-7 in WORKSPACE-UX.md). Bombadil's default actions resize the window to just
+// around the widths in the page's media queries.
+export const noSidewaysScroll = catchesUp(() => !onWorkspace.current || page.current.tooWide <= 0, workspaceBound);
+
+// A key never loses the focus (A11Y-4): after Enter, Space or Escape something still has it, if something had it
+// before. Not after a link or a Reload page button (another page), in a dialog (closing it gives the focus back to what
+// had it when it opened, which can be nothing: the work-in-progress warning opens by itself), or the example buttons,
+// which leave nothing selected on purpose (NAV-10 in KEYBOARD-NAVIGATION.md).
+export const keysKeepTheFocus = always(() => {
+    const before = focused.current;
+    const {started} = page.current;
+    if (!onWorkspace.current || before === null || before.tag === 'A' || before.inDialog
+        || before.part === 'reload'
+        || ['reload-workspace', 'show-example', 'show-multiline-example'].includes(before.id)) {
+        return true;
+    }
+    return next(() => ![enter, space, escape].includes(lastKey.current ?? 0) || page.current.started !== started
+        || focused.current !== null);
+});
+
 // Each ready item checks against the WORKSPACE's database ('' for none).
 export const databaseWarningsFollowDb = catchesUp(() => chosenDatabase.current === null || readyItems().every(
     ({item}) => item.database === null || item.database === chosenDatabase.current), workspaceBound);
@@ -264,7 +389,7 @@ export const atMostOneModal = always(() => dialogs.current.open.length <= 1);
 
 // Escape closes the export or import dialog at once.
 export const escapeClosesDialogs = always(() =>
-    !importOrExportIsOpen() || next(() => !lastActionIsEscape.current || !importOrExportIsOpen()));
+    !importOrExportIsOpen() || next(() => lastKey.current !== escape || !importOrExportIsOpen()));
 
 // While the export or import dialog is open, the list stays as it is: no WORKSPACE or item key, and no button behind
 // it, changes the items, their titles or the database. Only closing the import dialog with Append, Replace all or
@@ -286,17 +411,26 @@ export const exportWaitsForOpenEdit = always(() =>
 
 // Typing goes to whatever has the focus, also a field inside an item. Bombadil's default typing only types when a
 // field of the top page has it, not an iframe. Pieces of a search query: terms, operators, brackets, quotes and
-// field tags. Only straight quotes: curly quotes make the EDITOR show an alert.
+// field tags, references to other items. Only straight quotes: curly quotes make the EDITOR show an alert.
 const focusInItem = extract((state) => state.document.activeElement?.tagName === 'IFRAME');
 
 const typeInItem = actions(() => (focusInItem.current
     ? weighted([
-        [4, {TypeText: {text: {Regexp: '([a-z]{1,8}|AND|OR|NOT|\\(|\\)|"|\\[tiab\\]|\\[mh\\]|\\*| ){1,4}'}}}],
+        [4, {TypeText: {text: {Regexp: '([a-z]{1,8}|AND|OR|NOT|\\(|\\)|"|\\[tiab\\]|\\[mh\\]|\\*|#[1-9]| ){1,4}'}}}],
         [1, {PressKey: {code: 13}}], // Enter: confirms a scope edit
         [1, {PressKey: {code: 27}}], // Escape
         [1, {PressKey: {code: 8}}], // Backspace
     ]).generate()
     : []));
+
+// Keys on the WORKSPACE's own buttons, as someone without a mouse uses them. Bombadil's default actions only press keys
+// in fields. Tab also when nothing has the focus: then it goes to the first stop, Skip to queries.
+const pressKeysOnButtons = actions(() => {
+    if (!onWorkspace.current || (focused.current !== null && focused.current.tag !== 'BUTTON')) {
+        return [];
+    }
+    return (focused.current === null ? [tab] : [tab, enter, space, escape]).map((code) => ({PressKey: {code}}));
+});
 
 // Clicks on the parts of the items' visualisations, which start scope edits. Bombadil's default clicks only reach
 // links, buttons and fields.
@@ -393,6 +527,7 @@ export const workspaceActions = weighted([
     [3, defaultActions],
     [3, typeInItem],
     [2, clickVisualisation],
+    [2, pressKeysOnButtons],
     [1, changeDatabase],
     [1, importFile],
     [1, inDialog],

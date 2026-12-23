@@ -2,13 +2,13 @@
 // Bombadil explores the page with random clicks, typing, Back, Forward and Reload, and checks these properties in
 // every state it reaches. Run it with `npm run bombadil` while `npm start` serves the site.
 
-import {always, extract} from '@antithesishq/bombadil';
-import {actions, getFingerprint, registerCustomAction, weighted} from '@antithesishq/bombadil/browser';
+import {always, extract, next} from '@antithesishq/bombadil';
+import {actions, getFingerprint, registerCustomAction, weighted, type State} from '@antithesishq/bombadil/browser';
 import {defaultActions} from '@antithesishq/bombadil/browser/defaults';
 // Bombadil's own helpers for its default clicks; available at runtime, but not in the package's type exports
 // @ts-ignore
 import {ClickablePoints, Viewport, isVisible, queryAll} from '@antithesishq/bombadil/browser/dom';
-import {catchesUp, editorBound} from './liveness.ts';
+import {catchesUp, editorBound, lastActionNavigates} from './liveness.ts';
 
 // No uncaught exceptions, unhandled rejections, console errors or HTTP error codes.
 export * from '@antithesishq/bombadil/browser/defaults/properties';
@@ -26,17 +26,29 @@ const queryBox = extract((state) => {
     const box = state.document.getElementById('query-input1') as HTMLTextAreaElement | null;
     return box ? box.value : null;
 });
-const linkQuery = extract((state) => {
+const textInLink = (state: State, name: string) => {
     // After the # when it holds the state, else in the query string (older links; the start-up moves it after the #).
     // The same rule as stateInLink in site/scripts/editor/link-state.js.
     const url = new URL(state.window.location.href);
     const hash = url.hash.slice(1);
-    const compressed = new URLSearchParams(/(^|&)query(title)?(=|&|$)/.test(hash) ? hash : url.search).get('query');
+    const compressed = new URLSearchParams(/(^|&)query(title)?(=|&|$)/.test(hash) ? hash : url.search).get(name);
     const lz = (state.window as any).LZString;
     if (!compressed || !lz) {
         return '';
     }
     return lz.decompressFromEncodedURIComponent(compressed) || '';
+};
+const linkQuery = extract((state) => textInLink(state, 'query'));
+
+// The title field and the title in the link
+const titleField = extract((state) =>
+    (state.document.getElementById('query-title1') as HTMLInputElement | null)?.value ?? '');
+const linkTitle = extract((state) => textInLink(state, 'querytitle'));
+
+// The last action was Escape
+const lastActionIsEscape = extract((state) => {
+    const action = state.lastAction as {PressKey?: {code: number}} | null;
+    return typeof action === 'object' && action !== null && action.PressKey?.code === 27;
 });
 
 // What the visualisation shows, without spaces; null while a scope edit is open (its input isn't text)
@@ -102,6 +114,21 @@ export const atMostOneScopeEdit = always(() => openScopeEdits.current <= 1);
 export const linkFollowsQuery = catchesUp(() => !onEditor.current
     || (queryBox.current ?? '').trim() === linkQuery.current.trim(), editorBound);
 
+// The link keeps up with the title in the same way, also after Back and Forward.
+export const linkFollowsTitle = catchesUp(() => !onEditor.current
+    || titleField.current.trim() === linkTitle.current.trim(), editorBound);
+
+// An open scope edit changes nothing yet: the query box keeps its text while the edit stays open, and after Escape.
+// Spaces aside: the clean-up can change them. Not after Back, Forward or Reload, which show another query.
+export const openEditChangesNothing = always(() => {
+    if (openScopeEdits.current === 0) {
+        return true;
+    }
+    const before = (queryBox.current ?? '').replace(/\s+/g, '');
+    return next(() => lastActionNavigates.current || !(openScopeEdits.current > 0 || lastActionIsEscape.current)
+        || (queryBox.current ?? '').replace(/\s+/g, '') === before);
+});
+
 // The visualisation catches up with the query box (syntaxCheck runs on input and keyup; Bombadil's typing fires input only): the same text, spaces aside.
 export const visualisationFollowsQuery = catchesUp(() => !onEditor.current || visualisationText.current === null
     || visualisationText.current === (queryBox.current ?? '').replace(/\s+/g, ''), editorBound);
@@ -158,8 +185,13 @@ const clickVisualisation = actions(() => visualisationPoints.current.map(({finge
     Click: {fingerprint, point},
 })));
 
+// Keys in an open scope edit: Enter accepts it, Escape does nothing, Backspace changes it.
+const keysInScopeEdit = actions(() => (openScopeEdits.current > 0
+    ? [13, 27, 8].map((code) => ({PressKey: {code}})) : []));
+
 export const editorActions = weighted([
     [3, defaultActions],
     [2, typeQuery],
     [2, clickVisualisation],
+    [1, keysInScopeEdit],
 ]);
