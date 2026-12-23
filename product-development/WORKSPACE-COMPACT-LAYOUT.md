@@ -70,7 +70,7 @@ The first two were decided on 2026-12-23; the others were proposals, and were bu
 | ROW-6 | Below 800px, the title and the buttons are above the query. The title is as wide as the card there, and a long one wraps too. Nothing scrolls sideways at 375px. | Must |
 | ROW-7 | At 1366px, a row with a one-line query and a one-line title is at most 62px high. Each extra line of the title adds about 20px, unless the query is higher. | Must |
 | ROW-8 | Everything on the page works as in cards: Add query at the top, the example buttons, Undo, collapsing. Changing the view keeps collapsed items collapsed and a pending Undo available. This drops VIEW-6 to VIEW-8 and VIEW-11 to VIEW-15 of the minimal view; the Tab order is that of KEY-1. An open scope edit is still settled first (VIEW-3). | Must |
-| ROW-12 | A collapsed row shows number, title and buttons, and nothing in the query column. | Must |
+| ROW-12 | A collapsed row shows number, title and buttons, and no query. At 800px and wider the buttons are then next to the title, from where the queries start, so the row is one line high; the title keeps its width and wraps as in other rows. | Must |
 | ROW-9 | The link doesn't change: `view=minimal` opens rows, anything else opens cards (VIEW-18 to VIEW-22). The frozen links in `unit/cases/links.json` stay as they are. | Must |
 | ROW-10 | Screen readers hear "Rows view" or "Cards view". | Must |
 
@@ -100,6 +100,7 @@ Step 3 needs step 2: ten buttons of 32px, as they are now, do not fit on one lin
 - **Step 3.** The grid and the title are in `site/workspace/style.css`, under `:root[data-view="minimal"]`. At 1366px a row with a one-line query and title is 61px high. The title is a `<textarea>` in both views (`createItem`). `keepOneLine` in `workspace.js` turns pasted line breaks into spaces, Enter does nothing, and Tab to it selects its text, as in the `<input>` it was. `fitTitle` sets its height in a browser without `field-sizing`; its tests run in every browser, with and without `field-sizing`. Tests: `workspace-rows-view.spec.ts`.
 - **Query box.** Changed after step 3: it was at most 760px wide and at least 84px high. `site/iframe.css` makes it as wide as the item and as high as its text, only in items; `fitQueryBox` in `site/scripts/editor/item.js` sets the height in a browser without `field-sizing`. Tests: `workspace-ux.spec.ts`.
 - **Card border.** Changed after step 3: in light and dark mode the left border keeps the full item colour over its whole height; it used to fade downwards. The bottom border now fades to the right, as the top border does. Test: `expectCardGradient` in `workspace-ux.spec.ts`.
+- **Collapsed rows (ROW-12).** Changed after step 3: the buttons were under the title there too, so collapsing a row saved nothing. Test: `workspace-rows-view.spec.ts`.
 
 ## Risks
 

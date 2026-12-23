@@ -256,6 +256,47 @@ test.describe('the rows', () => {
         }
     });
 
+    test('a collapsed row has its buttons next to the title, where the queries start, and is one line high', async ({page}) => {
+        // Item 2 has a reference, so Copy full query too: all ten buttons.
+        await titleField(page, 1).fill('Short');
+        const actions = workspaceItem(page, 1).locator('.actions .btn:visible');
+        await expect(actions).toHaveCount(10);
+        const card = workspaceItem(page, 1).locator('.card');
+        const boxes = () => actions.evaluateAll((all) => all.map((one) => {
+            const {x, y, right} = one.getBoundingClientRect();
+            return {x, y, right};
+        }));
+        for (const width of [800, 1366, 1920]) {
+            await page.setViewportSize({width, height: 900});
+            const title = await box(titleField(page, 1));
+            const open = await box(card);
+            await button(page, 'Collapse query 2').click();
+            await expect(button(page, 'Expand query 2')).toBeFocused();
+            const collapsed = await box(titleField(page, 1));
+            expect(collapsed.width).toBeCloseTo(title.width, 1);
+            expect(collapsed.x).toBe(title.x);
+            const all = await boxes();
+            expect(all.every(({y}) => Math.abs(y - collapsed.y) < 1)).toBe(true);
+            // At the frame of the query above it
+            const frame = (await visual(page, 0).boundingBox())!;
+            expect(Math.abs(all[0].x - frame.x)).toBeLessThanOrEqual(1);
+            expect(all[9].right).toBeLessThan(open.x + open.width);
+            expect((await box(card)).height).toBeLessThan(36);
+            await button(page, 'Expand query 2').click();
+            expect((await box(card)).height).toBe(open.height);
+            expect((await boxes())[0].y).toBeGreaterThan(title.y + title.height);
+        }
+        // A long title still wraps, and the buttons stay on its first line.
+        await titleField(page, 1).fill(longTitle);
+        await button(page, 'Collapse query 2').click();
+        const long = await box(titleField(page, 1));
+        expect(long.height).toBeGreaterThan(40);
+        expect(Math.abs((await boxes())[0].y - long.y)).toBeLessThan(1);
+        // Narrower than 800px they are below the title, as in an open row.
+        await page.setViewportSize({width: 799, height: 900});
+        expect((await boxes())[0].y).toBeGreaterThan(long.y + 24);
+    });
+
     test('the tooltips are below the buttons in rows, so they never cover the title, and above them in cards', async ({page}) => {
         // Where the tooltip and its arrow start and end, from the top of the button.
         const tip = (part: string) => workspaceItem(page, 0).locator(`[data-part=${part}]`).evaluate((element) =>

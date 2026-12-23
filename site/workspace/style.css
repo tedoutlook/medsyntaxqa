@@ -191,6 +191,14 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
     :root[data-view="minimal"] .card { display: grid; grid-template-columns: clamp(284px, 20%, 300px) minmax(0, 1fr); align-items: start; padding-top: 1px; }
     /* The title starts as high as the query's frame (the item's padding, ../iframe.css). */
     :root[data-view="minimal"] .item-head { padding-block: 3px 2px; }
+    /* Collapsed, the buttons are on the title's line, in the empty query column. They take no room in the left column,
+       so the title stays as wide as in the other rows: -6px is the gap before them, and with the 10px they start at the
+       query's frame (the paddings of .item-head and of the item, ../iframe.css). */
+    :root[data-view="minimal"] .is-collapsed .card { padding-bottom: 2px; }
+    :root[data-view="minimal"] .is-collapsed .item-head { flex-wrap: nowrap; }
+    :root[data-view="minimal"] .is-collapsed .actions { flex: 0 0 0; min-width: 0; flex-wrap: nowrap; margin-left: -6px; }
+    :root[data-view="minimal"] .is-collapsed .button-group { flex: none; }
+    :root[data-view="minimal"] .is-collapsed .button-group:first-child { margin-left: 10px; }
 }
 /* The database choice (scripts/workspace/workspace.js). */
 .database-control { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
