@@ -1109,3 +1109,36 @@ test.describe('WORKSPACE marker colours', () => {
             .toBe('none');
     });
 });
+
+test.describe('Skip to queries', () => {
+    test.beforeEach(async ({page}) => {
+        await openWorkspace(page, items);
+    });
+
+    test('it is the first Tab stop, shows only with the focus, and goes to query 1', async ({page}) => {
+        const skip = button(page, 'Skip to queries');
+        const hidden = () => skip.evaluate((element) => getComputedStyle(element).clipPath !== 'none');
+        const link = page.url();
+        const top = (await page.locator('header').boundingBox())!.y;
+        expect(await hidden()).toBe(true);
+        await page.keyboard.press('Tab');
+        await expect(skip).toBeFocused();
+        expect(await hidden()).toBe(false);
+        expect((await page.locator('header').boundingBox())!.y).toBe(top);
+        await page.keyboard.press('Enter');
+        await expectNode(page, 0, topA);
+        expect(await hidden()).toBe(true);
+        expect(page.url()).toBe(link); // the link holds the workspace
+
+        // From there the keys work as from a number key.
+        await press(page, 'Alt+ArrowDown', 1, topB);
+    });
+
+    test('a collapsed query 1 expands', async ({page}) => {
+        await button(page, 'Collapse query 1').click();
+        await button(page, 'Skip to queries').focus();
+        await page.keyboard.press('Enter');
+        await expect(button(page, 'Collapse query 1')).toBeVisible();
+        await expectNode(page, 0, topA);
+    });
+});

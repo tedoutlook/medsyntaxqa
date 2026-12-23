@@ -164,6 +164,7 @@ All requirements and decisions in [KEYBOARD-NAVIGATION.md](KEYBOARD-NAVIGATION.m
 | KEY-8 | The item's tree is labelled with its title, or its number on the badge if it has none, and the label follows changes of either. | Must |
 | KEY-9 | After a reload, the current node of every item's tree is the item itself. | Should |
 | KEY-10 | Enter on an item whose query is empty or has an error goes to its query box; otherwise it edits the whole query as a scope, and the box stays hidden. Escape in the box returns to the item and hides the box (unless ITEM-11 keeps it). Edit query can be reached with Tab, if needed through More. | Must |
+| KEY-11 | "Skip to queries" is the first Tab stop of the page, and only visible with the focus. It selects query 1, as its number key does (NAV-8), so also without number keys the header can be passed in one step (WCAG 2.4.1). | Must |
 
 ### Accessibility
 

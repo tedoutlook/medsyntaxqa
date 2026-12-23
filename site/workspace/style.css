@@ -35,6 +35,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(-
 .wrap { padding: 0 16px; } /* no max-width: items fill the viewport, also when zoomed out */
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 a { color: var(--link); }
+/* Over the page's top left corner, so nothing moves when it shows. */
+#skip-to-queries { position: fixed; z-index: 20; top: 4px; left: 16px; }
+#skip-to-queries:not(:focus) { clip-path: inset(50%); }
 
 /* A toolbar (product-development/WORKSPACE-COMPACT-LAYOUT.md): the wordmark with its line, View, Database and the
    section's toggle on one row from 1366px; narrower, they wrap. */

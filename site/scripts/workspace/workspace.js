@@ -1128,6 +1128,8 @@ pageElement('item-list').addEventListener('click', (event) => {
             break;
     }
 });
+// There is always an item.
+pageElement('skip-to-queries').addEventListener('click', () => selectItem(items[0]));
 pageElement('add-first-item').addEventListener('click', () => addItem(0, '', 'Added query'));
 pageElement('show-example').addEventListener('click', () => showExample(picoExample));
 pageElement('show-multiline-example').addEventListener('click', () => showExample(multilineExample));

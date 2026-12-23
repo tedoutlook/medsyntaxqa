@@ -62,6 +62,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - An empty item has no query box but the scope editor's input: Enter enters the query, Escape, Tab or a click outside cancels, unbalanced brackets or quotes keep it open (tests: `workspace-empty-item.spec.ts`)
 - Opening the page or loading an example leaves nothing selected; a number key or Tab starts keyboard navigation
 - Keyboard navigation through items and scopes, and scope editing without a mouse
+- "Skip to queries", the first Tab stop, visible only with the focus, goes to query 1
 - 9 item colours (badge and card border), contrasting with their neighbours and repeating after item 9, so the digit keys 1–9 each pick a different colour
 - "Scope editor manual" fold-out below "Keyboard keys manual" in the header: the EDITOR's animated manual (`medsyntax_demo_1.gif`) and a three-step quick guide
 - Selecting an item selects its whole query as a scope; Enter edits it in the scope editor
