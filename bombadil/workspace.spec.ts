@@ -257,15 +257,18 @@ workspaceBound);
 // A reload keeps the work: when the link was right before it, the list has the same titles and queries in the same
 // order in the first state in which it is back. The queries are read from the link, because the items are still
 // loading. Clear items are dropped on load, on purpose; the references are then renumbered, so their numbers aren't
-// compared, and neither is their marker: renumbering writes them in the chosen database's form (references.js), so
-// a #8 typed while Ovid is chosen comes back as 8. Spaces aside: a query is cleaned up when it is shown.
+// compared. Their marker never is: loading renumbers every time, also when no item is dropped, and renumbering writes
+// references in the chosen database's form (references.js), so a #5 typed while Ovid is chosen comes back as 5.
+// Spaces aside: a query is cleaned up when it is shown.
 const withoutSpaces = (text: string) => text.replace(/\s+/g, '');
-// A word of its own that may be a reference, in any database's form (#3, 3, S3, with ? when missing, or #?): '0'
-const referenceLikeRe = /(^|[\s()])(?:#|S)?(?:[0-9]+\??|\?)(?=$|[\s(),;])/g;
+// A word of its own that may be a reference, in any database's form (#3, 3, S3, with ? when missing, or #?)
+const referenceLikeRe = /(^|[\s()])(?:#|S)?([0-9]+\??|\?)(?=$|[\s(),;])/g;
+// The query with every reference written as #3, whatever the database's form, with its number (or 0)
+const inOneForm = (query: string, numbersCount = true) =>
+    query.replace(referenceLikeRe, numbersCount ? '$1#$2' : '$1#0');
 const theWork = (numbersCount: boolean) => itemsInLink.current
     .filter(({query, title}) => query.trim() !== '' || title.trim() !== '')
-    .map(({query, title}) => withoutSpaces(title) + ': '
-        + withoutSpaces(numbersCount ? query : query.replace(referenceLikeRe, '$10')));
+    .map(({query, title}) => withoutSpaces(title) + ': ' + withoutSpaces(inOneForm(query, numbersCount)));
 function listIsBackWith(before: string[], numbersCount: boolean): Formula | boolean {
     if (itemsOnPage.current.length === 0) {
         return next(() => listIsBackWith(before, numbersCount));
@@ -285,11 +288,13 @@ export const reloadKeepsTheWork = always(() => {
 });
 
 // Undo right after Remove gives the same list back: titles, queries and their references, in the same order. Only when
-// the link was right before it. A reference that was already missing (#3?) has lost its number for good (#?). While Undo
-// still shows, its click waits for the dialog about an unfinished edit.
+// the link was right before it. A reference that was already missing (#3?) has lost its number for good (#?). Nor is
+// the marker of a reference compared: the renumbering of Remove writes the database's form (a #9 typed while Ovid is
+// chosen becomes 9), and Undo gives back only the number. While Undo still shows, its click waits for the dialog about
+// an unfinished edit.
 // Not with an open edit before it: then accepting that edit in the dialog changes a query and removes one at once.
 const listInLink = () => JSON.stringify(itemsInLink.current.map(({query, title}) =>
-    [withoutSpaces(title), withoutSpaces(query).replace(/[0-9]*\?/g, '?')]));
+    [withoutSpaces(title), withoutSpaces(inOneForm(query)).replace(/[0-9]*\?/g, '?')]));
 export const undoRestoresTheList = always(() => {
     const ids = itemsOnPage.current.map((item) => item.id);
     if (!onWorkspace.current || ids.length < 2 || !linkHoldsTheItems()
