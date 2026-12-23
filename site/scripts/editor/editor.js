@@ -85,7 +85,8 @@ export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps
     const on = (id, type, listener) => pageElement(id).addEventListener(type, listener);
     const check = () => syntaxCheck('query-input1', 'medsyntax-target1');
 
-    on('query-title1', 'keyup', () => updateTitle('query-title1'));
+    // Every change, also without keys: pasted from the menu, dropped, dictated, autocorrected.
+    on('query-title1', 'input', () => updateTitle('query-title1'));
     on('query-title1', 'focusin', () => setEditMode(true));
     on('query-title1', 'focusout', () => setEditMode(false));
     on('query-input1', 'keyup', check);

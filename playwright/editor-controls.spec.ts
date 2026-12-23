@@ -20,6 +20,15 @@ test.describe('EDITOR title', () => {
         await expect(page).toHaveURL(/[#&]querytitle=(?!Q(&|$))/);
     });
 
+    test('a title that comes in without keys (menu paste, drop, dictation) stays after a reload', async ({page}) => {
+        await titleBox(page).focus();
+        await page.keyboard.insertText('Heart search'); // sends an input event only
+        await expect(page).toHaveTitle('MedSyntax: Heart search');
+        await expect(page).toHaveURL(/querytitle=[^&]{5}/);
+        await page.reload();
+        await expect(titleBox(page)).toHaveValue('Heart search');
+    });
+
     test('without a title the page title is "MedSyntax:"', async ({page}) => {
         await expect(page).toHaveTitle('MedSyntax:');
     });
