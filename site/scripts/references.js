@@ -241,13 +241,14 @@ export function resolveQueries(queries, prefix = '#') {
 
     /** @type {ResolvedQuery[]} */
     const results = [];
-    // Its targets come first. Not for circles, so this always ends.
+    // Its targets come first. Not those that lead back to it (a circle), so this always ends.
     /** @param {number} start */
     const resolve = (start) => {
         const toDo = [start];
         while (toDo.length) {
             const index = toDo[toDo.length - 1];
-            const waitingFor = results[index] || isInCircle(index) ? [] : targets[index].filter((target) => !results[target]);
+            const waitingFor = results[index] ? []
+                : targets[index].filter((target) => !results[target] && !reached[target].has(index));
             if (waitingFor.length) {
                 toDo.push(...waitingFor);
             } else {

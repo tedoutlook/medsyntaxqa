@@ -141,6 +141,22 @@ test.describe('export', () => {
             + '3;Both;#1 AND #2;Embase\r\n');
     });
 
+    test('the focus outline of the file name leaves the extension free', async ({page}) => {
+        await openWorkspace(page, [A]);
+        await openExport(page);
+        await exportDialog(page).getByRole('radio', {name: /JSON/}).focus();
+        await page.keyboard.press('Tab');
+        await expect(fileNameField(page)).toBeFocused();
+        const space = await page.evaluate(() => {
+            const field = document.getElementById('export-file-name')!;
+            const {outlineWidth, outlineOffset} = getComputedStyle(field);
+            const outlineEnd = field.getBoundingClientRect().right + parseFloat(outlineWidth) + parseFloat(outlineOffset);
+            return {outlineWidth, left: document.getElementById('export-extension')!.getBoundingClientRect().left - outlineEnd};
+        });
+        expect(space.outlineWidth).toBe('3px');
+        expect(space.left).toBeGreaterThan(0);
+    });
+
     test('commas, and JSON with a name the user typed; the extension follows the format', async ({page}) => {
         await openWorkspace(page, [A, C]);
         const commas = await exportAs(page, /Excel, commas/);
@@ -466,9 +482,9 @@ test.describe('import', () => {
         await expect.poll(async () => (await linkQueries(page)).length).toBe(101);
     });
 
-    test('works in the minimal view', async ({page}) => {
+    test('works in the rows view', async ({page}) => {
         await openWorkspace(page, [A]);
-        await page.getByRole('radio', {name: 'Minimal'}).check();
+        await page.getByRole('radio', {name: 'Rows'}).check();
         await expect(page.locator('html')).toHaveAttribute('data-view', 'minimal');
         await chooseFile(page, 'strategy.csv', file);
         await answerImport(page, 'Append');

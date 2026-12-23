@@ -1,6 +1,6 @@
 # WORKSPACE minimal view: requirements
 
-Status: **built** (2026-12-08). See [As built](#as-built). It adds to [WORKSPACE-UX.md](WORKSPACE-UX.md) and [KEYBOARD-NAVIGATION.md](KEYBOARD-NAVIGATION.md); where it changes one of their requirements, it says so.
+Status: **replaced** (2026-12-23) by the rows view of [WORKSPACE-COMPACT-LAYOUT.md](WORKSPACE-COMPACT-LAYOUT.md), which shows every button. Still valid: VIEW-2 to VIEW-5 (the switch) and VIEW-18 to VIEW-23 (the link, where rows are `view=minimal`). It was built on 2026-12-08, see [As built](#as-built). It adds to [WORKSPACE-UX.md](WORKSPACE-UX.md) and [KEYBOARD-NAVIGATION.md](KEYBOARD-NAVIGATION.md); where it changes one of their requirements, it says so.
 
 ## Goal
 

@@ -38,6 +38,9 @@
 </head>
 
 <body>
+<!-- The first Tab stop, only visible with the focus: past the header to query 1, as its number key. A button, not a
+     link to #item-list: what is after the # is the workspace itself (infra/url-state.js). -->
+<button type="button" class="btn primary" id="skip-to-queries">Skip to queries</button>
 <header>
     <div class="wrap">
         <div class="brand">
@@ -48,11 +51,11 @@
         </div>
         <!-- What decides how the list looks and which warnings show: View and Database, on one row. -->
         <div class="header-choices">
-            <!-- Minimal: no button that changes the list (scripts/workspace/view-mode.js, workspace.js). -->
+            <!-- Cards, or one row per query, which is minimal in the link (scripts/workspace/view-mode.js, workspace.js). -->
             <div class="view-modes" role="radiogroup" aria-labelledby="view-modes-label">
                 <span id="view-modes-label">View</span>
-                <label><input type="radio" name="view-mode" value="full" checked><span>Full</span></label>
-                <label><input type="radio" name="view-mode" value="minimal"><span>Minimal</span></label>
+                <label><input type="radio" name="view-mode" value="full" checked><span>Cards</span></label>
+                <label><input type="radio" name="view-mode" value="minimal"><span>Rows</span></label>
             </div>
             <!-- One database for every query: the items check their syntax against it (../scripts/databases.js). -->
             <div class="database-control">
@@ -60,7 +63,8 @@
                 <select id="database-choice" aria-describedby="database-choice-sub">
                     <option value="">No database</option>
                 </select>
-                <span id="database-choice-sub" class="database-sub">No syntax checks for a database</span>
+                <!-- For screen readers; its text is also the dropdown's tooltip (scripts/workspace/workspace.js). -->
+                <span id="database-choice-sub" class="visually-hidden">No syntax checks for a database</span>
             </div>
         </div>
         <!-- The rest, collapsed unless the user opened it: remembered in the browser (scripts/workspace/header-section.js,

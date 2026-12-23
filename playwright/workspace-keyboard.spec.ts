@@ -938,6 +938,9 @@ test.describe('WORKSPACE centering', () => {
     const scroll = (page: Page) => page.evaluate(() => window.scrollY);
 
     test.beforeEach(async ({page}) => {
+        // Low enough that the page can scroll cards 4 and 5 to the middle: in a higher window, card 4 is above it
+        // at the top of the page.
+        await page.setViewportSize({width: 1920, height: 500});
         await openWorkspace(page, eight);
         await page.waitForTimeout(600); // heights
     });
@@ -1104,5 +1107,40 @@ test.describe('WORKSPACE marker colours', () => {
         await selectItem(page, 0, 'E');
         expect(await itemFrame(page, 0).locator('body').evaluate((body) => getComputedStyle(body, '::before').animationName))
             .toBe('none');
+    });
+});
+
+test.describe('Skip to queries', () => {
+    test.beforeEach(async ({page}) => {
+        await openWorkspace(page, items);
+    });
+
+    test('it is the first Tab stop, shows only with the focus, and goes to query 1', async ({page, browserName}) => {
+        // WebKit on macOS, like Safari, reaches buttons with Option+Tab only.
+        const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+        const skip = button(page, 'Skip to queries');
+        const hidden = () => skip.evaluate((element) => getComputedStyle(element).clipPath !== 'none');
+        const link = page.url();
+        const top = (await page.locator('header').boundingBox())!.y;
+        expect(await hidden()).toBe(true);
+        await page.keyboard.press(tab);
+        await expect(skip).toBeFocused();
+        expect(await hidden()).toBe(false);
+        expect((await page.locator('header').boundingBox())!.y).toBe(top);
+        await page.keyboard.press('Enter');
+        await expectNode(page, 0, topA);
+        expect(await hidden()).toBe(true);
+        expect(page.url()).toBe(link); // the link holds the workspace
+
+        // From there the keys work as from a number key.
+        await press(page, 'Alt+ArrowDown', 1, topB);
+    });
+
+    test('a collapsed query 1 expands', async ({page}) => {
+        await button(page, 'Collapse query 1').click();
+        await button(page, 'Skip to queries').focus();
+        await page.keyboard.press('Enter');
+        await expect(button(page, 'Collapse query 1')).toBeVisible();
+        await expectNode(page, 0, topA);
     });
 });

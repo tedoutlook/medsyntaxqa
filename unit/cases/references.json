@@ -72,6 +72,18 @@
     "full": ["", "", "", ""]
   },
   {
+    "name": "a query that refers to itself and to a later query",
+    "queries": ["#1 AND #2", "heart"],
+    "problems": [{"1": "it refers back to this query"}, {}],
+    "full": ["", "heart"]
+  },
+  {
+    "name": "a circle whose queries also refer to later queries",
+    "queries": ["#2 AND #3", "#1 AND #4", "lung", "#3 OR heart"],
+    "problems": [{"2": "it refers back to this query"}, {"1": "it refers back to this query"}, {}, {}],
+    "full": ["", "", "lung", "(lung) OR heart"]
+  },
+  {
     "name": "a broken circle has no problems",
     "queries": ["end", "q0 OR #1", "q2 OR #2", "#2"],
     "problems": [{}, {}, {}, {}],

@@ -11,9 +11,15 @@
 // itemReadyBound); fuzz runs with these bounds passed, without a violation of them.
 
 import {always, eventually, extract, next} from '@antithesishq/bombadil';
+import {openOldLinkName} from './generators.ts';
 
-// After Back, Forward or Reload, the page is new: what the old page still had to do no longer counts.
-export const lastActionNavigates = extract((state) => ['Back', 'Forward', 'Reload'].includes(state.lastAction as string));
+// After Back, Forward, Reload or opening an older link, the page is new: what the old page still had to do no longer
+// counts.
+export const lastActionNavigates = extract((state) => {
+    const action = state.lastAction as string | {Custom?: {name: string}} | null;
+    return typeof action === 'string' ? ['Back', 'Forward', 'Reload'].includes(action)
+        : action?.Custom?.name === openOldLinkName;
+});
 
 // EDITOR: rendering a query took at most 12 ms, writing the link at most 202 ms (the app waits 200 ms): 15 times.
 export const editorBound = 3;

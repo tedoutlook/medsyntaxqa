@@ -31,22 +31,28 @@
     --badge-dark-ink: #000; /* in grey, #232323 has only 4.47:1 on item colour 7 */
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-sans); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font-sans); }
 .wrap { padding: 0 16px; } /* no max-width: items fill the viewport, also when zoomed out */
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 a { color: var(--link); }
+/* Over the page's top left corner, so nothing moves when it shows. */
+#skip-to-queries { position: fixed; z-index: 20; top: 4px; left: 16px; }
+#skip-to-queries:not(:focus) { clip-path: inset(50%); }
 
-header { padding: 18px 0 6px; }
-/* The heading is one wordmark, "MedSyntax" bold and "Multi" regular and softer, with the line below it. A wordmark:
+/* A toolbar (product-development/WORKSPACE-COMPACT-LAYOUT.md): the wordmark with its line, View, Database and the
+   section's toggle on one row from 1366px; narrower, they wrap. */
+header { padding: 4px 0; }
+header > .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+/* The heading is one wordmark, "MedSyntax" bold and "Multi" regular and softer, with the line after it. A wordmark:
    no fill, border or rounded corners, so it doesn't look like a button. */
-.brand { display: flex; flex-direction: column; gap: 4px; }
-h1 { color: var(--link); font-size: 1.6rem; font-weight: 700; margin: 0; line-height: 1.25; }
+.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+h1 { color: var(--link); font-size: 1.15rem; font-weight: 700; margin: 0; line-height: 1.25; }
 .wordmark-multi { font-weight: normal; color: var(--muted); }
-.brand p { margin: 0; color: var(--muted); font-size: .9rem; font-style: italic; }
+.brand p { margin: 0; color: var(--muted); font-size: .8rem; font-style: italic; }
 /* "Report an issue", after the work-in-progress button: both are about the experimental state. */
 .issue-link { margin-left: 10px; }
 
-main.wrap { padding-top: 12px; padding-bottom: 90px; }
+main.wrap { padding-top: 4px; padding-bottom: 90px; }
 /* Like the EDITOR's menu button (.dropbtn): 5px corners, dark orange on hover. */
 .btn { font: inherit; font-size: .9rem; color: var(--ink); background: var(--button); border: 1px solid var(--field-line); border-radius: 5px; padding: 5px 12px; min-height: 32px; cursor: pointer; }
 .btn:hover:enabled, a.btn:hover { background: var(--hover); border-color: var(--hover); color: var(--hover-ink); }
@@ -56,21 +62,20 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .btn.danger { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger-ink); }
 .btn.danger:hover:enabled { background: var(--danger-bg); border-color: var(--danger-ink); color: var(--danger-ink); }
 
-#item-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+#item-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 /* --item-color and --item-ink (the badge number: white or dark, for contrast) are set per item by refreshList in
    workspace.js; this --item-ink is only the default before that, and lets editors resolve the name. */
 .item { --item-ink: var(--badge-dark-ink); --item-line: var(--item-color); --card-line: var(--item-color); min-width: 0; }
-/* A thick border in the full item colour (in dark mode too, like the number badge), stronger than the faded border
-   around the visualisation inside it (../iframe.css). */
-.card { background: var(--card); border: 3px solid var(--card-line); border-radius: 6px; padding: 8px 4px 2px; }
+/* A compact card (product-development/WORKSPACE-COMPACT-LAYOUT.md): a thick edge on the left in the full item colour
+   (in dark mode too, like the number badge), stronger than the faded border around the visualisation inside it
+   (../iframe.css), and thin lines on the other sides. */
+.card { background: var(--card); border: 1px solid var(--card-line); border-left-width: 4px; border-radius: 3px; padding: 3px 1px 1px; /* 1px below: an item's height is a fraction, and would cover the line */ }
 /* As lines on a dark card, the darker colours must be lighter. */
 :root[data-theme="dark"] .item { --item-line: color-mix(in srgb, var(--item-color) 55%, white); }
-/* In light and dark the border fades from the top left: the full item colour in that corner, and the faded colour of
-   the visualisation's border (../iframe.css) from a third of the top border and from two thirds of the left border
-   on, whatever the card's size. The fade is a gradient in a box of a third of the card's width and two thirds of its
-   height, at
-   the top left: with "to bottom right", 50% is the line through that box's top right and bottom left corners. Under
-   it, the whole border is the faded colour.
+/* In light and dark the left border is the full item colour over its whole height, and the top and bottom borders fade
+   from it to the faded colour of the visualisation's border (../iframe.css), which they reach at a third of the
+   card's width. The fade is a gradient in a box of that width and the card's full height, on the left; its first 4px
+   are the left border. Under it, the whole border is the faded colour.
    A border can't be a gradient with rounded corners, so it is transparent and shows a gradient behind the card's own
    background (padding-box). */
 .item { --card-faded: color-mix(in srgb, var(--item-color) 50%, white); }
@@ -78,24 +83,33 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 :root:not([data-theme="greyscale"]) .card {
     border-color: transparent;
     background: linear-gradient(var(--card), var(--card)) padding-box,
-                linear-gradient(to bottom right, var(--card-line), var(--card-faded) 50%) 0 0 / 33.33% 66.67% no-repeat border-box,
+                linear-gradient(to right, var(--card-line) 4px, var(--card-faded)) 0 0 / 33.33% 100% no-repeat border-box,
                 linear-gradient(var(--card-faded), var(--card-faded)) border-box;
 }
 /* In grey the item colours become different greys, so every card gets the same border: here the full grey, and the
    visualisation inside it the faded one (../iframe.css). */
 :root[data-theme="greyscale"] .item { --item-line: var(--field-line); --card-line: var(--field-line); }
-/* In grey the card is a tinted area with a thin line, unlike the visualisation's line: a light tint of the item
+/* In grey the card is a tinted area with thin lines (the left edge too), unlike the visualisation's line: a light tint of the item
    colour (a slightly different grey per item) and a thin neutral border. */
 :root[data-theme="greyscale"] .card {
     background: color-mix(in srgb, var(--item-color) 12%, var(--card));
-    border-width: 1.5px;
-}.item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 6px; /* the card's own padding is small, for the item below */ }
-.badge { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; box-sizing: border-box; /* as large as the buttons */ border-radius: 5px; background: var(--item-color); color: var(--item-ink); font-weight: 700; font-size: .85rem; }
-.item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: var(--title-ink); background: var(--title-bg); border: 1px solid var(--field-line); border-radius: 3px; height: 26px; padding: 0 10px; text-overflow: ellipsis; }
-.item-title::placeholder { color: var(--title-placeholder); opacity: 1; font-weight: 400; }
-.list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    border-left-width: 1px;
+    padding-left: 4px; /* what is in it stays in place */
+}
+.item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 0 5px; /* the card's own padding is small, for the item below */ }
+.badge { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; box-sizing: border-box; /* as large as the buttons */ border-radius: 5px; background: var(--item-color); color: var(--item-ink); font-weight: 700; font-size: .85rem; }
+.item-title { flex: 1 1 200px; min-width: 0; font: inherit; font-weight: 700; color: var(--title-ink); background: var(--title-bg); border: 1px solid var(--field-line); border-radius: 3px; height: 24px; padding: 0 10px; line-height: 22px; white-space: pre; overflow: hidden; resize: none; }
+/* As wide as its text (or placeholder), from 200px up to the space left in the row; the free space goes after it, so the
+   buttons stay on the right. The basis of 200px stays, so a long title never pushes the buttons to the next row.
+   A browser without field-sizing keeps a title that fills the row. */
+@supports (field-sizing: content) {
+    .item-title { field-sizing: content; min-width: 200px; max-width: max-content; margin-right: auto; }
+}
+.item-title::placeholder { color: var(--title-placeholder); opacity: 1; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.list-actions .btn { min-height: 28px; padding-block: 2px; }
 /* Three groups of buttons, with a line between them. A narrow card wraps between groups, never inside one. */
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
 .button-group { display: flex; gap: 6px; padding: 0 8px; border-left: 1px solid var(--field-line); }
 .button-group:first-child { padding-left: 0; border-left: 0; }
 .button-group:last-child { padding-right: 0; }
@@ -106,8 +120,8 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 
 /* The card's buttons are icons: Lucide (../scripts/third-party/lucide/, ISC), unmodified SVG files used as masks,
    so that they take the button's colour. Their text is in a tooltip (data-tip). */
-.icon-button { position: relative; display: inline-grid; place-items: center; width: 32px; padding: 0; }
-.icon { display: block; width: 18px; height: 18px; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+.icon-button { position: relative; display: inline-grid; place-items: center; width: 24px; min-height: 24px; padding: 0; } /* the least of WCAG 2.2 AA (2.5.8) */
+.icon { display: block; width: 14px; height: 14px; background: currentColor; mask: var(--icon) center / contain no-repeat; }
 [data-icon="chevron-up"] { --icon: url("../scripts/third-party/lucide/icons/chevron-up.svg"); }
 [data-icon="chevron-down"] { --icon: url("../scripts/third-party/lucide/icons/chevron-down.svg"); }
 [data-icon="arrow-up"] { --icon: url("../scripts/third-party/lucide/icons/arrow-up.svg"); }
@@ -122,7 +136,7 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 [data-icon="check"] { --icon: url("../scripts/third-party/lucide/icons/check.svg"); }
 [data-icon="x"] { --icon: url("../scripts/third-party/lucide/icons/x.svg"); }
 
-/* The tooltip, above the button: on hover, keyboard focus, and for a moment after Copy (.tip-shown). Escape hides
+/* The tooltip, above the button (in rows below it, see the rows view): on hover, keyboard focus, and for a moment after Copy (.tip-shown). Escape hides
    it (body.tips-hidden, workspace.js). The last group aligns it right, so it stays on the page. */
 .icon-button::before, .icon-button::after { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); pointer-events: none; visibility: hidden; }
 .icon-button::after { content: attr(data-tip); bottom: calc(100% + 8px); width: max-content; padding: 3px 8px; border-radius: 5px; background: var(--accent); color: var(--accent-ink); font-size: .8rem; line-height: 1.4; }
@@ -131,31 +145,24 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .icon-button:is(:hover, :focus-visible, .tip-shown)::before, .icon-button:is(:hover, :focus-visible, .tip-shown)::after { visibility: visible; }
 .tips-hidden .icon-button:not(.tip-shown)::before, .tips-hidden .icon-button:not(.tip-shown)::after { visibility: hidden; }
 
-@media (max-width: 420px) {
-    h1 { font-size: 1.3rem; }
-}
 /* View and Database on one row; they wrap on a narrow screen. */
-.header-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; margin-top: 10px; font-size: .9rem; }
+.header-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: .9rem; }
 /* The section "Links, colours, import/export & help" (scripts/workspace/header-section.js): open when <html> has
    data-header-section="open", set in the head before the first paint. Collapsed, display: none also takes its
    contents out of the Tab order and the accessibility tree. */
-/* A box as wide as the items, on the page's colour. Collapsed, only the toggle shows, in
-   a white border all round (in dark mode the dark line colour; the same width, so the toggle stays where it is),
-   and the bottom padding goes, so the buttons below come closer. Opening it makes the box grow downwards. */
-.header-section { margin-top: 6px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 3px; font-size: .9rem; }
-:root[data-header-section="open"] .header-section { padding-bottom: 10px; }
-:root:not([data-header-section="open"]) .header-section { border-color: #fff; padding-bottom: 0; }
-:root[data-theme="dark"]:not([data-header-section="open"]) .header-section { border-color: var(--line); }
-#header-section-toggle { font: inherit; color: var(--ink); background: none; border: 0; padding: 2px 0; cursor: pointer; }
+/* The toggle is part of the header's row, and stays in its place when the section opens; the contents then are a box
+   below the row, as wide as the items. */
+.header-section { display: contents; }
+#header-section-toggle { font: inherit; font-size: .9rem; color: var(--ink); background: none; border: 1px solid #fff; border-radius: 3px; padding: 2px 8px; cursor: pointer; }
+:root[data-theme="dark"] #header-section-toggle { border-color: var(--line); }
 #header-section-toggle:hover { text-decoration: underline; }
-:root[data-header-section="open"] #header-section-toggle { font-weight: 600; }
 /* The arrow is drawn, not a character, so it stays out of the button's accessible name. */
 #header-section-toggle::before { content: ""; display: inline-block; margin: 0 .45em .05em .1em; border-left: .6em solid currentColor; border-block: .45em solid transparent; transition: transform .15s; }
 :root[data-header-section="open"] #header-section-toggle::before { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { #header-section-toggle::before { transition: none; } }
-#header-section-content { display: none; }
+#header-section-content { display: none; flex-basis: 100%; min-width: 0; padding: 8px 10px 10px; border: 2px solid var(--line); border-radius: 3px; font-size: .9rem; }
 /* The links, the colours, Keyboard keys manual and Scope editor manual each on a line of their own, in that order. */
-:root[data-header-section="open"] #header-section-content { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 24px; margin-top: 6px; padding-left: 1.1em; }
+:root[data-header-section="open"] #header-section-content { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 24px; }
 nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
 /* The colour dropdown and the view switch (scripts/workspace/color-mode.js, view-mode.js). */
 :is(.color-modes, .view-modes) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: .9rem; }
@@ -169,12 +176,35 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
 .view-modes label:hover input:not(:checked) + span { background: var(--hover); border-color: var(--hover); color: var(--hover-ink); }
 .view-modes input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .view-modes input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
-/* The minimal view: no button that changes the list. display: none also takes them out of the Tab order and the
-   accessibility tree. */
-:root[data-view="minimal"] :is(.item-head .actions, #add-first-item, #show-example, #show-multiline-example, #undo-toast) { display: none !important; }
+/* The rows view (product-development/WORKSPACE-COMPACT-LAYOUT.md; minimal in the link): one row per query, with its
+   number and title above its buttons on the left, and the query on the right. On a narrow screen the query is below
+   them. The left column is as wide in every row, and so is the title: a long one wraps, and its field gets higher
+   (fitTitle in scripts/workspace/workspace.js in a browser without field-sizing). */
+:root[data-view="minimal"] .item-head { align-items: flex-start; }
+:root[data-view="minimal"] .item-title { flex: 1 1 0; min-width: 0; max-width: none; height: auto; min-height: 24px; padding-block: 1px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+:root[data-view="minimal"] .actions { flex: 0 0 100%; }
+/* Close together: all ten on one line in the left column. */
+:root[data-view="minimal"] .button-group { gap: 2px; padding: 0 4px; }
+:root[data-view="minimal"] .button-group:first-child { padding-left: 0; }
+:root[data-view="minimal"] .button-group:last-child { padding-right: 0; }
+/* The tooltips below the buttons: above them they would cover the title. */
+:root[data-view="minimal"] .icon-button::after { top: calc(100% + 8px); bottom: auto; }
+:root[data-view="minimal"] .icon-button::before { top: calc(100% - 2px); bottom: auto; border-top-color: transparent; border-bottom-color: var(--accent); }
+@media (min-width: 800px) {
+    :root[data-view="minimal"] .card { display: grid; grid-template-columns: clamp(284px, 20%, 300px) minmax(0, 1fr); align-items: start; padding-top: 1px; }
+    /* The title starts as high as the query's frame (the item's padding, ../iframe.css). */
+    :root[data-view="minimal"] .item-head { padding-block: 3px 2px; }
+    /* Collapsed, the buttons are on the title's line, in the empty query column. They take no room in the left column,
+       so the title stays as wide as in the other rows: -6px is the gap before them, and with the 10px they start at the
+       query's frame (the paddings of .item-head and of the item, ../iframe.css). */
+    :root[data-view="minimal"] .is-collapsed .card { padding-bottom: 2px; }
+    :root[data-view="minimal"] .is-collapsed .item-head { flex-wrap: nowrap; }
+    :root[data-view="minimal"] .is-collapsed .actions { flex: 0 0 0; min-width: 0; flex-wrap: nowrap; margin-left: -6px; }
+    :root[data-view="minimal"] .is-collapsed .button-group { flex: none; }
+    :root[data-view="minimal"] .is-collapsed .button-group:first-child { margin-left: 10px; }
+}
 /* The database choice (scripts/workspace/workspace.js). */
 .database-control { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.database-sub { color: var(--muted); }
 /* "Keyboard keys manual" and below it "Scope editor manual", below the colours. */
 .header-help { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex-basis: 100%; min-width: 0; }
 /* Open, a panel takes the full width, so the animation can grow to it. */
@@ -187,7 +217,9 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
 .keys label { display: block; width: fit-content; margin-top: 6px; }
 
 .is-collapsed .item-editor { display: none; }
-.is-collapsed .card { padding-bottom: 8px; } /* as much as above the header row */
+/* Duplicate, Edit, Copy and Clear are about a query that doesn't show: expand it first. */
+.is-collapsed .query-buttons { display: none; }
+.is-collapsed .card { padding-bottom: 3px; } /* as much as above the header row */
 .is-missing .item-editor iframe { visibility: hidden; }
 
 [hidden] { display: none !important; }
@@ -222,7 +254,8 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
 :is(#export-dialog, #import-dialog) fieldset label { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; cursor: pointer; }
 .export-formats small { display: block; color: var(--muted); }
 .file-name-label { display: block; margin-bottom: 4px; }
-.file-name-field { display: flex; align-items: baseline; gap: 2px; margin-bottom: 14px; }
+/* The gap: the focus outline of the name reaches 5px past its field, and must not cover the dot of the extension. */
+.file-name-field { display: flex; align-items: baseline; gap: 7px; margin-bottom: 14px; }
 #export-file-name { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--title-bg); border: 1px solid var(--field-line); border-radius: 5px; padding: 4px 6px; }
 #export-file-name:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #import-notes { margin: 0 0 12px; padding-left: 1.2em; color: var(--muted); }
@@ -232,7 +265,7 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
 #show-wip-notice { font: inherit; color: var(--link); background: none; border: 0; padding: 0; margin-left: 6px; text-decoration: underline; cursor: pointer; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.item-editor { margin-top: 0; position: relative; } /* the item's own 8px are above and below its frame */
+.item-editor { position: relative; } /* the item's own padding is above and below its frame */
 /* While the item's EDITOR loads, and when it didn't (scripts/workspace/item-loading.js): over the iframe, so the
    card keeps its height. The status on top, centred; with a query, the query under it, and what doesn't fit fades out
    in the bottom padding and is cut off there (short text never reaches it, so it doesn't fade). */
@@ -248,4 +281,4 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
 @media (prefers-reduced-motion: reduce) { .item-loading .spinner { animation: none; } }
 /* iframe-resizer sets the height, and needs width and min-width like this to fit the content. Until it
    has, the height of a clear item, so that what is below a new item doesn't move while it loads. */
-.item-editor iframe { display: block; width: 1px; min-width: 100%; height: 96px; border: 0; }
+.item-editor iframe { display: block; width: 1px; min-width: 100%; height: 78px; border: 0; }

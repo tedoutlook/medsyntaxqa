@@ -225,9 +225,8 @@ test.describe('References: copying', () => {
         await expect(copyFull).toHaveAttribute('data-tip', 'Copy full query', {timeout: 4000});
     });
 
-    test('collapsed, just typed, while loading, and on a narrow screen', async ({page}) => {
+    test('just typed, while loading, and on a narrow screen', async ({page}) => {
         await openWorkspace(page, base);
-        await button(page, 'Collapse query 3').click();
         expect(await fullQuery(page, 2)).toBe(fullC);
         await openItemBox(page, 0);
         await page.keyboard.press('End');

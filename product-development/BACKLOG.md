@@ -28,7 +28,7 @@ Items are grouped by priority: **Now**, **Next** and **Later**. The order within
 - [ ] [idea] Test the WORKSPACE with a real screen reader (VoiceOver, NVDA)
 - [ ] [testing] Import and export: files saved by a real Excel (Dutch and English, Windows and Mac) as fixtures in `playwright/fixtures/`; the tests now make the encodings themselves
 - [ ] [testing] Import and export: a timing scenario in `playwright/timing.spec.ts` for the items getting ready after an import (the 28-line Embase strategy), with its budget calibrated
-- [ ] [testing] Bombadil: more properties for the EDITOR and the WORKSPACE (Back and Forward restoring the query; warnings that match the query beyond brackets and quotes)
+- [ ] [testing] Bombadil: warnings that match the query beyond brackets and quotes
 - [ ] [idea] A Medsyntax MCP server that visualises a query in real time while you edit it in an AI assistant, for instance Claude: the syntax visualisation and warnings show in the chat and follow each change. To decide: how it shows (e.g. an MCP Apps view; check which hosts render one and whether it can update while the query is still being written), where the server runs (local or hosted; the site itself is static), one-way or also scope edits in the view that go back to the chat, and reuse of `core/` and `ui/render-tree.js`
 
 ## Later

@@ -2,14 +2,18 @@
 // Bombadil explores the page with random clicks, typing, Back, Forward and Reload, and checks these properties in
 // every state it reaches. Run it with `npm run bombadil-workspace` while `npm start` serves the site.
 
-import {always, extract, next} from '@antithesishq/bombadil';
+import {always, extract, next, type Formula} from '@antithesishq/bombadil';
 import {actions, getFingerprint, registerCustomAction, weighted} from '@antithesishq/bombadil/browser';
 import {defaultActions} from '@antithesishq/bombadil/browser/defaults';
+// Available at runtime, but not in the package's type exports
+// @ts-ignore
+import {noResourceLeak} from '@antithesishq/bombadil/browser/extras/resources';
 // Bombadil's own helpers for its default clicks; available at runtime, but not in the package's type exports
 // @ts-ignore
 import {ClickablePoints, Viewport, isVisible, queryAll} from '@antithesishq/bombadil/browser/dom';
 import {MedsyntaxTimingMarks} from '../site/scripts/infra/timing-marks.js';
 import {exportFileName, exportFormats} from '../site/scripts/workspace/workspace-file.js';
+import {itemQueryFragment, oldWorkspaceLinks, openOldLink, openOldLinkName, pastedQuery, wellFormedItemQuery} from './generators.ts';
 import {catchesUp, catchesUpWith, itemReadyBound, staysRight, workspaceBound} from './liveness.ts';
 
 // No uncaught exceptions, unhandled rejections, console errors or HTTP error codes.
@@ -36,7 +40,10 @@ function rgb(hex: string) {
 //  - treeLabel: the item's label (editor/item.js: its title, or Query <number>)
 //  - database: the database the item checks against (#warnings-database); visualisation: its text without spaces,
 //    null during a scope edit
-//  - references: the reference chips in the visualisation: the number, and the colour of the chip drawn over it
+//  - references: the reference chips in the visualisation: the number, and the colour of the chip drawn over it;
+//    referencesWarning: whether the warning about them shows under the query
+//  - copyFull: whether its Copy full query button shows, and whether it is on
+//  - collapsed; frameHeight: how high its iframe is, contentHeight: how high the page in it is
 const itemsOnPage = extract((state) => [...state.document.querySelectorAll('#item-list > li.item')].map((li) => {
     const frame = li.querySelector('iframe') as HTMLIFrameElement | null;
     const doc = frame?.contentDocument ?? null;
@@ -74,6 +81,12 @@ const itemsOnPage = extract((state) => [...state.document.querySelectorAll('#ite
             problem: chip.classList.contains('has-problem'),
             color: drawn[position]?.style.backgroundColor ?? '',
         })),
+        referencesWarning: Boolean(doc?.querySelector('#warning-references:not([hidden])')),
+        copyFull: ((button) => ({shown: Boolean(button && !button.hidden), on: Boolean(button && !button.disabled)}))(
+            li.querySelector('[data-part="copy-full"]') as HTMLButtonElement | null),
+        collapsed: element.classList.contains('is-collapsed'),
+        frameHeight: frame?.clientHeight ?? 0,
+        contentHeight: doc?.body?.getBoundingClientRect().height ?? 0,
     };
 }));
 
@@ -117,6 +130,37 @@ const itemsInLink = extract((state) => {
     });
 });
 
+// The rest of the link: the database ('' for none) and the view ('minimal' for rows; anything else is cards). Older
+// links have them in the query string.
+const choicesInLink = extract((state) => {
+    const url = new URL(state.window.location.href);
+    const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
+    return {
+        database: hash.get('db') ?? url.searchParams.get('db') ?? '',
+        rows: (hash.get('view') ?? url.searchParams.get('view')) === 'minimal',
+    };
+});
+// The Cards/Rows switch, and the view the page shows
+const view = extract((state) => ({
+    rowsChosen: Boolean((state.document.querySelector('input[name="view-mode"][value="minimal"]') as
+        HTMLInputElement | null)?.checked),
+    rowsShown: state.document.documentElement.dataset.view === 'minimal',
+}));
+
+// The page itself: when it started (a new one after every load), and how much wider than the window it is
+const page = extract((state) => ({
+    started: state.window.performance.timeOrigin,
+    tooWide: state.document.documentElement.scrollWidth - state.document.documentElement.clientWidth,
+}));
+
+// What has the focus on the top page (IFRAME for anything in an item), or null when nothing has: then Tab starts at
+// the top of the page again.
+const focused = extract((state) => {
+    const element = state.document.activeElement as HTMLElement | null;
+    return !element || element === state.document.body || element === state.document.documentElement ? null
+        : {tag: element.tagName, id: element.id, part: element.dataset.part ?? '', inDialog: element.closest('dialog') !== null};
+});
+
 // The WORKSPACE's dialogs (workspace/import-export.js, wip-notice.js, unfinished-edit.js): which are open, and what
 // the export dialog shows. exportFormat is the checked format; nameIsBlank: the file name it would export to is empty.
 const dialogs = extract((state) => {
@@ -138,10 +182,35 @@ const dialogs = extract((state) => {
 const isOpen = (id: string) => dialogs.current.open.includes(id);
 const importOrExportIsOpen = () => isOpen('export-dialog') || isOpen('import-dialog');
 
-// The last action was Escape
-const lastActionIsEscape = extract((state) => {
+// The key code of the last action, or null when it was no key
+const lastKey = extract((state) => {
     const action = state.lastAction as {PressKey?: {code: number}} | null;
-    return typeof action === 'object' && action !== null && action.PressKey?.code === 27;
+    return typeof action === 'object' && action !== null ? action.PressKey?.code ?? null : null;
+});
+const lastActionIsReload = extract((state) => state.lastAction === 'Reload');
+const enter = 13, space = 32, escape = 27, tab = 9, arrows = [37, 38, 39, 40], t = 84;
+const digits = [49, 50, 51, 52, 53, 54, 55, 56, 57]; // 1 to 9
+
+// The Undo button, while it shows, and whether the last action clicked it
+const undoButton = extract((state) => {
+    const button = state.document.getElementById('undo-button');
+    const point = button && isVisible(state.window, button)
+        ? new ClickablePoints(new Viewport(state.window)).get(button) : null;
+    return point ? {fingerprint: getFingerprint(button!), point} : null;
+});
+const undoShows = extract((state) => state.document.getElementById('undo-toast')?.hidden === false);
+const lastActionIsUndo = extract((state) => {
+    const action = state.lastAction as {Click?: {fingerprint: {id: string | null}}} | null;
+    return typeof action === 'object' && action?.Click?.fingerprint.id === 'undo-button';
+});
+
+// What the WORKSPACE tells a screen reader (its status region)
+const announced = extract((state) => state.document.getElementById('workspace-status')?.textContent ?? '');
+// The last action's click on a Move up or Move down button: its direction, or null
+const lastMove = extract((state) => {
+    const action = state.lastAction as {Click?: {fingerprint: {accessibleName?: string | null}}} | null;
+    const name = typeof action === 'object' ? action?.Click?.fingerprint.accessibleName ?? '' : '';
+    return /^Move up /.test(name) ? 'up' : /^Move down /.test(name) ? 'down' : null;
 });
 
 // --- Properties ---
@@ -165,7 +234,7 @@ export const badgesNumberTheItems = always(
 // loading for 10 seconds and more (liveness.ts), most of all with browsers in parallel (npm run
 // bombadil-fuzz-workspace). itemsGetReady catches an item that never gets ready, and a lost link shows once it has.
 const same = (a: string, b: string) => a.trim() === b.trim();
-export const linkFollowsItems = catchesUp(() => {
+const linkHoldsTheItems = () => {
     if (!onWorkspace.current) {
         return true;
     }
@@ -175,7 +244,124 @@ export const linkFollowsItems = catchesUp(() => {
         item.query !== null
         && same(item.query, inLink[position].query)
         && same(item.title, inLink[position].title)));
-}, workspaceBound);
+};
+export const linkFollowsItems = catchesUp(linkHoldsTheItems, workspaceBound);
+
+// The link holds the chosen database, and the chosen view, which is also the one that shows.
+export const linkFollowsDatabase = catchesUp(() => chosenDatabase.current === null
+    || choicesInLink.current.database === chosenDatabase.current, workspaceBound);
+export const linkFollowsView = catchesUp(() => !onWorkspace.current
+    || (choicesInLink.current.rows === view.current.rowsChosen && view.current.rowsShown === view.current.rowsChosen),
+workspaceBound);
+
+// A reload keeps the work: when the link was right before it, the list has the same titles and queries in the same
+// order in the first state in which it is back. The queries are read from the link, because the items are still
+// loading. Clear items are dropped on load, on purpose; the references are then renumbered, so their numbers aren't
+// compared. Spaces aside: a query is cleaned up when it is shown.
+const withoutSpaces = (text: string) => text.replace(/\s+/g, '');
+const theWork = (numbersCount: boolean) => itemsInLink.current
+    .filter(({query, title}) => query.trim() !== '' || title.trim() !== '')
+    .map(({query, title}) => withoutSpaces(title) + ': '
+        + (numbersCount ? withoutSpaces(query) : withoutSpaces(query).replace(/[0-9]+\??/g, '0')));
+function listIsBackWith(before: string[], numbersCount: boolean): Formula | boolean {
+    if (itemsOnPage.current.length === 0) {
+        return next(() => listIsBackWith(before, numbersCount));
+    }
+    const titles = itemsOnPage.current.map((item) => withoutSpaces(item.title));
+    const now = theWork(numbersCount);
+    return JSON.stringify(now) === JSON.stringify(before) && titles.length === Math.max(1, before.length)
+        && before.every((item, position) => item.startsWith(titles[position] + ': '));
+}
+export const reloadKeepsTheWork = always(() => {
+    if (!onWorkspace.current || itemsOnPage.current.length === 0 || !linkHoldsTheItems()) {
+        return true;
+    }
+    const numbersCount = theWork(true).length === itemsInLink.current.length;
+    const before = theWork(numbersCount);
+    return next(() => !lastActionIsReload.current || listIsBackWith(before, numbersCount));
+});
+
+// Undo right after Remove gives the same list back: titles, queries and their references, in the same order. Only when
+// the link was right before it. A reference that was already missing (#3?) has lost its number for good (#?). While Undo
+// still shows, its click waits for the dialog about an unfinished edit.
+// Not with an open edit before it: then accepting that edit in the dialog changes a query and removes one at once.
+const listInLink = () => JSON.stringify(itemsInLink.current.map(({query, title}) =>
+    [withoutSpaces(title), withoutSpaces(query).replace(/[0-9]*\?/g, '?')]));
+export const undoRestoresTheList = always(() => {
+    const ids = itemsOnPage.current.map((item) => item.id);
+    if (!onWorkspace.current || ids.length < 2 || !linkHoldsTheItems()
+        || itemsOnPage.current.some((item) => item.openScopeEdit)) {
+        return true;
+    }
+    const before = listInLink();
+    return next(() => {
+        const now = itemsOnPage.current.map((item) => item.id);
+        const oneWasRemoved = undoShows.current && now.length === ids.length - 1 && now.every((id) => ids.includes(id));
+        return !oneWasRemoved || next(() => !lastActionIsUndo.current || undoShows.current || listInLink() === before);
+    });
+});
+
+// Where two neighbours changed places since before (ids, in order), from 0, or -1 when something else changed.
+function swappedAt(before: string[], now: string[]) {
+    const at = before.findIndex((id, position) => id !== now[position]);
+    const swapped = [...before];
+    if (at >= 0 && at + 1 < before.length) {
+        [swapped[at], swapped[at + 1]] = [before[at + 1], before[at]];
+    }
+    return at >= 0 && swapped.join() === now.join() ? at : -1;
+}
+
+// Moving a query up and then down again, or the other way round, gives the same list back. Only when the link was right
+// before it, and not with an open edit, as above.
+export const movingBackRestoresTheList = always(() => {
+    const ids = itemsOnPage.current.map((item) => item.id);
+    if (!onWorkspace.current || !linkHoldsTheItems() || itemsOnPage.current.some((item) => item.openScopeEdit)) {
+        return true;
+    }
+    const before = listInLink();
+    return next(() => lastMove.current === null || swappedAt(ids, itemsOnPage.current.map((item) => item.id)) < 0
+        || next(() => lastMove.current === null || ids.join() !== itemsOnPage.current.map((item) => item.id).join()
+            || listInLink() === before));
+});
+
+// A screen reader hears what a button did to the list: removed, restored or moved, with the right number.
+export const listChangesAreAnnounced = always(() => {
+    const ids = itemsOnPage.current.map((item) => item.id);
+    const {started} = page.current;
+    const undoShowed = undoShows.current;
+    if (!onWorkspace.current || ids.length === 0) {
+        return true;
+    }
+    return next(() => {
+        const now = itemsOnPage.current.map((item) => item.id);
+        if (page.current.started !== started) {
+            return true;
+        }
+        if (undoShows.current && now.length === ids.length - 1 && now.every((id) => ids.includes(id))) {
+            const position = ids.findIndex((id) => !now.includes(id));
+            return announced.current === `Query ${position + 1} removed. Undo is available.`;
+        }
+        if (undoShowed && !undoShows.current && lastActionIsUndo.current && now.length === ids.length + 1) {
+            const position = now.findIndex((id) => !ids.includes(id));
+            return announced.current === `Query ${position + 1} restored`;
+        }
+        const at = lastMove.current === null ? -1 : swappedAt(ids, now);
+        return at < 0 || announced.current === 'Moved to position ' + (lastMove.current === 'up' ? at + 1 : at + 2);
+    });
+});
+
+// An open scope edit changes nothing yet: the item's query box keeps its text while the edit stays open, and after
+// Escape. Spaces aside, as above. Another database rewrites the references, also during an edit.
+export const openEditChangesNothing = always(() => {
+    const before = itemsOnPage.current.filter((item) => item.openScopeEdit)
+        .map(({id, page, query}) => ({id, page, query: withoutSpaces(query ?? '')}));
+    const database = chosenDatabase.current;
+    return before.length === 0 || next(() => chosenDatabase.current !== database || before.every(({id, page, query}) => {
+        const item = itemsOnPage.current.find((now) => now.id === id && now.page === page);
+        return !item || !(item.openScopeEdit || lastKey.current === escape)
+            || withoutSpaces(item.query ?? '') === query;
+    }));
+});
 
 // --- Loading and the view catching up (liveness.ts) ---
 
@@ -221,6 +407,73 @@ const referencesMatchTheirItems = () => readyItems().every(({item}) => item.refe
 }));
 export const referencesFollowTheirItems = catchesUp(referencesMatchTheirItems, workspaceBound);
 
+// A chip shows a problem only for a reason, and then the warning under the query says which. Worked out here from the
+// text, not with references.js: a reference to another item that is there, with a query of plain words (no brackets,
+// quotes or numbers, so nothing can be wrong with it), has no problem. Of the keys only plain numbers: #1 in Ovid or
+// EBSCO, and #1? for a removed item, always have one (their key is no number: NaN).
+export const referenceProblemsHaveAReason = catchesUp(() => readyItems().every(({item, position}) => {
+    const problems = item.references.filter((chip) => chip.problem);
+    return (problems.length === 0 || item.referencesWarning) && problems.every((chip) => {
+        const other = itemsOnPage.current[chip.key - 1];
+        return !other || chip.key === position + 1 || !other.ready || !other.query?.trim()
+            || /[()[\]"'0-9#?]/.test(other.query);
+    });
+}), workspaceBound);
+
+// Copy full query shows for a query with references, is off when one of them has a problem, and works when nothing is
+// wrong: no problem, no warning (too long), and its own brackets and quotes right, worked out here from the text: null
+// when it can't say. Not during a scope edit, which hides chips.
+function looksBalanced(query: string) {
+    if (/['\\\u2018-\u201f]/.test(query)) {
+        return null;
+    }
+    let left = query.replace(/"[^"]*"/g, '').replace(/[^()[\]"]/g, '');
+    for (let before = ''; before !== left;) {
+        before = left;
+        left = left.replace(/\(\)|\[\]/g, '');
+    }
+    return left === '';
+}
+export const copyFullQueryWorksWhenItCan = catchesUp(() => readyItems().every(({item}) => {
+    if (item.visualisation === null || item.references.length === 0) {
+        return true;
+    }
+    const {shown, on} = item.copyFull;
+    const problem = item.references.some((chip) => chip.problem);
+    return shown && !(problem && on) && (on || problem || item.referencesWarning || looksBalanced(item.query ?? '') !== true);
+}), workspaceBound);
+
+// Memory doesn't keep growing (Bombadil's own check): page nodes and event listeners, over a minute. They include what
+// the browser hasn't cleaned up yet: every load of an item leaves a whole page behind for a while. In a single run of
+// 100 s they grew by at most 16,700 and 1,900, so only a leak at nearly every action is seen, not a small one.
+export const nodesDontLeak = noResourceLeak({metric: 'dom_nodes', growthLimit: 80_000, windowMillis: 60_000});
+export const listenersDontLeak = noResourceLeak({metric: 'js_event_listeners', growthLimit: 10_000, windowMillis: 60_000});
+
+// The iframe of each ready, expanded item gets as high as the page in it: nothing is cut off, no empty space. 2px for
+// rounding.
+export const itemsFitTheirFrames = catchesUp(() => readyItems().every(({item}) =>
+    item.collapsed || Math.abs(item.frameHeight - item.contentHeight) <= 2), workspaceBound);
+
+// The page never scrolls sideways (A11Y-7 in WORKSPACE-UX.md). Bombadil's default actions resize the window to just
+// around the widths in the page's media queries.
+export const noSidewaysScroll = catchesUp(() => !onWorkspace.current || page.current.tooWide <= 0, workspaceBound);
+
+// A key never loses the focus (A11Y-4): after any key but Tab and Backspace something still has it, if something had it
+// before. Not after a link or a Reload page button (another page), in a dialog (closing it gives the focus back to what
+// had it when it opened, which can be nothing: the work-in-progress warning opens by itself), or the example buttons,
+// which leave nothing selected on purpose (NAV-10 in KEYBOARD-NAVIGATION.md).
+export const keysKeepTheFocus = always(() => {
+    const before = focused.current;
+    const {started} = page.current;
+    if (!onWorkspace.current || before === null || before.tag === 'A' || before.inDialog
+        || before.part === 'reload'
+        || ['reload-workspace', 'show-example', 'show-multiline-example'].includes(before.id)) {
+        return true;
+    }
+    return next(() => ![enter, space, escape, t, ...arrows, ...digits].includes(lastKey.current ?? 0) || page.current.started !== started
+        || focused.current !== null);
+});
+
 // Each ready item checks against the WORKSPACE's database ('' for none).
 export const databaseWarningsFollowDb = catchesUp(() => chosenDatabase.current === null || readyItems().every(
     ({item}) => item.database === null || item.database === chosenDatabase.current), workspaceBound);
@@ -264,7 +517,7 @@ export const atMostOneModal = always(() => dialogs.current.open.length <= 1);
 
 // Escape closes the export or import dialog at once.
 export const escapeClosesDialogs = always(() =>
-    !importOrExportIsOpen() || next(() => !lastActionIsEscape.current || !importOrExportIsOpen()));
+    !importOrExportIsOpen() || next(() => lastKey.current !== escape || !importOrExportIsOpen()));
 
 // While the export or import dialog is open, the list stays as it is: no WORKSPACE or item key, and no button behind
 // it, changes the items, their titles or the database. Only closing the import dialog with Append, Replace all or
@@ -285,18 +538,87 @@ export const exportWaitsForOpenEdit = always(() =>
 // --- Actions ---
 
 // Typing goes to whatever has the focus, also a field inside an item. Bombadil's default typing only types when a
-// field of the top page has it, not an iframe. Pieces of a search query: terms, operators, brackets, quotes and
-// field tags. Only straight quotes: curly quotes make the EDITOR show an alert.
+// field of the top page has it, not an iframe. Pieces of a query, a whole one, or one as pasted (generators.ts).
 const focusInItem = extract((state) => state.document.activeElement?.tagName === 'IFRAME');
 
 const typeInItem = actions(() => (focusInItem.current
     ? weighted([
-        [4, {TypeText: {text: {Regexp: '([a-z]{1,8}|AND|OR|NOT|\\(|\\)|"|\\[tiab\\]|\\[mh\\]|\\*| ){1,4}'}}}],
-        [1, {PressKey: {code: 13}}], // Enter: confirms a scope edit
-        [1, {PressKey: {code: 27}}], // Escape
-        [1, {PressKey: {code: 8}}], // Backspace
+        [30, {TypeText: {text: {Regexp: itemQueryFragment}}}],
+        [30, {TypeText: {text: {Regexp: wellFormedItemQuery}}}],
+        [5, {TypeText: {text: {Regexp: pastedQuery}}}],
+        [10, {PressKey: {code: 13}}], // Enter: confirms a scope edit
+        [10, {PressKey: {code: 27}}], // Escape
+        [10, {PressKey: {code: 8}}], // Backspace
     ]).generate()
     : []));
+
+// Keys on the WORKSPACE's own buttons, as someone without a mouse uses them. Bombadil's default actions only press keys
+// in fields. Tab also when nothing has the focus: then it goes to the first stop, Skip to queries.
+const pressKeysOnButtons = actions(() => {
+    if (!onWorkspace.current || (focused.current !== null && focused.current.tag !== 'BUTTON')) {
+        return [];
+    }
+    return (focused.current === null ? [tab] : [tab, enter, space, escape]).map((code) => ({PressKey: {code}}));
+});
+
+// Keyboard navigation (KEYBOARD-NAVIGATION.md): while the focus is in an item's tree, the arrows, Alt with Up and Down to
+// the item above and below, Enter to edit and T for the title; there and on a button, a digit for the item with that
+// number.
+const treeHasFocus = extract((state) => {
+    const frame = state.document.activeElement as HTMLIFrameElement | null;
+    return frame?.tagName === 'IFRAME'
+        && frame.contentDocument?.activeElement?.getAttribute('role') === 'treeitem';
+});
+const navigateWithKeys = actions(() => {
+    if (!onWorkspace.current || dialogs.current.open.length > 0) {
+        return [];
+    }
+    const inTree = treeHasFocus.current;
+    const onPage = focused.current === null || focused.current.tag === 'BUTTON';
+    return [
+        ...(inTree ? [...arrows, enter, t].map((code) => ({PressKey: {code}})) : []),
+        ...(inTree ? [38, 40].map((code) => ({PressKey: {code, alt: true}})) : []),
+        ...(inTree || onPage ? digits.slice(0, 4).map((code) => ({PressKey: {code}})) : []),
+    ];
+});
+
+// Undo while it shows: most other actions make it go away.
+const clickUndo = actions(() => (undoButton.current && dialogs.current.open.length === 0
+    ? [{Click: undoButton.current}] : []));
+
+// The opposite move right after a move, of the same query: the button that is one place further on.
+const moveBack = actions(() => {
+    const direction = lastMove.current;
+    const position = /^Moved to position (\d+)$/.exec(announced.current)?.[1];
+    return direction === null || !position || dialogs.current.open.length > 0 ? [] : listButtons.current
+        .filter(({fingerprint}) => fingerprint.accessibleName
+            === `Move ${direction === 'up' ? 'down' : 'up'} query ${position}`)
+        .map((button) => ({Click: button}));
+});
+const moveQueries = actions(() => (dialogs.current.open.length > 0 ? [] : listButtons.current
+    .filter(({fingerprint}) => /^Move /.test(fingerprint.accessibleName ?? ''))
+    .map((button) => ({Click: button}))));
+
+// Double clicks on the buttons that change the list, by someone in a hurry or used to double-clicking
+const listButtons = extract((state) => {
+    const points = new ClickablePoints(new Viewport(state.window));
+    const names = ['add', 'duplicate', 'up', 'down', 'remove'].map((name) => `#item-list [data-part="${name}"]`);
+    const found = [];
+    for (const button of state.document.querySelectorAll<HTMLButtonElement>(['#add-first-item', ...names].join())) {
+        const point = button.disabled ? null : points.get(button);
+        if (point) {
+            found.push({fingerprint: getFingerprint(button), point});
+        }
+    }
+    return found;
+});
+const doubleClickListButtons = actions(() => (dialogs.current.open.length === 0
+    ? listButtons.current.map((button) => ({DoubleClick: button})) : []));
+
+// An older link, opened from a bookmark. Not while a dialog or a scope edit is open, to give those time.
+const openLink = registerCustomAction(openOldLinkName, openOldLink);
+const openOldLinks = actions(() => (onWorkspace.current && dialogs.current.open.length === 0
+    && itemsOnPage.current.every((item) => !item.openScopeEdit) ? oldWorkspaceLinks.map((link) => openLink(link)) : []));
 
 // Clicks on the parts of the items' visualisations, which start scope edits. Bombadil's default clicks only reach
 // links, buttons and fields.
@@ -390,10 +712,17 @@ const inDialog = actions(() => [
 ]);
 
 export const workspaceActions = weighted([
-    [3, defaultActions],
-    [3, typeInItem],
-    [2, clickVisualisation],
-    [1, changeDatabase],
-    [1, importFile],
-    [1, inDialog],
+    [30, defaultActions],
+    [30, typeInItem],
+    [20, clickVisualisation],
+    [20, pressKeysOnButtons],
+    [20, navigateWithKeys],
+    [60, clickUndo],
+    [3, doubleClickListButtons],
+    [4, moveQueries],
+    [200, moveBack],
+    [2, openOldLinks],
+    [10, changeDatabase],
+    [10, importFile],
+    [10, inDialog],
 ]);

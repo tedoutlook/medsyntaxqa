@@ -1,5 +1,5 @@
 // @ts-check
-import {test, expect, type Page} from './base-test';
+import {test, expect, type Locator, type Page} from './base-test';
 import {
     answerUnfinishedEdit, captureAlerts, emptyItemInput, enterItemQuery, enterItemTitle, enterQuery, itemBox, itemFrame, itemQuery, linkQueries, linkTitles,
     openHeaderSection, openItemBox, openWorkspace, removalPrompts, stableMiddle, titleField, waitForItems, workspaceItem, workspaceItems, workspaceEditMode,
@@ -33,9 +33,9 @@ const fadedLine = (page: Page, color: string, towards = 'white') => page.evaluat
     return value;
 }, [color, towards]);
 
-/** Checks a card's border: transparent, over a gradient from the item colour in the top left corner to the faded
- *  colour, which it reaches at a third of the top border and two thirds of the left border: the gradient fills a box
- *  of that size at the top left, over the faded colour (.card in workspace/style.css). */
+/** Checks a card's border: transparent, over a gradient from the item colour, which the whole left border (4px) has, to
+ *  the faded colour, which the top and bottom borders reach at a third of the card's width: the gradient fills a box of
+ *  that width and the full height on the left, over the faded colour (.card in workspace/style.css). */
 const expectCardGradient = async (page: Page, n: number, color: string, faded: string) => {
     for (const side of ['top', 'right', 'bottom', 'left']) {
         await expect(card(page, n)).toHaveCSS(`border-${side}-color`, 'rgba(0, 0, 0, 0)');
@@ -44,7 +44,7 @@ const expectCardGradient = async (page: Page, n: number, color: string, faded: s
     const gradient = await page.evaluate(([color, faded]) => {
         const probe = document.createElement('div');
         probe.style.backgroundImage = 'linear-gradient(var(--card), var(--card)), ' +
-            `linear-gradient(to bottom right, ${color}, ${faded} 50%), linear-gradient(${faded}, ${faded})`;
+            `linear-gradient(to right, ${color} 4px, ${faded}), linear-gradient(${faded}, ${faded})`;
         document.body.append(probe);
         const value = getComputedStyle(probe).backgroundImage;
         probe.remove();
@@ -56,7 +56,7 @@ const expectCardGradient = async (page: Page, n: number, color: string, faded: s
     // Written the way this browser writes it (WebKit: 33.330002%).
     const size = await page.evaluate(() => {
         const probe = document.createElement('div');
-        probe.style.backgroundSize = 'auto, 33.33% 66.67%, auto';
+        probe.style.backgroundSize = 'auto, 33.33% 100%, auto';
         document.body.append(probe);
         const value = getComputedStyle(probe).backgroundSize;
         probe.remove();
@@ -331,6 +331,26 @@ test.describe('WORKSPACE managing items', () => {
         expect(await titles(page)).toEqual(['A', 'B', 'C']);
     });
 
+    test('a collapsed item has no buttons for its query: Duplicate, Edit, Copy and Clear', async ({page}) => {
+        await enterItemQuery(page, 1, '#1 AND kidney'); // Copy full query too
+        const names = () => workspaceItem(page, 1).locator('.actions .btn:visible')
+            .evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.tip));
+        const open = await names();
+        expect(open).toEqual(['Collapse', 'Move up', 'Move down', 'Duplicate', 'Edit query', 'Copy query', 'Copy full query',
+            'Clear query', 'Add query after', 'Remove']);
+        for (const view of ['Cards', 'Rows']) {
+            await page.getByRole('radio', {name: view, exact: true}).check();
+            // With the keyboard: a click focuses no button in WebKit on macOS, like Safari.
+            await button(page, 'Collapse query 2').focus();
+            await page.keyboard.press('Enter');
+            expect(await names()).toEqual(['Expand', 'Move up', 'Move down', 'Add query after', 'Remove']);
+            await expect(button(page, 'Expand query 2')).toBeFocused();
+            await expect(button(page, 'Duplicate query 2')).toHaveCount(0); // nor for screen readers
+            await button(page, 'Expand query 2').click();
+            expect(await names()).toEqual(open);
+        }
+    });
+
     test('Add query is in the button row, before Remove, also while it is collapsed', async ({page}) => {
         const add = button(page, '+ Add query after 1');
         await button(page, 'Collapse query 1').click();
@@ -433,7 +453,9 @@ test.describe('WORKSPACE title', () => {
         await expect.poll(() => linkTitles(page)).toEqual(['A', 'Collapsed', 'C']);
         await enterItemTitle(page, 1, '');
         await expect(titleField(page, 1)).toHaveAttribute('placeholder', B.query);
+        await button(page, 'Expand query 2').click();
         await button(page, 'Clear query 2').click();
+        await button(page, 'Collapse query 2').click();
         await expect(titleField(page, 1)).toHaveAttribute('placeholder', 'Empty query');
         await button(page, 'Expand query 2').click();
         await expect(titleField(page, 1)).toHaveAttribute('placeholder', 'Please input a title for your query here...');
@@ -556,14 +578,6 @@ test.describe('WORKSPACE Clear query', () => {
         await expect(status(page)).toHaveText('Query 1 cleared');
     });
 
-    test('it works on a collapsed item', async ({page}) => {
-        await button(page, 'Collapse query 1').click();
-        await button(page, 'Clear query A').click();
-        await expect.poll(() => linkQueries(page)).toEqual(['', B.query, C.query]);
-        await button(page, 'Expand query 1').click();
-        await expect(emptyItemInput(page, 0)).toBeVisible();
-    });
-
     test('it works while typing in the query box', async ({page}) => {
         await openItemBox(page, 0);
         await page.keyboard.type('kidney ');
@@ -661,6 +675,32 @@ test.describe('WORKSPACE Edit, Copy and the icon buttons', () => {
         }
     });
 
+    test('the title is as wide as its text, and the buttons stay on the right in one row', async ({page}) => {
+        const box = async (locator: Locator) => (await locator.boundingBox())!;
+        const actions = workspaceItem(page, 0).locator('.actions');
+        const head = await box(workspaceItem(page, 0).locator('.item-head'));
+        const before = await box(actions);
+        expect(head.x + head.width - before.x - before.width).toBeLessThan(10);
+        const fits = await page.evaluate(() => CSS.supports('field-sizing', 'content'));
+        const widths: number[] = [];
+        for (const title of ['A', 'Effect of early mobilisation after stroke', 'long title '.repeat(60)]) {
+            await enterItemTitle(page, 0, title);
+            widths.push((await box(titleField(page, 0))).width);
+            expect(await box(actions)).toEqual(before);
+        }
+        const [short, medium, long] = widths;
+        expect(long).toBeGreaterThan(before.x - head.x - 80); // all but the badge and the gaps
+        if (fits) {
+            expect(short).toBeLessThan(230);
+            expect(medium).toBeGreaterThan(short + 50);
+            expect(medium).toBeLessThan(long / 2);
+            await enterItemTitle(page, 0, 'Effect of early mobilisation after stroke');
+            expect(await titleField(page, 0).evaluate((field) => field.scrollWidth <= field.clientWidth)).toBe(true);
+        } else {
+            expect(short).toBe(long); // fills the row
+        }
+    });
+
     test('items have no Edit or Copy buttons of their own', async ({page}) => {
         await expect(itemFrame(page, 0).locator('button:visible')).toHaveCount(0);
         await page.goto('/index.html');
@@ -675,20 +715,19 @@ test.describe('WORKSPACE Edit, Copy and the icon buttons', () => {
         await expect(button(page, 'Copy query 1')).toBeVisible();
     });
 
-    test('Edit opens the box: also when it is open, collapsed, or still loading', async ({page}) => {
+    test('Edit opens the box: also when it is open or still loading', async ({page}) => {
         for (let turn = 0; turn < 2; turn++) {
             await button(page, 'Edit query A').click();
             await expect(itemBox(page, 0)).toBeFocused();
             await page.waitForTimeout(300);
             await expect(itemBox(page, 0)).toBeFocused();
         }
-        await button(page, 'Collapse query 2').click();
         // Item A's query box hides once the focus has left it, after a message to the WORKSPACE and back: its card
         // shrinks, and a click before that, in Firefox, lands where the button was.
+        await titleField(page, 1).focus();
         await expect(itemBox(page, 0)).toBeHidden();
         await button(page, 'Edit query B').click();
         await expect(itemBox(page, 1)).toBeFocused();
-        await expect(button(page, 'Collapse query 2')).toBeVisible();
         await page.evaluate(() => {
             (document.querySelectorAll('[data-part=down]')[0] as HTMLElement).click();
             (document.querySelectorAll('[data-part=edit]')[1] as HTMLElement).click();
@@ -715,13 +754,12 @@ test.describe('WORKSPACE Edit, Copy and the icon buttons', () => {
         await expect(status(page)).toHaveText('Query D: not copied');
     });
 
-    test('Copy: just typed, collapsed, and loading; disabled without a query', async ({page}) => {
+    test('Copy: just typed and loading; disabled without a query', async ({page}) => {
         await openItemBox(page, 1);
         await page.keyboard.press('End');
         await page.keyboard.type(' AND kidney');
         await button(page, 'Copy query B').click();
         await expect.poll(() => copied(page)).toEqual([B.query + ' AND kidney']);
-        await button(page, 'Collapse query 3').click();
         await button(page, 'Copy query D').click();
         await expect.poll(async () => (await copied(page)).length).toBe(2);
         await page.evaluate(() => {
@@ -866,6 +904,31 @@ test.describe('WORKSPACE style', () => {
             await expect(link).toHaveAttribute('target', '_blank');
             await expect(link).toHaveAttribute('rel', 'noopener');
         }
+    });
+
+    // WORKSPACE-COMPACT-LAYOUT.md, CMP-4 to CMP-7
+    test('cards are compact: buttons of 24px, a one-line query in at most 70px', async ({page}) => {
+        await page.setViewportSize({width: 1366, height: 768});
+        await openWorkspace(page, [{title: 'A', query: 'heart OR lung'}, {title: 'B', query: 'kidney'}]);
+        const box = async (locator: Locator) => (await locator.boundingBox())!;
+        for (const one of await workspaceItem(page, 0).locator('.icon-button:visible').all()) {
+            const {width, height} = await box(one);
+            expect([width, height]).toEqual([24, 24]);
+        }
+        await expect.poll(async () => (await box(card(page, 0))).height).toBeLessThanOrEqual(70);
+        const [first, second] = [await box(card(page, 0)), await box(card(page, 1))];
+        expect(Math.abs(second.y - first.y - first.height - 4)).toBeLessThan(1);
+        // The iframe leaves the card's lines free.
+        const frame = await box(workspaceItem(page, 0).locator('iframe'));
+        expect(first.y + first.height - frame.y - frame.height).toBeGreaterThanOrEqual(1.5);
+
+        // The query box has room for its whole focus outline (3px, at a distance of 2px) in the iframe.
+        await openItemBox(page, 0);
+        const room = await itemBox(page, 0).evaluate((element) => {
+            const {left, top} = element.getBoundingClientRect();
+            return Math.min(left, top);
+        });
+        expect(room).toBeGreaterThanOrEqual(5);
     });
 
     test('nine item colours that repeat, with readable badges', async ({page}) => {
@@ -1076,4 +1139,69 @@ test.describe('WORKSPACE colour switch', () => {
         await expect(page.locator('html')).not.toHaveAttribute('data-theme');
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(211, 211, 211)');
     });
+});
+
+// A browser without CSS field-sizing gets the height from a script (fitQueryBox in item.js): both, in every browser.
+for (const byScript of [false, true]) {
+    test(`the query box is as wide as the item and as high as its text${byScript ? ', without CSS field-sizing' : ''}`, async ({page}) => {
+        if (byScript) {
+            await page.addInitScript(() => {
+                const supports = CSS.supports.bind(CSS);
+                CSS.supports = (...args: string[]) => args[0] !== 'field-sizing' && (supports as any)(...args);
+            });
+        }
+        await page.setViewportSize({width: 1366, height: 900});
+        await openWorkspace(page, [{title: 'Broken', query: '(heart OR lung'}, B]);
+        if (byScript) {
+            await itemFrame(page, 0).locator('body').evaluate((body) => {
+                const style = document.createElement('style');
+                style.textContent = '.query-input { field-sizing: fixed !important; }';
+                body.append(style);
+            });
+        }
+        const field = itemBox(page, 0);
+        const size = () => field.evaluate((element) => ({
+            height: element.offsetHeight,
+            cutOff: element.scrollHeight - element.clientHeight,
+            // the visualisation is as wide as the item
+            narrower: document.getElementById('medsyntax-target1')!.offsetWidth - (element as HTMLElement).offsetWidth,
+        }));
+        const oneLine = await size();
+        expect(oneLine.height).toBeLessThan(50);
+        expect(oneLine.cutOff).toBeLessThanOrEqual(0);
+        expect(oneLine.narrower).toBe(0);
+
+        // It grows while the user types, and the card with it.
+        const long = '(' + Array.from({length: 40}, (_, n) => 'word' + n).join(' OR ');
+        await field.fill(long);
+        const grown = await size();
+        expect(grown.height).toBeGreaterThan(oneLine.height + 15);
+        expect(grown.cutOff).toBeLessThanOrEqual(0);
+        await expect.poll(async () => (await card(page, 0).boundingBox())!.height).toBeGreaterThan(grown.height + 60);
+
+        // A narrower window: more lines.
+        await page.setViewportSize({width: 700, height: 900});
+        await expect.poll(async () => (await size()).height).toBeGreaterThan(grown.height + 15);
+        expect((await size()).cutOff).toBeLessThanOrEqual(0);
+        expect((await size()).narrower).toBe(0);
+
+        // Emptied, it is one line again; and it fits when it opens for a query it did not show.
+        await field.fill('');
+        await expect.poll(async () => (await size()).height).toBe(oneLine.height);
+        await field.fill(long + ')');
+        await field.blur();
+        await expect(field).toBeHidden();
+        await openItemBox(page, 0);
+        expect((await size()).height).toBeGreaterThan(grown.height);
+        expect((await size()).cutOff).toBeLessThanOrEqual(0);
+    });
+}
+
+test('the query box of an EDITOR opened directly keeps its own size', async ({page}) => {
+    await page.setViewportSize({width: 1366, height: 900});
+    await page.goto('/index.html');
+    const box = page.locator('#query-input1');
+    const before = (await box.boundingBox())!;
+    await box.fill(Array.from({length: 200}, (_, n) => 'word' + n).join(' OR '));
+    expect(await box.boundingBox()).toEqual(before);
 });

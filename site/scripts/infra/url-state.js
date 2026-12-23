@@ -8,7 +8,7 @@
 //                     plain text (in the item's own query string they are compressed). Compressing each item, and
 //                     its compressed texts again, made links 2 to 3 times longer.
 //   db=<id>           the database choice; left out for none
-//   view=minimal      the minimal view; left out for full
+//   view=minimal      the rows view; left out for cards ('full')
 //
 // Older links have them in the query string, and keep opening: <position, 9 digits>iframequery for each item
 // (its EDITOR query string compressed with LZString, position from 0; a leading & in it is dropped), db and view.
