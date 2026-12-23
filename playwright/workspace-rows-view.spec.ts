@@ -256,6 +256,26 @@ test.describe('the rows', () => {
         }
     });
 
+    test('the tooltips are below the buttons in rows, so they never cover the title, and above them in cards', async ({page}) => {
+        // Where the tooltip and its arrow start and end, from the top of the button.
+        const tip = (part: string) => workspaceItem(page, 0).locator(`[data-part=${part}]`).evaluate((element) =>
+            ['::after', '::before'].map((pseudo) => {
+                const style = getComputedStyle(element, pseudo);
+                return {visible: style.visibility === 'visible', top: parseFloat(style.top), bottom: parseFloat(style.bottom)};
+            }));
+        for (const [view, side, other] of [['Rows', 'top', 'bottom'], ['Cards', 'bottom', 'top']] as const) {
+            await viewRadio(page, view).check();
+            for (const part of ['collapse', 'edit', 'remove']) {
+                await workspaceItem(page, 0).locator(`[data-part=${part}]`).hover();
+                const [text, arrow] = await tip(part);
+                expect([text.visible, arrow.visible]).toEqual([true, true]);
+                expect(text[side]).toBeGreaterThan(24);
+                expect(text[other]).toBeLessThan(0);
+                expect(arrow[side]).toBeGreaterThan(15);
+            }
+        }
+    });
+
     test('the tooltips of the first and last button stay on the page', async ({page}) => {
         for (const part of ['collapse', 'remove']) {
             const one = workspaceItem(page, 0).locator(`[data-part=${part}]`);

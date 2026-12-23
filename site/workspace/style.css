@@ -135,7 +135,7 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 [data-icon="check"] { --icon: url("../scripts/third-party/lucide/icons/check.svg"); }
 [data-icon="x"] { --icon: url("../scripts/third-party/lucide/icons/x.svg"); }
 
-/* The tooltip, above the button: on hover, keyboard focus, and for a moment after Copy (.tip-shown). Escape hides
+/* The tooltip, above the button (in rows below it, see the rows view): on hover, keyboard focus, and for a moment after Copy (.tip-shown). Escape hides
    it (body.tips-hidden, workspace.js). The last group aligns it right, so it stays on the page. */
 .icon-button::before, .icon-button::after { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); pointer-events: none; visibility: hidden; }
 .icon-button::after { content: attr(data-tip); bottom: calc(100% + 8px); width: max-content; padding: 3px 8px; border-radius: 5px; background: var(--accent); color: var(--accent-ink); font-size: .8rem; line-height: 1.4; }
@@ -186,6 +186,9 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
 :root[data-view="minimal"] .button-group { gap: 2px; padding: 0 4px; }
 :root[data-view="minimal"] .button-group:first-child { padding-left: 0; }
 :root[data-view="minimal"] .button-group:last-child { padding-right: 0; }
+/* The tooltips below the buttons: above them they would cover the title. */
+:root[data-view="minimal"] .icon-button::after { top: calc(100% + 8px); bottom: auto; }
+:root[data-view="minimal"] .icon-button::before { top: calc(100% - 2px); bottom: auto; border-top-color: transparent; border-bottom-color: var(--accent); }
 @media (min-width: 800px) {
     :root[data-view="minimal"] .card { display: grid; grid-template-columns: clamp(284px, 20%, 300px) minmax(0, 1fr); align-items: start; padding-top: 1px; }
     /* The title starts as high as the query's frame (the item's padding, ../iframe.css). */

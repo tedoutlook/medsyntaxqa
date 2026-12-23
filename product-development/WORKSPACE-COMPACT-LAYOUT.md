@@ -61,7 +61,7 @@ The first two were decided on 2026-12-23; the others were proposals, and were bu
 |---|---|---|
 | ROW-1 | The View switch has the options Cards and Rows. Rows takes the place of Minimal; VIEW-2 to VIEW-5 apply to it. | Must |
 | ROW-2 | At 800px and wider, each item is one row: on the left number and title, on the right the query. The columns line up over all rows; the left column is 20% of the row, from 284 to 300px. | Must |
-| ROW-11 | All card buttons are on one line under the number and title, also the ten of an item with references (Copy full query), in the same order and groups as in cards. They stay 24 by 24px (CMP-4), with 2px between them. Tooltips are not cut off at the left edge of the page. | Must |
+| ROW-11 | All card buttons are on one line under the number and title, also the ten of an item with references (Copy full query), in the same order and groups as in cards. They stay 24 by 24px (CMP-4), with 2px between them. Tooltips are below the buttons, where they don't cover the title (in cards above them), and are not cut off at the left edge of the page. | Must |
 | ROW-3 | Number, title and the first line of the query are aligned. A long query wraps in its own column, and the row grows with it. | Must |
 | ROW-4 | The title field is as wide as the left column leaves it, whatever its text, the same in every row. A long title wraps, also inside a word that doesn't fit, and is always fully visible: the field grows with it while the user types, and after a change of view or window width. The buttons move down with it. | Must |
 | ROW-13 | A title stays one line of text. Enter adds no line break, and line breaks in pasted text become spaces. Links, export and import don't change. | Must |
