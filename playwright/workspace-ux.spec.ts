@@ -1,5 +1,5 @@
 // @ts-check
-import {test, expect, type Page} from './base-test';
+import {test, expect, type Locator, type Page} from './base-test';
 import {
     answerUnfinishedEdit, captureAlerts, emptyItemInput, enterItemQuery, enterItemTitle, enterQuery, itemBox, itemFrame, itemQuery, linkQueries, linkTitles,
     openHeaderSection, openItemBox, openWorkspace, removalPrompts, stableMiddle, titleField, waitForItems, workspaceItem, workspaceItems, workspaceEditMode,
@@ -658,6 +658,32 @@ test.describe('WORKSPACE Edit, Copy and the icon buttons', () => {
                 expect(title.width).toBeGreaterThan(190);
             }
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        }
+    });
+
+    test('the title is as wide as its text, and the buttons stay on the right in one row', async ({page}) => {
+        const box = async (locator: Locator) => (await locator.boundingBox())!;
+        const actions = workspaceItem(page, 0).locator('.actions');
+        const head = await box(workspaceItem(page, 0).locator('.item-head'));
+        const before = await box(actions);
+        expect(head.x + head.width - before.x - before.width).toBeLessThan(10);
+        const fits = await page.evaluate(() => CSS.supports('field-sizing', 'content'));
+        const widths: number[] = [];
+        for (const title of ['A', 'Effect of early mobilisation after stroke', 'long title '.repeat(60)]) {
+            await enterItemTitle(page, 0, title);
+            widths.push((await box(titleField(page, 0))).width);
+            expect(await box(actions)).toEqual(before);
+        }
+        const [short, medium, long] = widths;
+        expect(long).toBeGreaterThan(before.x - head.x - 80); // all but the badge and the gaps
+        if (fits) {
+            expect(short).toBeLessThan(230);
+            expect(medium).toBeGreaterThan(short + 50);
+            expect(medium).toBeLessThan(long / 2);
+            await enterItemTitle(page, 0, 'Effect of early mobilisation after stroke');
+            expect(await titleField(page, 0).evaluate((field) => field.scrollWidth <= field.clientWidth)).toBe(true);
+        } else {
+            expect(short).toBe(long); // fills the row
         }
     });
 
