@@ -195,4 +195,28 @@ test.describe('WORKSPACE item loading', () => {
         expect(sizes.scrolls).toBe('hidden');
         release();
     });
+
+    // Back can restore the WORKSPACE from the back/forward cache as it was, with an item that was loading: its page
+    // can be there while its load event never reaches the WORKSPACE, and its 20 seconds counted on in the cache.
+    // Playwright's browsers keep no pages in that cache, so the test drops the item's load event and sends the
+    // pageshow of a restored page itself.
+    test('an item that loaded while the page was in the back/forward cache is ready after it', async ({page}) => {
+        await page.clock.install();
+        await page.goto(await workspaceLinkWith(page, ['alpha', 'beta']));
+        await waitForItems(page, 2);
+        await page.evaluate(() => document.addEventListener('load', (event) => {
+            if (event.target instanceof HTMLIFrameElement) {
+                event.stopImmediatePropagation();
+            }
+        }, true));
+        await workspaceItem(page, 0).getByRole('button', {name: 'Move down query 1', exact: true}).click();
+        await expect(itemFrame(page, 1).locator('body.ws-iframe-body')).toBeAttached();
+        await expect(cover(page, 1)).toBeVisible();
+
+        await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true})));
+        await expect(cover(page, 1)).toBeHidden();
+        await page.clock.fastForward(20000);
+        await expect(failed(page, 1)).toBeHidden();
+        await expect(itemFrame(page, 1).locator('#query-input1')).toHaveValue('alpha');
+    });
 });
