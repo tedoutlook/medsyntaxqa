@@ -45,7 +45,7 @@ The pages talk with `window.postMessage`, and the WORKSPACE only accepts message
 - A list of items: add, remove (with Undo), move, duplicate, collapse, titles.
 - References between items: `#1` in a query stands for item 1, and the numbers follow when items move.
 - A database choice for the whole list, with syntax checks per database in every item (`db=<id>` in the link).
-- A full and a minimal view (`view=minimal` in the link).
+- Two views: cards, and rows with one query per row (`view=minimal` in the link).
 - Keyboard navigation across items, and one scope edit open at a time.
 
 ### Links

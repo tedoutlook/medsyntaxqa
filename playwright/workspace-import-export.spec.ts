@@ -466,9 +466,9 @@ test.describe('import', () => {
         await expect.poll(async () => (await linkQueries(page)).length).toBe(101);
     });
 
-    test('works in the minimal view', async ({page}) => {
+    test('works in the rows view', async ({page}) => {
         await openWorkspace(page, [A]);
-        await page.getByRole('radio', {name: 'Minimal'}).check();
+        await page.getByRole('radio', {name: 'Rows'}).check();
         await expect(page.locator('html')).toHaveAttribute('data-view', 'minimal');
         await chooseFile(page, 'strategy.csv', file);
         await answerImport(page, 'Append');

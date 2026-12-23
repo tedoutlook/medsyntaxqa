@@ -1,6 +1,6 @@
-# WORKSPACE compact cards and rows view: plan
+# WORKSPACE compact cards and rows view: requirements
 
-Status: **steps 1 (the header as a toolbar) and 2 (compact cards) are built** (2026-12-23), except their new macOS screenshots; step 3 (rows) is not. See [As built](#as-built). It adds to [WORKSPACE-UX.md](WORKSPACE-UX.md) and changes [WORKSPACE-MINIMAL-VIEW.md](WORKSPACE-MINIMAL-VIEW.md): the rows view takes the place of the minimal view.
+Status: **built** (2026-12-23), except the new macOS screenshots of `workspace-layout.spec.ts`. See [As built](#as-built). It adds to [WORKSPACE-UX.md](WORKSPACE-UX.md) and changes [WORKSPACE-MINIMAL-VIEW.md](WORKSPACE-MINIMAL-VIEW.md): the rows view takes the place of the minimal view.
 
 ## Goal
 
@@ -27,7 +27,7 @@ With 12 mostly one-line queries at 1366x768, 4 cards are fully visible now. In a
 
 ## Decisions
 
-The first two are decided (2026-12-23); the others are proposed, see the open questions.
+The first two were decided on 2026-12-23; the others were proposals, and were built as proposed.
 
 - In rows, **all card buttons are under the title**, always visible. So the user can add, move and copy queries without changing the view, also on a touch screen. The WORKSPACE then has no view without buttons any more: the two views differ in arrangement only.
 - In rows, **a long title never makes its field wider: it wraps, and the field gets higher** (decided 2026-12-23). In cards the title stays on one line, as now.
@@ -67,7 +67,7 @@ The first two are decided (2026-12-23); the others are proposed, see the open qu
 | ROW-13 | A title stays one line of text. Enter adds no line break, and line breaks in pasted text become spaces. Links, export and import don't change. | Must |
 | ROW-14 | The placeholder of a collapsed item without a title (the start of its query) stays on one line. | Should |
 | ROW-5 | The query box, warnings, scope edits and the input of an empty item open in the query column. | Must |
-| ROW-6 | Below 800px, a row looks like a compact card: title and buttons above the query. A long title wraps there too. Nothing scrolls sideways at 375px. | Must |
+| ROW-6 | Below 800px, the title and the buttons are above the query. The title is as wide as the card there, and a long one wraps too. Nothing scrolls sideways at 375px. | Must |
 | ROW-7 | At 1366px, a row with a one-line query and a one-line title is at most 62px high. Each extra line of the title adds about 20px, unless the query is higher. | Must |
 | ROW-8 | Everything on the page works as in cards: Add query at the top, the example buttons, Undo, collapsing. Changing the view keeps collapsed items collapsed and a pending Undo available. This drops VIEW-6 to VIEW-8 and VIEW-11 to VIEW-15 of the minimal view; the Tab order is that of KEY-1. An open scope edit is still settled first (VIEW-3). | Must |
 | ROW-12 | A collapsed row shows number, title and buttons, and nothing in the query column. | Must |
@@ -97,10 +97,7 @@ Step 3 needs step 2: ten buttons of 32px, as they are now, do not fit on one lin
 
 - **Step 1.** `site/workspace/style.css`: the header is one wrapping flex row, and `.header-section` is `display: contents`, so its toggle is part of that row and its contents are a full-width box below it. The toggle is no longer bold when open: it would get wider and could wrap. The text of the chosen database is visually hidden, and is also the dropdown's `title` (`showDatabaseSub` in `workspace.js`). The buttons above the list are 28px high. The first card starts at 76px at 1366px wide (CMP-6). Tests: `workspace-header-section.spec.ts` and `workspace-database.spec.ts`. The centering tests in `workspace-keyboard.spec.ts` now use a window 500px high: with the short header and compact cards, card 4 can't be scrolled to the middle of a high one.
 - **Step 2.** `site/workspace/style.css` and `site/iframe.css`. At 1366px a card with a one-line query is 66px high. The body of an item has a padding of 3px above and below and 5px beside it: the marker of the current item is drawn in it, and it leaves room for the focus outline of the query box. There is 1px between an item and its card's bottom line, because an item's height can be a fraction and would cover that line. A clear item and its iframe are 78px high, also while it loads. Tests: `workspace-ux.spec.ts` ("cards are compact") and `workspace-loading.spec.ts`.
-
-## Documents to update when built
-
-`FEATURES.md`, `CLAUDE.md`, `site/workspace/README.md`, `WORKSPACE-MINIMAL-VIEW.md` (replaced by the rows view), and STYLE-3 and STYLE-7 in `WORKSPACE-UX.md` (buttons and titles in rows).
+- **Step 3.** The grid and the title are in `site/workspace/style.css`, under `:root[data-view="minimal"]`. At 1366px a row with a one-line query and title is 61px high. The title is a `<textarea>` in both views (`createItem`). `keepOneLine` in `workspace.js` turns pasted line breaks into spaces, Enter does nothing, and Tab to it selects its text, as in the `<input>` it was. `fitTitle` sets its height in a browser without `field-sizing`; its tests run in every browser, with and without `field-sizing`. Tests: `workspace-rows-view.spec.ts`.
 
 ## Risks
 
@@ -112,5 +109,5 @@ Step 3 needs step 2: ten buttons of 32px, as they are now, do not fit on one lin
 
 ## Open questions
 
-1. **One density or two.** Do compact cards replace the current cards (proposed), or do users get a Comfortable · Compact choice as well?
-2. **Names.** Cards · Rows (proposed), or keep Full and Minimal? Minimal no longer fits a view with all buttons.
+- Are cards still needed next to rows? Rows are lower, except for long queries.
+- Is the text or are the buttons too small for some users? Then a Comfortable · Compact choice is an option.

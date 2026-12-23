@@ -41,7 +41,7 @@ import {importedQueries} from './workspace-file.js';
  */
 /**
  * The elements of a card's parts that are no button.
- * @typedef {{title: HTMLInputElement, badge: HTMLElement}} PartElements
+ * @typedef {{title: HTMLTextAreaElement, badge: HTMLElement}} PartElements
  */
 
 /**
@@ -304,7 +304,7 @@ export function createItem(queryString) {
         <div class="card">
             <div class="item-head">
                 <span class="badge" data-part="badge"></span>
-                <input class="item-title" data-part="title" type="text">
+                <textarea class="item-title" data-part="title" rows="1"></textarea>
                 <div class="actions">
                     <span class="button-group">
                         ${iconButton('collapse', 'Collapse', 'chevron-up', `data-label="Collapse" aria-controls="item_editor_${id}"`)}
@@ -434,8 +434,9 @@ function keepTypedQuery(item, itemWindow) {
 /** @param {Item} item */
 function setUpTitle(item) {
     const title = part(item, 'title');
-    title.value = storedTitle(item);
+    title.value = storedTitle(item).replace(/[\r\n]/g, ''); // as a one-line field does
     title.addEventListener('input', () => {
+        keepOneLine(title);
         currentQueryString(item);
         setQueryString(item, item.queryString);
         sendToItem(item, 'setTitle', title.value);
@@ -448,8 +449,18 @@ function setUpTitle(item) {
     });
     title.addEventListener('blur', () => {
         editMode = false;
+        title.scrollLeft = 0; // in cards, the start of a title that is cut off
+    });
+    // Tab to it selects its text, as in a one-line field.
+    title.addEventListener('keyup', (event) => {
+        if (event.key === 'Tab') {
+            title.select();
+        }
     });
     title.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+        }
         if (event.key === 'Escape' && !event.isComposing) {
             event.preventDefault(); // Safari: stay in full screen
             selectItem(item);
@@ -596,10 +607,43 @@ function refreshItem(item) {
     // Collapsed and without a title, the start of the query shows which item it is.
     part(item, 'title').placeholder = item.element.classList.contains('is-collapsed')
         ? itemQuery(item) || 'Empty query' : titlePlaceholder;
+    fitTitle(item);
     part(item, 'remove').disabled = items.length === 1 && isClear(item);
     ['show-example', 'show-multiline-example'].forEach((id) => {
         pageElement(id).hidden = !items.every(isClear);
     });
+}
+
+// The title is a textarea, because in rows a long one wraps (an input can't). It holds one line of text all the same.
+
+/**
+ * Line breaks in pasted text become spaces. The cursor stays where it is.
+ * @param {HTMLTextAreaElement} title
+ */
+function keepOneLine(title) {
+    const oneLine = (/** @type {string} */ text) => text.replace(/[\r\n]+/g, ' ');
+    if (oneLine(title.value) !== title.value) {
+        const cursor = oneLine(title.value.slice(0, title.selectionStart)).length;
+        title.value = oneLine(title.value);
+        title.setSelectionRange(cursor, cursor);
+    }
+}
+
+const titlesFitByCss = CSS.supports('field-sizing', 'content');
+
+/**
+ * In rows, a title field as high as its text. Only for a browser without CSS field-sizing (style.css).
+ * @param {Item} item
+ */
+function fitTitle(item) {
+    if (titlesFitByCss) {
+        return;
+    }
+    const title = part(item, 'title');
+    title.style.height = '';
+    if (viewMode === 'minimal') {
+        title.style.height = title.scrollHeight + 2 + 'px'; // with its border
+    }
 }
 
 /** @param {Item} item */
@@ -1241,9 +1285,9 @@ export function importItems(fileItems, fileDatabase, {replace, database}) {
     announce(created.length + (created.length === 1 ? ' query' : ' queries') + ' imported');
 }
 
-// --- The view (view-mode.js): full, or minimal without the buttons that change the list. Minimal expands every
-// collapsed item for good, because it has no Expand button, and ends a pending Undo. No item reloads. A scope edit
-// that is open is settled first (unfinished-edit.js), as for any button.
+// --- The view (view-mode.js): cards ('full'), or rows ('minimal', its name in the link). They differ in arrangement
+// only (style.css). No item reloads. A scope edit that is open is settled first (unfinished-edit.js), as for any
+// button.
 
 /**
  * @param {string} mode
@@ -1253,16 +1297,12 @@ function setView(mode, radio) {
     if (!viewModes.includes(mode) || mode === viewMode) {
         return;
     }
-    if (mode === 'minimal') {
-        clearUndo();
-        items.filter((item) => item.element.classList.contains('is-collapsed'))
-            .forEach((item) => setCollapsed(item, false));
-    }
     viewMode = mode;
     applyView();
+    items.forEach(fitTitle);
     writeLink();
     radio.focus();
-    announce(mode === 'minimal' ? 'Minimal view: buttons that change the list are hidden' : 'Full view');
+    announce(mode === 'minimal' ? 'Rows view' : 'Cards view');
 }
 
 /** @type {NodeListOf<HTMLInputElement>} */
@@ -1270,6 +1310,7 @@ const viewModeRadios = document.querySelectorAll('input[name="view-mode"]');
 viewModeRadios.forEach((radio) => {
     radio.addEventListener('change', () => setView(radio.value, radio));
 });
+window.addEventListener('resize', () => items.forEach(fitTitle));
 
 // --- Messages from the items (../infra/protocol.js)
 

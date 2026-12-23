@@ -18,7 +18,7 @@ const colours = (page: Page) => page.getByLabel('Colours', {exact: true});
 const keysHelp = (page: Page) => page.locator('details.keys-help');
 const scopeManual = (page: Page) => page.locator('details.scope-manual');
 const numberKeys = (page: Page) => page.getByRole('checkbox', {name: 'Number keys work on the whole page'});
-const viewRadio = (page: Page, name: 'Full' | 'Minimal') => page.getByRole('radio', {name, exact: true});
+const viewRadio = (page: Page, name: 'Cards' | 'Rows') => page.getByRole('radio', {name, exact: true});
 
 /** What the section holds is visible (open) or gone, also for the keyboard and screen readers (collapsed). */
 async function expectSectionOpen(page: Page, open: boolean) {
@@ -49,7 +49,7 @@ test('1. a new visitor sees it collapsed; View, Database and Report an issue sta
     await expect(headerSectionToggle(page)).toBeVisible();
     await expect(page.getByRole('button', {name: 'Export…', exact: true})).toBeHidden();
     await expect(link(page, 'Report an issue (opens in a new tab)')).toBeVisible();
-    await expect(viewRadio(page, 'Full')).toBeVisible();
+    await expect(viewRadio(page, 'Cards')).toBeVisible();
     await expect(page.getByLabel('Database', {exact: true})).toBeVisible();
     // View and Database on one row
     const view = (await page.locator('.view-modes').boundingBox())!;
@@ -225,7 +225,7 @@ test('9. keyboard: Tab order, Enter and Space on the toggle, and a digit from it
     await page.keyboard.press(tab);
     await expect(link(page, 'Report an issue (opens in a new tab)')).toBeFocused();
     await page.keyboard.press(tab);
-    await expect(viewRadio(page, 'Full')).toBeFocused();
+    await expect(viewRadio(page, 'Cards')).toBeFocused();
     await page.keyboard.press(tab);
     await expect(page.getByLabel('Database', {exact: true})).toBeFocused();
     await page.keyboard.press(tab);
@@ -246,17 +246,17 @@ test('9. keyboard: Tab order, Enter and Space on the toggle, and a digit from it
     await expect(workspaceItem(page, 1).locator('iframe')).toBeFocused();
 });
 
-test('10. minimal view has the same section in the same state', async ({page}) => {
+test('10. the rows view has the same section in the same state', async ({page}) => {
     await openHeaderSection(page);
-    await viewRadio(page, 'Minimal').check();
+    await viewRadio(page, 'Rows').check();
     await expectSectionOpen(page, true);
     await headerSectionToggle(page).click();
-    await viewRadio(page, 'Full').check();
+    await viewRadio(page, 'Cards').check();
     await expectSectionOpen(page, false);
 });
 
 test('11. the link does not change when the section opens', async ({page}) => {
-    await viewRadio(page, 'Minimal').check();
+    await viewRadio(page, 'Rows').check();
     await expect.poll(() => page.url()).toContain('view=minimal');
     const before = page.url();
     await headerSectionToggle(page).click();
@@ -271,7 +271,7 @@ test('11. the link does not change when the section opens', async ({page}) => {
 test('12. no horizontal scroll at 375px wide, open or collapsed, in both views', async ({page}) => {
     await page.setViewportSize({width: 375, height: 812});
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    for (const view of ['Full', 'Minimal'] as const) {
+    for (const view of ['Cards', 'Rows'] as const) {
         await viewRadio(page, view).check();
         for (let n = 0; n < 2; n++) {
             await headerSectionToggle(page).click();

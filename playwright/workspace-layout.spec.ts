@@ -5,10 +5,10 @@ import {openHeaderSection, openItemBox, openWorkspace, waitForItems} from './hel
 // WORKSPACE layout: screenshots, light, dark and greyscale. After an intended change:
 // npx playwright test workspace-layout --update-snapshots, look at the new images, and commit them.
 
-for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const view of ['full', 'minimal'] as const) {
-    // Full keeps its old names: workspace-light.png. Minimal: workspace-minimal-light.png.
-    const name = view === 'full' ? `workspace-${colorScheme}.png` : `workspace-minimal-${colorScheme}.png`;
-    test(`WORKSPACE layout, ${colorScheme}${view === 'minimal' ? ', minimal view' : ''}`, async ({page}) => {
+for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const view of ['cards', 'rows'] as const) {
+    // workspace-light.png and workspace-rows-light.png
+    const name = view === 'cards' ? `workspace-${colorScheme}.png` : `workspace-rows-${colorScheme}.png`;
+    test(`WORKSPACE layout, ${colorScheme}${view === 'rows' ? ', rows view' : ''}`, async ({page}) => {
         await openWorkspace(page, [
             {title: 'Heart', query: '(heart OR (cardiac AND lung)) AND child*[tiab]'},
             {query: 'stroke NOT "young child"'},
@@ -27,9 +27,8 @@ for (const colorScheme of ['light', 'dark', 'greyscale'] as const) for (const vi
             await page.reload();
             await waitForItems(page, 4);
         }
-        if (view === 'minimal') {
-            // No Edit query button: the box of item 4 stays closed.
-            await page.getByRole('radio', {name: 'Minimal', exact: true}).check();
+        if (view === 'rows') {
+            await page.getByRole('radio', {name: 'Rows', exact: true}).check();
         } else {
             await openItemBox(page, 3);
         }
