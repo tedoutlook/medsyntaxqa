@@ -10,6 +10,7 @@ Items are grouped by priority: **Now**, **Next** and **Later**. The order within
 - `[architecture]`: the open points of the JavaScript's structure. The details are in [Open points](ARCHITECTURE-PLAN.md#open-points) of the architecture plan; when one is done, update both lists
 
 ## Now
+- [ ] [feature] WORKSPACE: make an item's title field narrower when its content allows, instead of always filling the card's header (`.item-title` in `site/workspace/style.css`). The buttons after the title stay where they are, on the right
 - [ ] [references] `#` numbers that aren't seen as references (`#1[tiab]`, ranges as `#1-#3`) are not rewritten, so they silently point to the wrong line after a move
 - [ ] [performance] Diagnose excessively long tasks while a user runs the software and edits queries (EDITOR and WORKSPACE): find what blocks the page and why, e.g. with the browser's performance profiler and long queries or many items. `infra/timing-marks.js` and the timing tests (`playwright/timing.spec.ts`) already measure some waits
 
