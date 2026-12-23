@@ -27,9 +27,10 @@ With 12 mostly one-line queries at 1366x768, 4 cards are fully visible now. In a
 
 ## Decisions
 
-The first is decided (2026-12-23); the others are proposed, see the open questions.
+The first two are decided (2026-12-23); the others are proposed, see the open questions.
 
 - In rows, **all card buttons are under the title**, always visible. So the user can add, move and copy queries without changing the view, also on a touch screen. The WORKSPACE then has no view without buttons any more: the two views differ in arrangement only.
+- In rows, **a long title never makes its field wider: it wraps, and the field gets higher** (decided 2026-12-23). In cards the title stays on one line, as now.
 - Both views stay, for now. Rows can do all that cards can, in less space except for long queries, so cards may go later.
 - Compact cards **replace** the look of the full view. There is no third choice for density.
 - The text goes from 15px to **14px**, not 13px.
@@ -62,10 +63,12 @@ The first is decided (2026-12-23); the others are proposed, see the open questio
 | ROW-2 | At 800px and wider, each item is one row: on the left number and title, on the right the query. The columns line up over all rows; the left column is 20% of the row, from 284 to 300px. | Must |
 | ROW-11 | All card buttons are on one line under the number and title, also the ten of an item with references (Copy full query), in the same order and groups as in cards. They stay 24 by 24px (CMP-4), with 2px between them. Tooltips are not cut off at the left edge of the page. | Must |
 | ROW-3 | Number, title and the first line of the query are aligned. A long query wraps in its own column, and the row grows with it. | Must |
-| ROW-4 | A title that doesn't fit ends in "…". Its full text is in a tooltip, and in the field when it has the focus. | Should |
+| ROW-4 | The title field is as wide as the left column leaves it, whatever its text, the same in every row. A long title wraps, also inside a word that doesn't fit, and is always fully visible: the field grows with it while the user types, and after a change of view or window width. The buttons move down with it. | Must |
+| ROW-13 | A title stays one line of text. Enter adds no line break, and line breaks in pasted text become spaces. Links, export and import don't change. | Must |
+| ROW-14 | The placeholder of a collapsed item without a title (the start of its query) stays on one line. | Should |
 | ROW-5 | The query box, warnings, scope edits and the input of an empty item open in the query column. | Must |
-| ROW-6 | Below 800px, a row looks like a compact card: title and buttons above the query. Nothing scrolls sideways at 375px. | Must |
-| ROW-7 | At 1366px, a row with a one-line query is at most 62px high. | Must |
+| ROW-6 | Below 800px, a row looks like a compact card: title and buttons above the query. A long title wraps there too. Nothing scrolls sideways at 375px. | Must |
+| ROW-7 | At 1366px, a row with a one-line query and a one-line title is at most 62px high. Each extra line of the title adds about 20px, unless the query is higher. | Must |
 | ROW-8 | Everything on the page works as in cards: Add query at the top, the example buttons, Undo, collapsing. Changing the view keeps collapsed items collapsed and a pending Undo available. This drops VIEW-6 to VIEW-8 and VIEW-11 to VIEW-15 of the minimal view; the Tab order is that of KEY-1. An open scope edit is still settled first (VIEW-3). | Must |
 | ROW-12 | A collapsed row shows number, title and buttons, and nothing in the query column. | Must |
 | ROW-9 | The link doesn't change: `view=minimal` opens rows, anything else opens cards (VIEW-18 to VIEW-22). The frozen links in `unit/cases/links.json` stay as they are. | Must |
@@ -77,13 +80,13 @@ Each step is its own feature branch, and leaves the site working.
 
 1. **Header as a toolbar** (CMP-1 to CMP-3). `site/workspace/style.css` and a little of `site/workspace/index.html`. Low risk.
 2. **Compact cards** (CMP-4 to CMP-8). `site/workspace/style.css` for the card, `site/iframe.css` for the item. The marker needs most care: `.item-is-current` in `iframe.css` has fixed distances to the body's 6px padding, and `item-keyboard.js` and `item-references.js` place the scope marker and the chips by measuring.
-3. **Rows view** (ROW-1 to ROW-12). A grid on `.card` under `:root[data-view="minimal"]` in `style.css`; the rule there that hides the buttons goes. The labels in `index.html`. In `workspace.js`, `setView` no longer expands items or ends Undo; its announcement changes, and the tooltip of ROW-4 is added. `view-mode.js` and `infra/url-state.js` change in their comments only.
+3. **Rows view** (ROW-1 to ROW-14). A grid on `.card` under `:root[data-view="minimal"]` in `style.css`; the rule there that hides the buttons goes. The labels in `index.html`. In `workspace.js`, `setView` no longer expands items or ends Undo; its announcement changes. The title field becomes a `<textarea>` in both views, because an `<input>` can't wrap (`createItem`, `setUpTitle`, `PartElements`). CSS `field-sizing: content` with a fixed width gives its height; a browser without it needs the height set by a script, on typing, renaming, and a change of view or width. `view-mode.js` and `infra/url-state.js` change in their comments only.
 
 Step 3 needs step 2: ten buttons of 32px, as they are now, do not fit on one line in the left column.
 
 ## Tests
 
-- **New:** CMP-1, CMP-4 and CMP-6 in `workspace-ux.spec.ts`. Rename `workspace-minimal-view.spec.ts` to `workspace-rows-view.spec.ts`, and add columns that line up, a long query, a long title, warnings in the query column, all ten buttons on one line under the title, and 799px and 800px wide. Replace its tests of hidden buttons, expanding and Undo by tests that the buttons work in rows and that collapsed items and Undo stay (ROW-8).
+- **New:** CMP-1, CMP-4 and CMP-6 in `workspace-ux.spec.ts`. Rename `workspace-minimal-view.spec.ts` to `workspace-rows-view.spec.ts`, and add columns that line up, a long query, a long title (same width, higher field, nothing cut off, in every browser), Enter and a pasted line break in a title, warnings in the query column, all ten buttons on one line under the title, and 799px and 800px wide. Replace its tests of hidden buttons, expanding and Undo by tests that the buttons work in rows and that collapsed items and Undo stay (ROW-8).
 - **Change the switch's names** (Full, Minimal) in `workspace-minimal-view`, `workspace-header-section`, `workspace-import-export` and `workspace-layout`.
 - **Check, because they measure sizes:** `workspace-loading.spec.ts` (an item more than 90px high while loading), `workspace-ux.spec.ts` (a new item keeps its height; buttons next to the title from 800px), `workspace-references.spec.ts` (buttons, chips) and `workspace-keyboard.spec.ts` (markers).
 - **Screenshots:** every full and minimal baseline in `workspace-layout.spec.ts` changes, and the one with the header section open. They are made on macOS (`-darwin`), so they must be refreshed and looked at on a Mac, after each step. The EDITOR's baselines must not change.
@@ -99,6 +102,7 @@ Step 3 needs step 2: ten buttons of 32px, as they are now, do not fit on one lin
 - **Smaller buttons and text** are harder to hit and read for some users. 24px is the minimum, not a comfortable size. If users complain, a density choice can come back.
 - **No quiet view:** someone who used the minimal view to hide the buttons, or shared such a link, now sees them.
 - **Tight buttons:** 2px between them, with Remove next to Add. Remove still asks first, and has Undo (ITEM-2).
+- **The title in cards:** a `<textarea>` can't show "…" at the end of a title that is wider than the card, as the `<input>` does now. It is cut off there; in rows it always shows in full.
 - **Narrower query column:** a long query wraps sooner. In the mock-up, 30 phrases took 7 lines instead of 5, but the row was still not much higher than the compact card (171 and 152px).
 
 ## Open questions
