@@ -343,37 +343,63 @@ export function createItem(queryString) {
     /** @type {Item} */
     const item = {id, element, frame, queryString: queryString || '', loaded: false, focusOnLoad: null,
         clearOnLoad: false, repairs: 0};
-    frame.addEventListener('load', () => {
-        item.loaded = true;
-        item.sentReferences = null;
-        // An item has finished its start-up before its load event (editor/main.js). If not, it loads again, and
-        // what waits for it (focusOnLoad, clearOnLoad) keeps waiting.
-        if (repairItem(item)) {
-            return;
-        }
-        showMissingItem(item);
-        // Its page is gone, or it still has no EDITOR that works after the retries.
-        if (item.element.classList.contains('is-missing') || !MedsyntaxDirectCalls.ofItem(frame.contentWindow)) {
-            failLoading(item);
-            return;
-        }
-        finishLoading(item);
-        // A loaded iframe in the page has a window.
-        /** @type {Window} */ (frame.contentWindow).addEventListener('wheel', stopCentering, {passive: true});
-        sendItemState(item);
-        sendToItem(item, 'setTitle', part(item, 'title').value);
-        refreshReferences();
-        if (item.clearOnLoad) {
-            clearItem(item);
-        }
-        if (item.focusOnLoad) {
-            focusItem(item, item.focusOnLoad);
-        }
-    });
+    frame.addEventListener('load', () => itemLoaded(item));
     setUpTitle(item);
     setFrameSource(item);
     /** @type {HTMLElement} */ (element.querySelector('.item-editor')).append(frame);
     return item;
+}
+
+// An item's iframe has loaded (its load event, or resumeItemLoads).
+/** @param {Item} item */
+function itemLoaded(item) {
+    const frame = item.frame;
+    item.loaded = true;
+    item.sentReferences = null;
+    // An item has finished its start-up before its load event (editor/main.js). If not, it loads again, and
+    // what waits for it (focusOnLoad, clearOnLoad) keeps waiting.
+    if (repairItem(item)) {
+        return;
+    }
+    showMissingItem(item);
+    // Its page is gone, or it still has no EDITOR that works after the retries.
+    if (item.element.classList.contains('is-missing') || !MedsyntaxDirectCalls.ofItem(frame.contentWindow)) {
+        failLoading(item);
+        return;
+    }
+    finishLoading(item);
+    // A loaded iframe in the page has a window.
+    /** @type {Window} */ (frame.contentWindow).addEventListener('wheel', stopCentering, {passive: true});
+    sendItemState(item);
+    sendToItem(item, 'setTitle', part(item, 'title').value);
+    refreshReferences();
+    if (item.clearOnLoad) {
+        clearItem(item);
+    }
+    if (item.focusOnLoad) {
+        focusItem(item, item.focusOnLoad);
+    }
+}
+
+// Back or Forward can restore the WORKSPACE from the browser's back/forward cache as it was left, with items that were
+// loading. An item's page may have loaded while the WORKSPACE was in the cache, without its load event reaching it,
+// and the waits of its cover (item-loading.js) counted on in the cache. So an item that has loaded by now gets what its
+// load event would have done, and one that hasn't loads again, with its waits from the start.
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        items.filter((item) => !item.loaded && item.frame.isConnected).forEach(resumeItemLoad);
+    }
+});
+
+/** @param {Item} item */
+function resumeItemLoad(item) {
+    // Before its page has started to load, an iframe holds about:blank, which is complete too.
+    const itemDocument = item.frame.contentDocument;
+    if (itemDocument?.readyState === 'complete' && itemDocument.URL !== 'about:blank') {
+        itemLoaded(item);
+    } else {
+        setFrameSource(item);
+    }
 }
 
 // During quick changes, WebKit can stop loading an item's scripts. Then it loads again at once, at most three times,
