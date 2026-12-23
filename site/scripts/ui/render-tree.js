@@ -17,7 +17,7 @@ export const MedsyntaxRenderTree = (() => {
         'square-group': 'square-brackets',
     };
     /** @type {Record<string, string>} */
-    const operatorClasses = {AND: 'boolean and', OR: 'boolean or', NOT: 'boolean not'};
+    const operatorClasses = {AND: 'boolean and', OR: 'boolean or', NOT: 'boolean not', 'AND NOT': 'boolean not'};
     /** @type {Record<string, string>} */
     const doubleOperatorClasses = {AND: 'double-boolean-and', OR: 'double-boolean-or'};
     /** @type {Record<string, string>} */

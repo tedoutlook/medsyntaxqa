@@ -1,6 +1,6 @@
 // Tokens → syntax tree. No DOM.
 //
-// The tree (MedsyntaxParser.parse(query)):
+// The tree (MedsyntaxParser.parse(query, operators); operators: those of the chosen database, see tokenizer.js):
 //   {type: 'query', children}       the whole query
 //   {type: 'group', children}       a pair of round brackets; the brackets are not among its children
 //   {type: 'square-group', children} a pair of square brackets, such as [tiab]; the brackets are in its text
@@ -15,7 +15,7 @@
 
 import {MedsyntaxTokenizer} from './tokenizer.js';
 
-/** @import {Token} from './tokenizer.js' */
+/** @import {OperatorName, Operators, Token} from './tokenizer.js' */
 
 /**
  * A part of the syntax tree: a container or a leaf (the list above).
@@ -34,7 +34,7 @@ import {MedsyntaxTokenizer} from './tokenizer.js';
  * @typedef {object} Leaf
  * @property {'term' | 'operator' | 'double-operator' | 'proximity' | 'field' | 'unpaired-bracket' | 'text'} type
  * @property {string} text
- * @property {'AND' | 'OR' | 'NOT'} [operator] For 'operator' and 'double-operator'.
+ * @property {OperatorName} [operator] For 'operator' and 'double-operator'.
  * @property {undefined} [children]
  */
 
@@ -261,10 +261,11 @@ export const MedsyntaxParser = (() => {
     /**
      * The syntax tree of a query.
      * @param {string} query
+     * @param {Operators | null} [operators] Of the chosen database.
      * @returns {Container} Its type is 'query'.
      */
-    function parse(query) {
-        const tokens = MedsyntaxTokenizer.tokenize(query);
+    function parse(query, operators) {
+        const tokens = MedsyntaxTokenizer.tokenize(query, operators);
         const tree = build(tokens, pairBrackets(tokens));
         joinTexts(tree);
         splitFirstFullStop(tree);

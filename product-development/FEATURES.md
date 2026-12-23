@@ -30,6 +30,8 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 ### Database checks (WORKSPACE only)
 - One database for the whole WORKSPACE, chosen in its header: PubMed, Embase, Ovid, CINAHL (EBSCO), MEDLINE (EBSCO), PsycINFO (Ovid), PsycINFO (EBSCO), Cochrane Library, Web of Science, Scopus or Europe PMC. Saved in the link (after the `#`) as `db=<id>`; "No database" (the default, and every link without `db`) runs no checks and leaves `db` out of the link
 - Each item checks its query against it, with one warning per kind and the spot in the query: syntax from another database, unknown field codes, wildcards the database doesn't have, proximity without a number, `AND NOT` (Scopus) versus `NOT`, lower-case operators in PubMed, a missing field tag in Web of Science (not for a query with references)
+- The visualisation shows the operators of the chosen database as operators: `adj`, `adj3` and `/freq=3` (Ovid), `N3` and `W3` (EBSCO), `NEAR` and `NEXT` without a number (Cochrane), `NEAR` without a number and `SAME` (Web of Science), and `AND NOT` as one operator (Scopus). In another database, without a database and in an EDITOR opened directly they are plain words. Operators with a slash and a number (`NEAR/3`, `W/3`) show everywhere
+- Warnings for a proximity operator without its number: `N` or `W` between two terms (EBSCO), `W` or `PRE` (Scopus), `NEAR` or `NEXT` (Embase), not for an initial in an author field; for `/freq=` without a number, and for `/freq=3` outside Ovid
 - Ported from the "database choice" of the MedSyntax Framework (the `Medsyntax-Framework` branch of mrgtverleg-lgtm/MedsyntaxQA): `site/scripts/databases.js`, shown by `site/scripts/editor/item-database.js`
 
 ## Scope-driven editor

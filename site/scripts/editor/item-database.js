@@ -1,6 +1,7 @@
 // The database checks in an item: an EDITOR embedded in the WORKSPACE (?ws=<id>). The WORKSPACE chooses one database
 // for all its items and sends its id in itemState; the checks are in ../databases.js. Does nothing in an EDITOR that is
-// opened directly. The checks run through the rule list (core/rules/, kind 'database').
+// opened directly. The checks run through the rule list (core/rules/, kind 'database'). The database also decides which
+// words the visualisation shows as operators (itemOperators): adj3 in Ovid, N3 in EBSCO.
 
 import {MedsyntaxRules} from '../core/rules/index.js';
 import {MedsyntaxDatabases} from '../databases.js';
@@ -8,16 +9,23 @@ import {MedsyntaxProtocol} from '../infra/protocol.js';
 import {MedsyntaxTimingMarks} from '../infra/timing-marks.js';
 import {findReferences} from '../references.js';
 import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
-import {editorHost} from './editor.js';
+import {editorHost, renderAgain} from './editor.js';
 
 /**
  * @import {DatabaseFinding} from '../databases.js'
  * @import {Finding} from '../core/rules/index.js'
+ * @import {Operators} from '../core/tokenizer.js'
  */
 
 // The id of the WORKSPACE's database, or null: no database, no checks (also before itemState arrives).
 /** @type {string | null} */
 export let itemDatabase = null;
+
+/**
+ * The operators that only the item's database has; none without a database.
+ * @returns {Operators | null}
+ */
+export const itemOperators = () => MedsyntaxDatabases.operators(itemDatabase);
 
 // What else follows a change of database: the references (main.js passes drawReferences of item-references.js, which
 // imports this module, so it can't be imported here). Set in setUpItemDatabase.
@@ -70,7 +78,11 @@ export function drawDatabaseFindings() {
  */
 export function setItemDatabase(database) {
     if (database !== itemDatabase) {
+        const operatorsBefore = itemOperators();
         itemDatabase = database;
+        if (itemOperators() !== operatorsBefore) {
+            renderAgain();
+        }
         databaseWarnings.dataset.database = database || '';
         drawDatabaseFindings();
         afterDatabaseChange();

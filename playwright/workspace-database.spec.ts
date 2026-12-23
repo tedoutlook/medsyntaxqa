@@ -152,6 +152,42 @@ test.describe('the checks per database', () => {
         await expect(databaseWarnings(page, 0)).toContainText('Ovid does not use NEAR/n: write hand adj3 hygiene.');
     });
 
+    test('shows the operators of the chosen database, and follows a change', async ({page}) => {
+        const query = 'hand adj3 hygiene OR hand N3 washing';
+        await openWorkspace(page, [{title: 'A', query}]);
+        const proximity = itemFrame(page, 0).locator('#search-string .near');
+        await expectFindings(page, 0, []);
+        await expect(proximity).toHaveCount(0);
+        await chooseDatabase(page, 'Ovid');
+        await expect(proximity).toHaveText(['adj3']);
+        await chooseDatabase(page, 'CINAHL (EBSCO)');
+        await expect(proximity).toHaveText(['N3']);
+        await chooseDatabase(page, 'PubMed');
+        await expect(proximity).toHaveCount(0);
+        expect(await itemQuery(page, 0)).toBe(query);
+        expect(await linkQueries(page)).toEqual([query]);
+    });
+
+    test('Scopus: AND NOT is one operator', async ({page}) => {
+        await openWorkspaceWith(page, [{title: 'A', query: 'heart AND NOT lung'}], 'db=scopus');
+        await expect(itemFrame(page, 0).locator('#search-string .boolean')).toHaveText(['AND NOT']);
+        await expect(itemFrame(page, 0).locator('#search-string .term')).toHaveText(['heart', 'lung']);
+    });
+
+    test('a change of database leaves an open scope edit open', async ({page}) => {
+        await openWorkspace(page, [{title: 'A', query: 'hand adj3 hygiene OR soap'}]);
+        const item = itemFrame(page, 0);
+        await item.locator('#search-string .term', {hasText: 'soap'}).click();
+        // The scope is the whole line: a part with its neighbours, up to the nearest brackets.
+        await item.locator('#dynamic-input').fill('foot adj3 hygiene OR water');
+        await chooseDatabase(page, 'Ovid');
+        await expect(item.locator('#warnings-database')).toHaveAttribute('data-database', 'ovid');
+        await expect(item.locator('#dynamic-input')).toHaveValue('foot adj3 hygiene OR water');
+        await item.locator('#dynamic-input').press('Enter');
+        await expect.poll(async () => (await itemQuery(page, 0)).trim()).toBe('foot adj3 hygiene OR water');
+        await expect(item.locator('#search-string .near')).toHaveText(['adj3']);
+    });
+
     test('offers every database, after No database', async ({page}) => {
         await openWorkspace(page, [{title: 'A', query: 'heart'}]);
         await expect(databaseChoice(page).locator('option')).toHaveText([

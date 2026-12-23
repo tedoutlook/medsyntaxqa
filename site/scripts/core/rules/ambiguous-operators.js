@@ -1,6 +1,6 @@
 // Rule: AND and OR side by side at the same level (a AND b OR c), so the order in which they apply is unclear.
-// No DOM; the interface of a rule is described in index.js. Only when the brackets and quotes are right
-// (needsStructure): otherwise the levels can't be trusted.
+// Scopus's AND NOT counts as an AND. No DOM; the interface of a rule is described in index.js. Only when the
+// brackets and quotes are right (needsStructure): otherwise the levels can't be trusted.
 
 import {MedsyntaxParser} from '../parser.js';
 
@@ -24,13 +24,13 @@ export const MedsyntaxAmbiguousOperatorsRule = {
         const and = [];
         /** @type {Node[]} */
         const or = [];
-        /** @type {(container: Container, operator: 'AND' | 'OR') => Node[]} */
-        const operatorsOf = (container, operator) => container.children.filter(
-            (child) => child.type === 'operator' && child.operator === operator);
+        /** @type {(container: Container, names: string[]) => Node[]} */
+        const operatorsOf = (container, names) => container.children.filter(
+            (child) => child.type === 'operator' && names.includes(/** @type {string} */ (child.operator)));
         MedsyntaxParser.findNodes(tree, (node) => Boolean(node.children)).forEach((node) => {
             const container = /** @type {Container} */ (node);
-            const ands = operatorsOf(container, 'AND');
-            const ors = operatorsOf(container, 'OR');
+            const ands = operatorsOf(container, ['AND', 'AND NOT']);
+            const ors = operatorsOf(container, ['OR']);
             if (ands.length && ors.length) {
                 and.push(...ands);
                 or.push(...ors);

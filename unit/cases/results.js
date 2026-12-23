@@ -19,7 +19,7 @@
  */
 /**
  * A case of databases.json.
- * @typedef {{database: string, label: string, query: string, findings: string[]}} DatabaseCase
+ * @typedef {{database: string, label: string, query: string, findings: string[], operators?: string[]}} DatabaseCase
  */
 /**
  * A case of references.json: the queries, a database and a mapping, and the properties of the result it expects.
@@ -88,18 +88,24 @@ export function editorResult({MedsyntaxCleanQuery, MedsyntaxParser, MedsyntaxRul
 // A case of databases.json, in the steps of an item (drawDatabaseFindings in editor/item-database.js):
 //   label     the name of the database
 //   findings  the keys of its findings, in order
+//   operators the texts of what the visualisation shows as operators: AND, OR, NOT, proximity, and Ovid's /freq=3
 /**
  * @param {{MedsyntaxCleanQuery: typeof MedsyntaxCleanQuery, MedsyntaxDatabases: typeof MedsyntaxDatabases,
+ *     MedsyntaxParser: typeof MedsyntaxParser,
  *     MedsyntaxRules: typeof MedsyntaxRules, findReferences: typeof References.findReferences}} modules
  * @param {DatabaseCase} databaseCase
  */
-export function databaseResult({MedsyntaxCleanQuery, MedsyntaxDatabases, MedsyntaxRules, findReferences}, {database, query}) {
+export function databaseResult({MedsyntaxCleanQuery, MedsyntaxDatabases, MedsyntaxParser, MedsyntaxRules, findReferences},
+    {database, query}) {
     const {text} = MedsyntaxCleanQuery.clean(query);
     const references = findReferences(text, MedsyntaxDatabases.referencePrefix(database));
     return {
         // Every case names a database.
         label: /** @type {Database} */ (MedsyntaxDatabases.byId(database)).label,
         findings: MedsyntaxRules.check({text, database, references}, 'database').map((finding) => finding.key),
+        operators: MedsyntaxParser.findNodes(MedsyntaxParser.parse(text, MedsyntaxDatabases.operators(database)),
+            ({type, text}) => type === 'operator' || type === 'proximity' || (type === 'field' && /=/.test(text ?? '')))
+            .map(({text}) => /** @type {string} */ (text).trim()),
     };
 }
 
@@ -193,8 +199,8 @@ export function expectedEditorResult({query, name, ...expected}) {
 }
 
 /** @param {DatabaseCase} databaseCase */
-export function expectedDatabaseResult({label, findings}) {
-    return {label, findings};
+export function expectedDatabaseResult({label, findings, operators}) {
+    return {label, findings, ...(operators && {operators})};
 }
 
 /** @param {ReferencesCase} referencesCase */

@@ -4,7 +4,11 @@
 // Ported from the "database choice" of Medsyntax Framework: framework/scripts/medsyntax-engine.js on the
 // Medsyntax-Framework branch of https://github.com/mrgtverleg-lgtm/MedsyntaxQA (GPLv3, like this project), as of
 // December 2026. The database list, the syntax families and the messages are unchanged; the general operator checks
-// of that file (two operators in a row, an operator without a term, empty brackets) are left out.
+// of that file (two operators in a row, an operator without a term, empty brackets) are left out. Added since: the
+// operators the visualisation recognises per database (operators), Ovid's /freq=n, and proximity operators without
+// their number.
+
+/** @import {Operators} from './core/tokenizer.js' */
 
 /**
  * A database of the WORKSPACE's database choice, with its syntax.
@@ -19,7 +23,7 @@
  * @property {string[]} accepts The syntax families it accepts.
  * @property {string[]} wild Its wildcards.
  * @property {Set<string>} [codes] Its field codes, lower case.
- * @property {Record<SpanKind, string>} how How to write each kind of search there.
+ * @property {Record<Exclude<SpanKind, 'freq'>, string>} how How to write each kind of search there.
  */
 /**
  * A database check's finding: one per key, the first found, with the number of them.
@@ -42,14 +46,14 @@
  * @property {number} len
  * @property {string} [code] Its field code or tag.
  */
-/** @typedef {'field' | 'subject' | 'prox' | 'limit' | 'wildcard'} SpanKind */
+/** @typedef {'field' | 'subject' | 'prox' | 'limit' | 'wildcard' | 'freq'} SpanKind */
 /** @typedef {(key: string, text: string, at: Spot) => void} AddFinding */
 
 export const MedsyntaxDatabases = (() => {
     // Each database: how its syntax looks, which syntax families it accepts, its field codes,
     // and an example of how to write each kind of search there (used in the warnings).
     // refPrefix: how it writes a reference to an earlier search line (references.js): Ovid 1, EBSCO S1; # without it.
-    // Families: see syntaxSpans(). Kinds: field, subject, prox, limit.
+    // Families: see syntaxSpans(). Kinds: field, subject, prox, limit, freq (Ovid's /freq=3, a number of times).
     /** @type {Database[]} */
     const databases = [
         {
@@ -73,7 +77,7 @@ export const MedsyntaxDatabases = (() => {
         },
         {
             id: 'ovid', refPrefix: '', label: 'Ovid', sub: 'MEDLINE or Embase via Ovid', notOp: 'NOT',
-            accepts: ['ovid-field', 'ovid-heading', 'ovid-mp', 'adj'], wild: ['*', '$', '#', '?'],
+            accepts: ['ovid-field', 'ovid-heading', 'ovid-mp', 'adj', 'ovid-freq'], wild: ['*', '$', '#', '?'],
             codes: new Set('ab af an au ax bt by ca cm cp cr ct cy dc dd di dj dm dp dq ds dt dv ec ed ep fs fx gs hw id in ip is jc jn jw jx kf kw la lg mp mf mh ms nm no ot pa pg ph pm ps pt px rd rn rs rw rx sh so st su sy ti tm tn tw tx ui up vo xs yr'.split(' ')),
             how: {
                 field: 'write diabet*.ti,ab.', subject: 'write exp Diabetes Mellitus/', prox: 'write hand adj3 hygiene',
@@ -102,7 +106,7 @@ export const MedsyntaxDatabases = (() => {
         // such as id (key concepts), tm (tests & measures), ag (age group), po (population), md (methodology).
         {
             id: 'psycovid', refPrefix: '', label: 'PsycINFO (Ovid)', sub: 'APA PsycInfo via Ovid', notOp: 'NOT',
-            accepts: ['ovid-field', 'ovid-heading', 'ovid-mp', 'adj'], wild: ['*', '$', '#', '?'],
+            accepts: ['ovid-field', 'ovid-heading', 'ovid-mp', 'adj', 'ovid-freq'], wild: ['*', '$', '#', '?'],
             codes: new Set(('ab af ag an au bt by ca cc cm cp cq cr ct cy dc dd di dm dp ds dt ec ed fm fs hw id in ip is jn jw jx kw la lg lo md mh mp ' +
                 'no ot pg ph po ps pt pu rd rf sh so st su tc ti tm tn tw tx ug ui up vo xs yr').split(' ')),
             how: {
@@ -189,11 +193,48 @@ export const MedsyntaxDatabases = (() => {
      */
     const referencePrefix = (id) => byId(id)?.refPrefix ?? '#';
 
+    // The proximity operators that the tokenizer doesn't know by itself (it knows those with a slash and a number,
+    // NEAR/3), per syntax family. In capitals, as in syntaxSpans(), so plain words stay words; adj in any case.
+    /** @type {Record<string, string>} */
+    const proximityWords = {
+        'adj': '[Aa][Dd][Jj]\\d*', 'ebsco-prox': '[NW]\\d+', 'near-plain': 'NEAR', 'next-plain': 'NEXT', 'same': 'SAME'
+    };
+
+    /**
+     * @param {Database} database
+     * @returns {Operators | null}
+     */
+    function operatorsOf(database) {
+        const words = database.accepts.flatMap((family) => proximityWords[family] ?? []);
+        /** @type {Operators} */
+        const own = {};
+        if (words.length) {
+            own.proximity = new RegExp(` (?:${words.join('|')})(?=[ (]|$)`, 'g');
+        }
+        if (database.accepts.includes('ovid-freq')) {
+            own.frequency = /\/freq=\d+/gi;
+        }
+        if (database.notOp === 'AND NOT') {
+            own.andNot = / AND +NOT /gi;
+        }
+        return Object.keys(own).length ? own : null;
+    }
+
+    const operatorsById = new Map(databases.map((database) => [database.id, operatorsOf(database)]));
+
+    /**
+     * The operators of this database that only it (or few others) has, for MedsyntaxParser.parse. Null: none, or no
+     * database. The same object each time.
+     * @param {string | null | undefined} id
+     * @returns {Operators | null}
+     */
+    const operators = (id) => operatorsById.get(id ?? '') ?? null;
+
     // Who uses a syntax family, for "this is ... syntax" in the warning.
     /** @type {Record<string, string>} */
     const familyOwner = {
         'pubmed-tag': 'PubMed', 'embase-limit': 'Embase', 'embase-emtree': 'Embase', 'cochrane-mesh': 'Cochrane Library',
-        'ovid-mp': 'Ovid', 'ovid-field': 'Ovid', 'ovid-heading': 'Ovid', 'adj': 'Ovid', 'colon-field': 'Embase or Cochrane Library',
+        'ovid-mp': 'Ovid', 'ovid-field': 'Ovid', 'ovid-heading': 'Ovid', 'adj': 'Ovid', 'ovid-freq': 'Ovid', 'colon-field': 'Embase or Cochrane Library',
         'wos-tag': 'Web of Science', 'same': 'Web of Science', 'scopus-field': 'Scopus', 'scopus-prox': 'Scopus',
         'ebsco-field': 'EBSCO', 'ebsco-prox': 'EBSCO', 'near-slash': 'Embase, Cochrane Library or Web of Science',
         'near-plain': 'Cochrane Library or Web of Science', 'next-slash': 'Embase', 'next-plain': 'Cochrane Library',
@@ -336,6 +377,8 @@ export const MedsyntaxDatabases = (() => {
             rest = rest.slice(0, r.index) + ' '.repeat(r[0].length) + rest.slice(r.index + r[0].length);
         });
         m = rest;
+        // How often a word occurs (pain.ab. /freq=3), with or without its number.
+        each(/\/freq=\d*/gi, (r) => add('ovid-freq', 'freq', r.index, r[0].length));
         // Field codes.
         each(/(?<=[\w*$#?"')])\.([a-z]{1,4}(?:,[a-z]+)*)\.(?=[\s)]|$)/gi, (r) => add('ovid-field', 'field', r.index, r[0].length, r[1]));
         each(/(?<=[\w*?$'")])\/(exp|de|mj)\b/gi, (r) => add('embase-emtree', 'subject', r.index, r[0].length));
@@ -502,6 +545,64 @@ export const MedsyntaxDatabases = (() => {
     }
 
     /**
+     * @param {string} operator NEAR
+     * @param {string} example NEAR/3
+     */
+    const bareProximityMessage = (operator, example) => `If “${operator}” is meant as a proximity operator, `
+        + `add the number of words between the terms, for example hand ${example} hygiene.`;
+
+    /**
+     * Whether a family is NEAR or NEXT without a number, in a database that has it only with one (Embase).
+     * @param {Database} database
+     * @param {string} family
+     */
+    const needsItsNumber = (database, family) => !database.accepts.includes(family)
+        && ['near-plain', 'next-plain'].includes(family) && database.accepts.includes(family.replace('plain', 'slash'));
+
+    // The operators of a letter or a short word that need their number: N and W (EBSCO), W and PRE (Scopus).
+    /** @type {Record<string, {words: RegExp, example: (operator: string) => string}>} */
+    const numberedOperators = {
+        'ebsco-prox': {words: /(?<=\s)[NW](?=\s)/g, example: (operator) => operator + '3'},
+        'scopus-prox': {words: /(?<=\s)(?:W|PRE)(?=\s)/g, example: (operator) => operator + '/3'}
+    };
+    // An author's name can have such a letter as an initial: AU Smith W, AUTH(George W Bush).
+    const inAuthorField = /\b(?:AU|AUTH[A-Z-]*|FIRSTAUTH|REFAUTH[A-Z]*)\b\s*(?:\([^()]*|(?:(?!\b(?:AND|OR|NOT)\b)[^()])*)$/;
+
+    /**
+     * The N, W and PRE between two terms, without a number: {position, length, message}.
+     * @param {string} masked
+     * @param {Database} database
+     */
+    function operatorsWithoutNumber(masked, database) {
+        /** @param {RegExpExecArray} match */
+        const isBetweenTerms = (match) => {
+            const before = masked.slice(0, match.index);
+            const after = masked.slice(match.index + match[0].length);
+            return /[^\s(]\s+$/.test(before) && !/\b(?:AND|OR|NOT)\s+$/i.test(before) && !inAuthorField.test(before)
+                && /^\s+[^\s)]/.test(after) && !/^\s+(?:AND|OR|NOT)\b/i.test(after);
+        };
+        return database.accepts.flatMap((family) => numberedOperators[family] ?? []).flatMap(({words, example}) =>
+            [...masked.matchAll(words)].filter(isBetweenTerms).map((match) => ({
+                position: match.index, length: match[0].length, message: bareProximityMessage(match[0], example(match[0]))
+            })));
+    }
+
+    /**
+     * What is wrong with Ovid's /freq=3 here: another database, or no number. Null: nothing.
+     * @param {string} text
+     * @param {Database} database
+     * @returns {{key: string, message: string} | null}
+     */
+    function frequencyProblem(text, database) {
+        if (!database.accepts.includes('ovid-freq')) {
+            return {key: 'wrong-db', message: `“${text}” is Ovid syntax. ${database.label} can't search for how often a word occurs.`};
+        }
+        return /=$/.test(text)
+            ? {key: 'freq-number', message: '/freq= needs the number of times the word occurs, for example pain.ab. /freq=3.'}
+            : null;
+    }
+
+    /**
      * A field tag or code of the right family that the database doesn't know.
      * @param {Database} database
      * @param {Span} span
@@ -531,6 +632,13 @@ export const MedsyntaxDatabases = (() => {
         const at = spot(query, span.pos, span.len);
         if (span.fam === 'prox-no-number') {
             addFinding('prox-number', proxNumberMessage(database, span), at);
+        } else if (needsItsNumber(database, span.fam)) {
+            addFinding('prox-number', bareProximityMessage(text, text + '/3'), at);
+        } else if (span.kind === 'freq') {
+            const problem = frequencyProblem(text, database);
+            if (problem) {
+                addFinding(problem.key, problem.message, at);
+            }
         } else if (span.kind === 'wildcard') {
             if (!database.wild.includes(span.fam)) {
                 addFinding('wildcard', `“${span.fam}” does not work in ${database.label}. ${database.how.wildcard}`, at);
@@ -590,11 +698,13 @@ export const MedsyntaxDatabases = (() => {
         }
         const spans = syntaxSpans(masked);
         spans.forEach((span) => checkSpan(query, span, database, addFinding));
+        operatorsWithoutNumber(masked, database).forEach(({position, length, message}) =>
+            addFinding('prox-number', message, spot(query, position, length)));
         if (database.needsTag) {
             checkFieldTagPresent(query, spans, references, addFinding);
         }
         return [...found.values()];
     }
 
-    return {databases, byId, referencePrefix, findings};
+    return {databases, byId, referencePrefix, operators, findings};
 })();

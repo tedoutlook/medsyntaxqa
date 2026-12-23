@@ -6,6 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {MedsyntaxParser} from '../site/scripts/core/parser.js';
 import {MedsyntaxTokenizer} from '../site/scripts/core/tokenizer.js';
+import {MedsyntaxDatabases} from '../site/scripts/databases.js';
 const {parse, treeText, findNodes} = MedsyntaxParser;
 
 /** @import {Node} from '../site/scripts/core/parser.js' */
@@ -83,6 +84,20 @@ for (const [name, query, expected] of cases) {
         assert.equal(treeText(parse(query)), query);
     });
 }
+
+test('parse: the operators of a database are operators only there', () => {
+    const query = 'a adj3 b N3 c NEAR d SAME e AND NOT f /freq=3';
+    // Without a database: as before there were any (an operator needs a space of its own on both sides).
+    const plain = [['term', 'a adj3 b N3 c NEAR d SAME e'], ['operator', 'AND'], ['term', 'NOT f '], ['field', '/freq'],
+        ['term', '=3']];
+    assert.deepEqual(parse(query, null), parse(query));
+    assert.deepEqual(parse(query).children.map(({type, operator, text}) => [type, operator ?? text]), plain);
+    for (const {id} of MedsyntaxDatabases.databases) {
+        assert.equal(treeText(parse(query, MedsyntaxDatabases.operators(id))), query, id);
+    }
+    assert.deepEqual(parse('a AND NOT b', MedsyntaxDatabases.operators('scopus')).children,
+        [{type: 'term', text: 'a'}, {type: 'operator', operator: 'AND NOT', text: ' AND NOT '}, {type: 'term', text: 'b'}]);
+});
 
 test('parse: the tree holds the whole query text', () => {
     const query = fs.readFileSync(path.join(import.meta.dirname, '../playwright/fixtures/embase-query.json'), 'utf8');
