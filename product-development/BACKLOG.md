@@ -14,7 +14,7 @@ Items are grouped by priority: **Now**, **Next** and **Later**. The order within
 - [ ] [performance] Diagnose excessively long tasks while a user runs the software and edits queries (EDITOR and WORKSPACE): find what blocks the page and why, e.g. with the browser's performance profiler and long queries or many items. `infra/timing-marks.js` and the timing tests (`playwright/timing.spec.ts`) already measure some waits
 
 ## Next
-- [ ] [feature] Less empty space in the WORKSPACE: compact cards (the header is a toolbar already), and a rows view (one row per query, buttons under the title) in place of the minimal view, as planned in [WORKSPACE-COMPACT-LAYOUT.md](WORKSPACE-COMPACT-LAYOUT.md). First answer its open questions
+- [ ] [feature] Less empty space in the WORKSPACE, last step (the toolbar header and compact cards are built): a rows view (one row per query, buttons under the title) in place of the minimal view, as planned in [WORKSPACE-COMPACT-LAYOUT.md](WORKSPACE-COMPACT-LAYOUT.md)
 - [ ] [references] In existing links, and in a strategy pasted from elsewhere, `#1` means item 1, also if it meant another line. A strategy pasted below other items refers to the wrong ones
 - [ ] [references] The browser's own undo (Cmd/Ctrl+Z) in a query box or scope edit may not work well after a rewrite, and can bring old numbers back (not tested)
 - [ ] [references] Copy full query doesn't check the combined query against a database: length limits and field syntax can still make it invalid

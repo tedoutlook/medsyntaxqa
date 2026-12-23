@@ -894,6 +894,31 @@ test.describe('WORKSPACE style', () => {
         }
     });
 
+    // WORKSPACE-COMPACT-LAYOUT.md, CMP-4 to CMP-7
+    test('cards are compact: buttons of 24px, a one-line query in at most 70px', async ({page}) => {
+        await page.setViewportSize({width: 1366, height: 768});
+        await openWorkspace(page, [{title: 'A', query: 'heart OR lung'}, {title: 'B', query: 'kidney'}]);
+        const box = async (locator: Locator) => (await locator.boundingBox())!;
+        for (const one of await workspaceItem(page, 0).locator('.icon-button:visible').all()) {
+            const {width, height} = await box(one);
+            expect([width, height]).toEqual([24, 24]);
+        }
+        await expect.poll(async () => (await box(card(page, 0))).height).toBeLessThanOrEqual(70);
+        const [first, second] = [await box(card(page, 0)), await box(card(page, 1))];
+        expect(Math.abs(second.y - first.y - first.height - 4)).toBeLessThan(1);
+        // The iframe leaves the card's lines free.
+        const frame = await box(workspaceItem(page, 0).locator('iframe'));
+        expect(first.y + first.height - frame.y - frame.height).toBeGreaterThanOrEqual(1.5);
+
+        // The query box has room for its whole focus outline (3px, at a distance of 2px) in the iframe.
+        await openItemBox(page, 0);
+        const room = await itemBox(page, 0).evaluate((element) => {
+            const {left, top} = element.getBoundingClientRect();
+            return Math.min(left, top);
+        });
+        expect(room).toBeGreaterThanOrEqual(5);
+    });
+
     test('nine item colours that repeat, with readable badges', async ({page}) => {
         await openWorkspace(page, Array.from({length: 10}, (_, n) => ({title: 'T' + n, query: 'heart'})));
         const dark = 'rgb(35, 35, 35)', white = 'rgb(255, 255, 255)';

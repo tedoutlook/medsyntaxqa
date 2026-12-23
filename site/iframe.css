@@ -47,10 +47,10 @@ body.ws-iframe-body {
 
 .ws-embedded body {
     margin: 0;
-    padding: 6px;
+    padding: 3px 5px; /* room for the marker of the current item, and for the focus outline of the query box */
     background: var(--card);
     color: var(--ink);
-    font: 15px/1.5 Tahoma, Verdana, sans-serif;
+    font: 14px/1.35 Tahoma, Verdana, sans-serif;
 }
 
 /* the elements the direct page hides in the item, before body.ws-iframe-body is set */
@@ -73,9 +73,11 @@ body.ws-iframe-body {
     display: none;
 }
 
-/* Until then the query box has the height of its 10 rows; a clear one gets its minimum height. */
+/* Until then the query box shows, also in a clear item, which shows its input afterwards (.empty-query-input, below).
+   With this height the item is as high as with that input: 78px, as its iframe (workspace/style.css). */
 .ws-embedded body:not(.ws-iframe-body) .query-input {
-    height: 84px;
+    height: 56px;
+    min-height: 0;
 }
 
 .ws-embedded :focus-visible {
@@ -157,7 +159,7 @@ body.ws-iframe-body {
 }
 
 .ws-embedded #medsyntax {
-    margin: 2px 0 0;
+    margin: 0;
 }
 
 /* The visualisation is on white paper; in dark mode on dark paper (see the end of this block). */
@@ -165,14 +167,14 @@ body.ws-iframe-body {
     display: block;
     box-sizing: border-box;
     margin: 0;
-    padding: 6px 10px;
+    padding: 2px 6px;
     color-scheme: light;
     color: #232323;
     background: #fff;
     /* the item colour faded half towards white: fainter than the card's border in the WORKSPACE (workspace/style.css),
        which has the full item colour. In grey: the full grey there, the faded grey here. */
-    border: 2px solid color-mix(in srgb, var(--item-line) 50%, white);
-    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--item-line) 50%, white);
+    border-radius: 3px;
     overflow-wrap: anywhere;
 }
 
@@ -289,7 +291,7 @@ body.ws-iframe-body {
     position: absolute;
     box-sizing: border-box;
     border-radius: 4px;
-    font: 700 15px var(--font-sans);
+    font: 700 14px var(--font-sans);
     text-align: center;
     pointer-events: none;
 }
@@ -354,7 +356,7 @@ body.ws-iframe-body {
     content: "";
     position: fixed;
     z-index: 1;
-    inset: 5px 3px 3px; /* against the borders inside it */
+    inset: 0 2px; /* in the body's padding, against the borders inside it */
     pointer-events: none;
 }
 

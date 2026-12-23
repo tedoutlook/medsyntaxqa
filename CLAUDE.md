@@ -104,7 +104,7 @@ See `product-development/FEATURES.md` for the feature list and `product-developm
   - `KEYBOARD-NAVIGATION.md`: requirements for keyboard navigation in the WORKSPACE. Built.
   - `WORKSPACE-UX.md`: UX requirements for the WORKSPACE (visual style with dark mode, managing items, how they meet keyboard navigation). Built.
   - `WORKSPACE-MINIMAL-VIEW.md`: requirements for the WORKSPACE's minimal view (a Full · Minimal switch, `view=minimal` in the link). Built.
-  - `WORKSPACE-COMPACT-LAYOUT.md`: a plan for compact cards in the WORKSPACE and a rows view that replaces the minimal view. Only its step 1, the header as a toolbar, is built.
+  - `WORKSPACE-COMPACT-LAYOUT.md`: a plan for compact cards in the WORKSPACE and a rows view that replaces the minimal view. Its steps 1 (the header as a toolbar) and 2 (compact cards) are built, the rows view is not.
   - `WORKSPACE-HEADER-SECTION.md`: requirements for the WORKSPACE header's collapsible section "Links, colours, import/export & help". Built.
   - `OFFLINE-CACHING.md`: requirements for working offline with a service worker. Built.
   - `COMPLEXITY-PLAN.md`: a plan to bring the functions over the cognitive and cyclomatic limits of `npm run code-quality` back under them, step by step. Not built.

@@ -1,6 +1,6 @@
 # WORKSPACE compact cards and rows view: plan
 
-Status: **step 1 (the header as a toolbar) is built** (2026-12-23), except its new macOS screenshots; steps 2 and 3 are not. See [As built](#as-built). It adds to [WORKSPACE-UX.md](WORKSPACE-UX.md) and changes [WORKSPACE-MINIMAL-VIEW.md](WORKSPACE-MINIMAL-VIEW.md): the rows view takes the place of the minimal view.
+Status: **steps 1 (the header as a toolbar) and 2 (compact cards) are built** (2026-12-23), except their new macOS screenshots; step 3 (rows) is not. See [As built](#as-built). It adds to [WORKSPACE-UX.md](WORKSPACE-UX.md) and changes [WORKSPACE-MINIMAL-VIEW.md](WORKSPACE-MINIMAL-VIEW.md): the rows view takes the place of the minimal view.
 
 ## Goal
 
@@ -95,11 +95,12 @@ Step 3 needs step 2: ten buttons of 32px, as they are now, do not fit on one lin
 
 ## As built
 
-- **Step 1.** `site/workspace/style.css`: the header is one wrapping flex row, and `.header-section` is `display: contents`, so its toggle is part of that row and its contents are a full-width box below it. The toggle is no longer bold when open: it would get wider and could wrap. The text of the chosen database is visually hidden, and is also the dropdown's `title` (`showDatabaseSub` in `workspace.js`). The buttons above the list are 28px high. The first card starts at 76px at 1366px wide (CMP-6; its card height follows in step 2). Tests: `workspace-header-section.spec.ts` and `workspace-database.spec.ts`. The centering tests in `workspace-keyboard.spec.ts` now use a window 800px high: with the short header, card 4 can't be scrolled to the middle of 1080px. Steps 2 and 3 make the list shorter still, so check them again then.
+- **Step 1.** `site/workspace/style.css`: the header is one wrapping flex row, and `.header-section` is `display: contents`, so its toggle is part of that row and its contents are a full-width box below it. The toggle is no longer bold when open: it would get wider and could wrap. The text of the chosen database is visually hidden, and is also the dropdown's `title` (`showDatabaseSub` in `workspace.js`). The buttons above the list are 28px high. The first card starts at 76px at 1366px wide (CMP-6). Tests: `workspace-header-section.spec.ts` and `workspace-database.spec.ts`. The centering tests in `workspace-keyboard.spec.ts` now use a window 500px high: with the short header and compact cards, card 4 can't be scrolled to the middle of a high one.
+- **Step 2.** `site/workspace/style.css` and `site/iframe.css`. At 1366px a card with a one-line query is 66px high. The body of an item has a padding of 3px above and below and 5px beside it: the marker of the current item is drawn in it, and it leaves room for the focus outline of the query box. There is 1px between an item and its card's bottom line, because an item's height can be a fraction and would cover that line. A clear item and its iframe are 78px high, also while it loads. Tests: `workspace-ux.spec.ts` ("cards are compact") and `workspace-loading.spec.ts`.
 
 ## Documents to update when built
 
-`FEATURES.md`, `CLAUDE.md`, `site/workspace/README.md`, `WORKSPACE-MINIMAL-VIEW.md` (replaced by the rows view), and in `WORKSPACE-UX.md` STYLE-2 to STYLE-4 and STYLE-9. STYLE-2 (a 5px border) and STYLE-4 (at most 1240px wide) already differ from the site.
+`FEATURES.md`, `CLAUDE.md`, `site/workspace/README.md`, `WORKSPACE-MINIMAL-VIEW.md` (replaced by the rows view), and STYLE-3 and STYLE-7 in `WORKSPACE-UX.md` (buttons and titles in rows).
 
 ## Risks
 

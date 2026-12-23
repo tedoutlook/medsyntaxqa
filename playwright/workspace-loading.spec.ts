@@ -64,12 +64,13 @@ test.describe('WORKSPACE item loading', () => {
         const release = await holdEditorScript(page);
         await page.goto('/workspace/', {waitUntil: 'domcontentloaded'});
         await expect(loading(page, 0)).toBeVisible();
-        // The card keeps its height, that of a clear item (96px, workspace/style.css): the iframe is under it.
+        // The card keeps its height, that of a clear item (78px, workspace/style.css): the iframe is under it.
         const box = await workspaceItem(page, 0).locator('.item-editor').boundingBox();
-        expect(box!.height).toBeGreaterThan(90);
+        expect(Math.abs(box!.height - 78)).toBeLessThan(3);
         release();
         await waitForItems(page, 1);
         await expect(loading(page, 0)).toBeHidden();
+        expect(Math.abs((await workspaceItem(page, 0).locator('.item-editor').boundingBox())!.height - 78)).toBeLessThan(3);
         await expect(failed(page, 0)).toBeHidden();
     });
 
