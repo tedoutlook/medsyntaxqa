@@ -77,9 +77,9 @@ Each step is its own feature branch, and leaves the site working.
 
 1. **Header as a toolbar** (CMP-1 to CMP-3). `site/workspace/style.css` and a little of `site/workspace/index.html`. Low risk.
 2. **Compact cards** (CMP-4 to CMP-8). `site/workspace/style.css` for the card, `site/iframe.css` for the item. The marker needs most care: `.item-is-current` in `iframe.css` has fixed distances to the body's 6px padding, and `item-keyboard.js` and `item-references.js` place the scope marker and the chips by measuring.
-3. **Rows view** (ROW-1 to ROW-10). A grid on `.card` under `:root[data-view="minimal"]` in `style.css`; the rule there that hides the buttons goes. The labels in `index.html`. In `workspace.js`, `setView` no longer expands items or ends Undo; its announcement changes, and the tooltip of ROW-4 is added. `view-mode.js` and `infra/url-state.js` change in their comments only.
+3. **Rows view** (ROW-1 to ROW-12). A grid on `.card` under `:root[data-view="minimal"]` in `style.css`; the rule there that hides the buttons goes. The labels in `index.html`. In `workspace.js`, `setView` no longer expands items or ends Undo; its announcement changes, and the tooltip of ROW-4 is added. `view-mode.js` and `infra/url-state.js` change in their comments only.
 
-Step 3 can be built without step 2, but its rows are then higher than ROW-7 allows.
+Step 3 needs step 2: ten buttons of 32px, as they are now, do not fit on one line in the left column.
 
 ## Tests
 
