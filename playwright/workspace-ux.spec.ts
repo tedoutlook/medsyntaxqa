@@ -331,6 +331,24 @@ test.describe('WORKSPACE managing items', () => {
         expect(await titles(page)).toEqual(['A', 'B', 'C']);
     });
 
+    test('a collapsed item has no buttons for its query: Duplicate, Edit, Copy and Clear', async ({page}) => {
+        await enterItemQuery(page, 1, '#1 AND kidney'); // Copy full query too
+        const names = () => workspaceItem(page, 1).locator('.actions .btn:visible')
+            .evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.tip));
+        const open = await names();
+        expect(open).toEqual(['Collapse', 'Move up', 'Move down', 'Duplicate', 'Edit query', 'Copy query', 'Copy full query',
+            'Clear query', 'Add query after', 'Remove']);
+        for (const view of ['Cards', 'Rows']) {
+            await page.getByRole('radio', {name: view, exact: true}).check();
+            await button(page, 'Collapse query 2').click();
+            expect(await names()).toEqual(['Expand', 'Move up', 'Move down', 'Add query after', 'Remove']);
+            await expect(button(page, 'Expand query 2')).toBeFocused();
+            await expect(button(page, 'Duplicate query 2')).toHaveCount(0); // nor for screen readers
+            await button(page, 'Expand query 2').click();
+            expect(await names()).toEqual(open);
+        }
+    });
+
     test('Add query is in the button row, before Remove, also while it is collapsed', async ({page}) => {
         const add = button(page, '+ Add query after 1');
         await button(page, 'Collapse query 1').click();
@@ -433,7 +451,9 @@ test.describe('WORKSPACE title', () => {
         await expect.poll(() => linkTitles(page)).toEqual(['A', 'Collapsed', 'C']);
         await enterItemTitle(page, 1, '');
         await expect(titleField(page, 1)).toHaveAttribute('placeholder', B.query);
+        await button(page, 'Expand query 2').click();
         await button(page, 'Clear query 2').click();
+        await button(page, 'Collapse query 2').click();
         await expect(titleField(page, 1)).toHaveAttribute('placeholder', 'Empty query');
         await button(page, 'Expand query 2').click();
         await expect(titleField(page, 1)).toHaveAttribute('placeholder', 'Please input a title for your query here...');
@@ -554,14 +574,6 @@ test.describe('WORKSPACE Clear query', () => {
         await expect(clear(1)).toHaveAccessibleName('Clear query A');
         await clear(0).click();
         await expect(status(page)).toHaveText('Query 1 cleared');
-    });
-
-    test('it works on a collapsed item', async ({page}) => {
-        await button(page, 'Collapse query 1').click();
-        await button(page, 'Clear query A').click();
-        await expect.poll(() => linkQueries(page)).toEqual(['', B.query, C.query]);
-        await button(page, 'Expand query 1').click();
-        await expect(emptyItemInput(page, 0)).toBeVisible();
     });
 
     test('it works while typing in the query box', async ({page}) => {
@@ -701,20 +713,19 @@ test.describe('WORKSPACE Edit, Copy and the icon buttons', () => {
         await expect(button(page, 'Copy query 1')).toBeVisible();
     });
 
-    test('Edit opens the box: also when it is open, collapsed, or still loading', async ({page}) => {
+    test('Edit opens the box: also when it is open or still loading', async ({page}) => {
         for (let turn = 0; turn < 2; turn++) {
             await button(page, 'Edit query A').click();
             await expect(itemBox(page, 0)).toBeFocused();
             await page.waitForTimeout(300);
             await expect(itemBox(page, 0)).toBeFocused();
         }
-        await button(page, 'Collapse query 2').click();
         // Item A's query box hides once the focus has left it, after a message to the WORKSPACE and back: its card
         // shrinks, and a click before that, in Firefox, lands where the button was.
+        await titleField(page, 1).focus();
         await expect(itemBox(page, 0)).toBeHidden();
         await button(page, 'Edit query B').click();
         await expect(itemBox(page, 1)).toBeFocused();
-        await expect(button(page, 'Collapse query 2')).toBeVisible();
         await page.evaluate(() => {
             (document.querySelectorAll('[data-part=down]')[0] as HTMLElement).click();
             (document.querySelectorAll('[data-part=edit]')[1] as HTMLElement).click();
@@ -741,13 +752,12 @@ test.describe('WORKSPACE Edit, Copy and the icon buttons', () => {
         await expect(status(page)).toHaveText('Query D: not copied');
     });
 
-    test('Copy: just typed, collapsed, and loading; disabled without a query', async ({page}) => {
+    test('Copy: just typed and loading; disabled without a query', async ({page}) => {
         await openItemBox(page, 1);
         await page.keyboard.press('End');
         await page.keyboard.type(' AND kidney');
         await button(page, 'Copy query B').click();
         await expect.poll(() => copied(page)).toEqual([B.query + ' AND kidney']);
-        await button(page, 'Collapse query 3').click();
         await button(page, 'Copy query D').click();
         await expect.poll(async () => (await copied(page)).length).toBe(2);
         await page.evaluate(() => {

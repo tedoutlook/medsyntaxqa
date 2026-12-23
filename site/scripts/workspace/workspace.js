@@ -311,7 +311,7 @@ export function createItem(queryString) {
                         ${iconButton('up', 'Move up', 'arrow-up', 'data-label="Move up"')}
                         ${iconButton('down', 'Move down', 'arrow-down', 'data-label="Move down"')}
                     </span>
-                    <span class="button-group">
+                    <span class="button-group query-buttons">
                         ${iconButton('duplicate', 'Duplicate', 'copy-plus', 'data-label="Duplicate"')}
                         ${iconButton('edit', 'Edit query', 'pencil')}
                         ${iconButton('copy', 'Copy query', 'copy')}

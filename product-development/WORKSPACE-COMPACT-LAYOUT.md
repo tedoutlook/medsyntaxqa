@@ -70,7 +70,7 @@ The first two were decided on 2026-12-23; the others were proposals, and were bu
 | ROW-6 | Below 800px, the title and the buttons are above the query. The title is as wide as the card there, and a long one wraps too. Nothing scrolls sideways at 375px. | Must |
 | ROW-7 | At 1366px, a row with a one-line query and a one-line title is at most 62px high. Each extra line of the title adds about 20px, unless the query is higher. | Must |
 | ROW-8 | Everything on the page works as in cards: Add query at the top, the example buttons, Undo, collapsing. Changing the view keeps collapsed items collapsed and a pending Undo available. This drops VIEW-6 to VIEW-8 and VIEW-11 to VIEW-15 of the minimal view; the Tab order is that of KEY-1. An open scope edit is still settled first (VIEW-3). | Must |
-| ROW-12 | A collapsed row shows number, title and buttons, and no query. At 800px and wider the buttons are then next to the title, from where the queries start, so the row is one line high; the title keeps its width and wraps as in other rows. | Must |
+| ROW-12 | A collapsed row shows number, title and the buttons that a collapsed item has (ITEM-8 in [WORKSPACE-UX.md](WORKSPACE-UX.md)), and no query. At 800px and wider the buttons are then next to the title, from where the queries start, so the row is one line high; the title keeps its width and wraps as in other rows. | Must |
 | ROW-9 | The link doesn't change: `view=minimal` opens rows, anything else opens cards (VIEW-18 to VIEW-22). The frozen links in `unit/cases/links.json` stay as they are. | Must |
 | ROW-10 | Screen readers hear "Rows view" or "Cards view". | Must |
 

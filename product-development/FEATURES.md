@@ -51,7 +51,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - A list of queries (items), each an embedded EDITOR, kept in one shareable link: after its `#`, which the browser never sends to the server, so a long WORKSPACE no longer gives a 414 or 431 when it is opened or reloaded; all items compressed once together, so links are 2 to 3 times shorter than before. Links from before (the items in the query string) keep opening and are rewritten
 - Old links keep opening: frozen links of every format the EDITOR and the WORKSPACE ever wrote are tested (`unit/cases/links.json`, `unit/links.test.js`, `playwright/links-compatibility.spec.ts`)
 - A work-in-progress warning (experimental v0.2, links may not open in later versions) as a modal, once per browser tab; the "v0.2 · work in progress" link in the header shows it again. It links to the GitHub issues (for now `tedoutlook/medsyntaxqa/issues`), and has a 🦀 in its title
-- Add, duplicate, move, collapse, clear the query, and remove (after a confirmation) with Undo, without disturbing other items
+- Add, duplicate, move, collapse, clear the query, and remove (after a confirmation) with Undo, without disturbing other items. A collapsed item keeps only Expand, Move up, Move down, Add and Remove
 - New workspace: opens an empty WORKSPACE in a new tab
 - Edit, copy and clear query in the card header; the card's buttons are icons (Lucide) with their text in tooltips, without a More menu
 - The classic look of the EDITOR (light grey, whitesmoke, Tahoma, dark orange hover) with a charcoal accent, also in dark mode, where the visualisation and an empty item's input are on dark paper

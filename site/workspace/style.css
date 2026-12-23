@@ -214,6 +214,8 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
 .keys label { display: block; width: fit-content; margin-top: 6px; }
 
 .is-collapsed .item-editor { display: none; }
+/* Duplicate, Edit, Copy and Clear are about a query that doesn't show: expand it first. */
+.is-collapsed .query-buttons { display: none; }
 .is-collapsed .card { padding-bottom: 3px; } /* as much as above the header row */
 .is-missing .item-editor iframe { visibility: hidden; }
 
