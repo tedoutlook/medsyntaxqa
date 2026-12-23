@@ -257,12 +257,15 @@ workspaceBound);
 // A reload keeps the work: when the link was right before it, the list has the same titles and queries in the same
 // order in the first state in which it is back. The queries are read from the link, because the items are still
 // loading. Clear items are dropped on load, on purpose; the references are then renumbered, so their numbers aren't
-// compared. Spaces aside: a query is cleaned up when it is shown.
+// compared, and neither is their marker: renumbering writes them in the chosen database's form (references.js), so
+// a #8 typed while Ovid is chosen comes back as 8. Spaces aside: a query is cleaned up when it is shown.
 const withoutSpaces = (text: string) => text.replace(/\s+/g, '');
+// A word of its own that may be a reference, in any database's form (#3, 3, S3, with ? when missing, or #?): '0'
+const referenceLikeRe = /(^|[\s()])(?:#|S)?(?:[0-9]+\??|\?)(?=$|[\s(),;])/g;
 const theWork = (numbersCount: boolean) => itemsInLink.current
     .filter(({query, title}) => query.trim() !== '' || title.trim() !== '')
     .map(({query, title}) => withoutSpaces(title) + ': '
-        + (numbersCount ? withoutSpaces(query) : withoutSpaces(query).replace(/[0-9]+\??/g, '0')));
+        + withoutSpaces(numbersCount ? query : query.replace(referenceLikeRe, '$10')));
 function listIsBackWith(before: string[], numbersCount: boolean): Formula | boolean {
     if (itemsOnPage.current.length === 0) {
         return next(() => listIsBackWith(before, numbersCount));
