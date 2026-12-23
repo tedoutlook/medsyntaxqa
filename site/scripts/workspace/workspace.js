@@ -1145,6 +1145,7 @@ function showDatabaseSub() {
     const database = MedsyntaxDatabases.byId(databaseChoice.value);
     databaseChoiceSub.textContent = database ? database.sub : noDatabaseSub;
     databaseChoiceSub.hidden = databaseChoiceSub.textContent === '';
+    databaseChoice.title = databaseChoiceSub.textContent;
 }
 
 MedsyntaxDatabases.databases.forEach((database) => databaseChoice.add(new Option(database.label, database.id)));

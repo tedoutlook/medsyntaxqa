@@ -86,7 +86,7 @@ Every test that uses the tool links, the Colours dropdown, Keyboard keys, Scope 
 - The toggle is a `<button aria-expanded aria-controls>`, not a `<details>`: a closed `<details>` can't be shown open by CSS, so it would flash collapsed before a script opens it (HDR-8). It behaves as a disclosure. Its arrow is drawn with CSS borders, so it is not part of the button's accessible name.
 - The unfinished-edit guard leaves the toggle alone by its id (`header-section-toggle`).
 - Escape on an open Colours list (drawn by the browser) can't be tested with Playwright; the handler leaves an Escape that something else already handled (`defaultPrevented`) alone.
-- Keyboard keys manual and Scope editor manual stand one below the other, below Colours (`.header-help`); an open one takes the full width. The section is a box with a light border, as wide as the items, open or collapsed: collapsed it holds only the toggle.
+- Keyboard keys manual and Scope editor manual stand one below the other, below Colours (`.header-help`); an open one takes the full width. Since 2026-12-23 the header is a toolbar ([WORKSPACE-COMPACT-LAYOUT.md](WORKSPACE-COMPACT-LAYOUT.md), step 1), which changes HDR-1 to HDR-3: from 1366px the wordmark with its line, View, Database and the toggle are on one row, and narrower they wrap in that order. The toggle stays in its place when the section opens; the contents are a box with a light border below the row, as wide as the items.
 
 ## Technical notes
 

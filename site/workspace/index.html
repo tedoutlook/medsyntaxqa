@@ -60,7 +60,8 @@
                 <select id="database-choice" aria-describedby="database-choice-sub">
                     <option value="">No database</option>
                 </select>
-                <span id="database-choice-sub" class="database-sub">No syntax checks for a database</span>
+                <!-- For screen readers; its text is also the dropdown's tooltip (scripts/workspace/workspace.js). -->
+                <span id="database-choice-sub" class="visually-hidden">No syntax checks for a database</span>
             </div>
         </div>
         <!-- The rest, collapsed unless the user opened it: remembered in the browser (scripts/workspace/header-section.js,

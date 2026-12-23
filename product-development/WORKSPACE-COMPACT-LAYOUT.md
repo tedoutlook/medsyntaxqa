@@ -1,6 +1,6 @@
 # WORKSPACE compact cards and rows view: plan
 
-Status: **not built**. It adds to [WORKSPACE-UX.md](WORKSPACE-UX.md) and changes [WORKSPACE-MINIMAL-VIEW.md](WORKSPACE-MINIMAL-VIEW.md): the rows view takes the place of the minimal view.
+Status: **step 1 (the header as a toolbar) is built** (2026-12-23), except its new macOS screenshots; steps 2 and 3 are not. See [As built](#as-built). It adds to [WORKSPACE-UX.md](WORKSPACE-UX.md) and changes [WORKSPACE-MINIMAL-VIEW.md](WORKSPACE-MINIMAL-VIEW.md): the rows view takes the place of the minimal view.
 
 ## Goal
 
@@ -47,7 +47,7 @@ The first two are decided (2026-12-23); the others are proposed, see the open qu
 | ID | Requirement | Priority |
 |---|---|---|
 | CMP-1 | At 1366px and wider, the wordmark, its line, View, Database and the toggle of the header section are on one row. The buttons above the list are on the next. Narrower, they wrap. | Must |
-| CMP-2 | The collapsed header section is as wide as its toggle. Open, it takes the full width below the first row. What is in it, and its remembered state, don't change. | Must |
+| CMP-2 | The collapsed header section is as wide as its toggle. Open, its contents take the full width below the first row, and the toggle stays in its place. What is in it, and its remembered state, don't change. | Must |
 | CMP-3 | The text next to Database ("No syntax checks for a database") no longer takes space, but still describes the dropdown for screen readers (`aria-describedby`) and is its tooltip. | Should |
 | CMP-4 | Card buttons are 24 by 24px (the minimum of WCAG 2.2 AA, 2.5.8), with 14px icons. The badge and title field are 24px high. | Must |
 | CMP-5 | A card has a 4px edge in its colour on the left and thin lines on the other sides. The visualisation has a 1px border. There is 4px between cards. In greyscale every card has the same grey border, as now. | Must |
@@ -92,6 +92,10 @@ Step 3 needs step 2: ten buttons of 32px, as they are now, do not fit on one lin
 - **Screenshots:** every full and minimal baseline in `workspace-layout.spec.ts` changes, and the one with the header section open. They are made on macOS (`-darwin`), so they must be refreshed and looked at on a Mac, after each step. The EDITOR's baselines must not change.
 - **By hand:** light, dark and greyscale, and zoomed to 200%.
 - `links-compatibility.spec.ts` and `unit/links.test.js` must pass unchanged.
+
+## As built
+
+- **Step 1.** `site/workspace/style.css`: the header is one wrapping flex row, and `.header-section` is `display: contents`, so its toggle is part of that row and its contents are a full-width box below it. The toggle is no longer bold when open: it would get wider and could wrap. The text of the chosen database is visually hidden, and is also the dropdown's `title` (`showDatabaseSub` in `workspace.js`). The buttons above the list are 28px high. The first card starts at 76px at 1366px wide (CMP-6; its card height follows in step 2). Tests: `workspace-header-section.spec.ts` and `workspace-database.spec.ts`. The centering tests in `workspace-keyboard.spec.ts` now use a window 800px high: with the short header, card 4 can't be scrolled to the middle of 1080px. Steps 2 and 3 make the list shorter still, so check them again then.
 
 ## Documents to update when built
 

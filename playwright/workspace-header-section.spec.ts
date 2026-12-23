@@ -58,6 +58,37 @@ test('1. a new visitor sees it collapsed; View, Database and Report an issue sta
     expect(database.x).toBeGreaterThan(view.x);
 });
 
+// WORKSPACE-COMPACT-LAYOUT.md, CMP-1, CMP-2 and CMP-6
+test('the header is one row from 1366px, and opening the section leaves its toggle in place', async ({page}) => {
+    const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+    for (const width of [1366, 1920]) {
+        await page.setViewportSize({width, height: 768});
+        const parts = [];
+        for (const selector of ['.brand', '.view-modes', '.database-control', '#header-section-toggle']) {
+            parts.push(await box(selector));
+        }
+        for (const [n, part] of parts.entries()) {
+            expect(Math.abs(part.y + part.height / 2 - (parts[0].y + parts[0].height / 2))).toBeLessThan(4);
+            if (n > 0) {
+                expect(part.x).toBeGreaterThanOrEqual(parts[n - 1].x + parts[n - 1].width);
+            }
+        }
+        expect((await box('.card')).y).toBeLessThanOrEqual(80);
+
+        const toggle = await box('#header-section-toggle');
+        await headerSectionToggle(page).click();
+        await expectSectionOpen(page, true);
+        expect(await box('#header-section-toggle')).toEqual(toggle);
+        // Its contents are below the row, as wide as the items.
+        const content = await box('#header-section-content');
+        const card = await box('.card');
+        expect(content.y).toBeGreaterThanOrEqual(toggle.y + toggle.height);
+        expect(Math.abs(content.width - card.width)).toBeLessThan(1);
+        expect(card.y).toBeGreaterThan(content.y + content.height);
+        await headerSectionToggle(page).click();
+    }
+});
+
 test('2. opening it shows its contents with both help panels collapsed; the state survives a reload', async ({page}) => {
     await headerSectionToggle(page).click();
     await expectSectionOpen(page, true);

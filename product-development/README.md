@@ -19,7 +19,7 @@ Documents:
 - [WORKSPACE-UX.md](WORKSPACE-UX.md): UX requirements for the WORKSPACE: visual style, managing items, and keyboard navigation on top of `KEYBOARD-NAVIGATION.md` (built).
 - [prototypes/workspace-ux.html](prototypes/workspace-ux.html): throwaway prototype for it. Opens from disk too.
 - [WORKSPACE-MINIMAL-VIEW.md](WORKSPACE-MINIMAL-VIEW.md): requirements for a minimal view of the WORKSPACE, without the buttons that change the list (built).
-- [WORKSPACE-COMPACT-LAYOUT.md](WORKSPACE-COMPACT-LAYOUT.md): a plan for compact cards in the WORKSPACE, and a view with one row per query that replaces the minimal view (not built).
+- [WORKSPACE-COMPACT-LAYOUT.md](WORKSPACE-COMPACT-LAYOUT.md): a plan for compact cards in the WORKSPACE, and a view with one row per query that replaces the minimal view (its first step, a header like a toolbar, is built).
 - [WORKSPACE-HEADER-SECTION.md](WORKSPACE-HEADER-SECTION.md): requirements for a collapsible section in the WORKSPACE's header with the tool links, colours and help (built).
 - [WORKSPACE-IMPORT-EXPORT.md](WORKSPACE-IMPORT-EXPORT.md): requirements for exporting the WORKSPACE's queries to a CSV or JSON file and importing them (built).
 - [OFFLINE-CACHING.md](OFFLINE-CACHING.md): requirements and design for working offline with a service worker (built).

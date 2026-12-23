@@ -47,7 +47,9 @@ test.describe('a link without a database', () => {
     test('opens as before: every item, no database, no database warnings', async ({page}) => {
         await openWorkspace(page, items);
         await expect(databaseChoice(page)).toHaveValue('');
-        await expect(page.locator('#database-choice-sub')).toHaveText('No syntax checks for a database');
+        // For screen readers, and as the dropdown's tooltip
+        await expect(databaseChoice(page)).toHaveAccessibleDescription('No syntax checks for a database');
+        await expect(databaseChoice(page)).toHaveAttribute('title', 'No syntax checks for a database');
         expect(await linkTitles(page)).toEqual(['A', 'B', 'C']);
         expect(await linkQueries(page)).toEqual(items.map(({query}) => query));
         for (let n = 0; n < items.length; n++) {
@@ -85,7 +87,8 @@ test.describe('choosing a database', () => {
         await openWorkspace(page, [{title: 'A', query: 'diabet*[tiab]'}]);
         await chooseDatabase(page, 'Embase');
         await expect.poll(() => linkDatabase(page)).toBe('embase');
-        await expect(page.locator('#database-choice-sub')).toHaveText('Embase.com');
+        await expect(databaseChoice(page)).toHaveAccessibleDescription('Embase.com');
+        await expect(databaseChoice(page)).toHaveAttribute('title', 'Embase.com');
         await expectFindings(page, 0, ['wrong-db']);
         await chooseDatabase(page, 'No database');
         await expect.poll(() => linkDatabase(page)).toBeNull();
