@@ -76,8 +76,7 @@ body.ws-iframe-body {
 /* Until then the query box shows, also in a clear item, which shows its input afterwards (.empty-query-input, below).
    With this height the item is as high as with that input: 78px, as its iframe (workspace/style.css). */
 .ws-embedded body:not(.ws-iframe-body) .query-input {
-    height: 56px;
-    min-height: 0;
+    height: 56px !important;
 }
 
 .ws-embedded :focus-visible {
@@ -107,8 +106,7 @@ body.ws-iframe-body {
 .ws-embedded .query-input {
     display: block;
     box-sizing: border-box;
-    width: 100% !important; /* textAreaAdjust sets a width */
-    max-width: 760px;
+    width: 100% !important; /* fitTextarea (scripts/ui/scope-editor.js) sets a width and a height */
     margin: 0 0 8px;
     padding: 7px 10px;
     color: var(--query-ink);
@@ -118,14 +116,18 @@ body.ws-iframe-body {
     font: inherit;
 }
 
+/* As high as its text, so without a scrollbar or a handle to resize it. In a browser without field-sizing
+   scripts/editor/item.js (fitQueryBox) sets --query-box-height. */
 .ws-embedded .query-input {
-    min-height: 84px;
+    field-sizing: content;
+    height: var(--query-box-height, auto) !important;
     margin-top: 8px;
     border: 3px solid var(--item-line);
     /* at least 3:1 contrast, also around the bright colours */
     box-shadow: 0 0 0 1px var(--field-line);
     font: .9rem/1.5 ui-monospace, Menlo, Consolas, monospace;
-    resize: vertical;
+    overflow-y: hidden;
+    resize: none;
 }
 
 .ws-embedded ::placeholder {

@@ -58,7 +58,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - Title per item in its card header, as wide as its text (at least 200px, at most the space left of the buttons, which stay on the right; a browser without CSS `field-sizing` keeps the full width), and a Show example button with four PICO queries while every item is clear
 - Items and the header fill the width of the window, also when zoomed out (no maximum width)
 - Number and colour per item; a dropdown for light (the default), dark, greyscale or system colours, next to the database choice, remembered in the browser
-- The query box shows while editing; otherwise only the visualisation
+- The query box shows while editing; otherwise only the visualisation. It is as wide as the item and as high as its text (tests: `workspace-ux.spec.ts`)
 - An empty item has no query box but the scope editor's input: Enter enters the query, Escape, Tab or a click outside cancels, unbalanced brackets or quotes keep it open (tests: `workspace-empty-item.spec.ts`)
 - Opening the page or loading an example leaves nothing selected; a number key or Tab starts keyboard navigation
 - Keyboard navigation through items and scopes, and scope editing without a mouse

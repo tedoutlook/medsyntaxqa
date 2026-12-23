@@ -1128,3 +1128,68 @@ test.describe('WORKSPACE colour switch', () => {
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(211, 211, 211)');
     });
 });
+
+// A browser without CSS field-sizing gets the height from a script (fitQueryBox in item.js): both, in every browser.
+for (const byScript of [false, true]) {
+    test(`the query box is as wide as the item and as high as its text${byScript ? ', without CSS field-sizing' : ''}`, async ({page}) => {
+        if (byScript) {
+            await page.addInitScript(() => {
+                const supports = CSS.supports.bind(CSS);
+                CSS.supports = (...args: string[]) => args[0] !== 'field-sizing' && (supports as any)(...args);
+            });
+        }
+        await page.setViewportSize({width: 1366, height: 900});
+        await openWorkspace(page, [{title: 'Broken', query: '(heart OR lung'}, B]);
+        if (byScript) {
+            await itemFrame(page, 0).locator('body').evaluate((body) => {
+                const style = document.createElement('style');
+                style.textContent = '.query-input { field-sizing: fixed !important; }';
+                body.append(style);
+            });
+        }
+        const field = itemBox(page, 0);
+        const size = () => field.evaluate((element) => ({
+            height: element.offsetHeight,
+            cutOff: element.scrollHeight - element.clientHeight,
+            // the visualisation is as wide as the item
+            narrower: document.getElementById('medsyntax-target1')!.offsetWidth - (element as HTMLElement).offsetWidth,
+        }));
+        const oneLine = await size();
+        expect(oneLine.height).toBeLessThan(50);
+        expect(oneLine.cutOff).toBeLessThanOrEqual(0);
+        expect(oneLine.narrower).toBe(0);
+
+        // It grows while the user types, and the card with it.
+        const long = '(' + Array.from({length: 40}, (_, n) => 'word' + n).join(' OR ');
+        await field.fill(long);
+        const grown = await size();
+        expect(grown.height).toBeGreaterThan(oneLine.height + 15);
+        expect(grown.cutOff).toBeLessThanOrEqual(0);
+        await expect.poll(async () => (await card(page, 0).boundingBox())!.height).toBeGreaterThan(grown.height + 60);
+
+        // A narrower window: more lines.
+        await page.setViewportSize({width: 700, height: 900});
+        await expect.poll(async () => (await size()).height).toBeGreaterThan(grown.height + 15);
+        expect((await size()).cutOff).toBeLessThanOrEqual(0);
+        expect((await size()).narrower).toBe(0);
+
+        // Emptied, it is one line again; and it fits when it opens for a query it did not show.
+        await field.fill('');
+        await expect.poll(async () => (await size()).height).toBe(oneLine.height);
+        await field.fill(long + ')');
+        await field.blur();
+        await expect(field).toBeHidden();
+        await openItemBox(page, 0);
+        expect((await size()).height).toBeGreaterThan(grown.height);
+        expect((await size()).cutOff).toBeLessThanOrEqual(0);
+    });
+}
+
+test('the query box of an EDITOR opened directly keeps its own size', async ({page}) => {
+    await page.setViewportSize({width: 1366, height: 900});
+    await page.goto('/index.html');
+    const box = page.locator('#query-input1');
+    const before = (await box.boundingBox())!;
+    await box.fill(Array.from({length: 200}, (_, n) => 'word' + n).join(' OR '));
+    expect(await box.boundingBox()).toEqual(before);
+});

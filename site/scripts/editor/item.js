@@ -31,6 +31,19 @@ let queryBoxOpen = false;
 /** @type {EmptyInputHooks} */
 let emptyInput = {onFocus: () => {}, mayFocus: () => true};
 
+const queryBoxFitsByCss = CSS.supports('field-sizing', 'content');
+
+/** The query box as high as its text. Only for a browser without CSS field-sizing (iframe.css). */
+function fitQueryBox() {
+    if (queryBoxFitsByCss || queryBoxElement.hidden) {
+        return;
+    }
+    const {style} = queryBoxElement;
+    style.setProperty('--query-box-height', '0');
+    const borders = queryBoxElement.offsetHeight - queryBoxElement.clientHeight;
+    style.setProperty('--query-box-height', queryBoxElement.scrollHeight + borders + 'px');
+}
+
 // An empty item has no query box, but the input of a scope edit (scopeEditor.createInput), in the visualisation:
 // Enter confirms, Escape, Tab or a click outside cancels. Emptying the query box itself keeps the box until
 // it is left.
@@ -42,6 +55,7 @@ export function updateQueryView() {
     }
     const showEmptyInput = isEmpty && !queryBoxFocused;
     queryBoxElement.hidden = !(queryBoxOpen || MedsyntaxWarningsView.structureIsBroken());
+    fitQueryBox();
     const target = /** @type {HTMLElement} */ (document.getElementById('medsyntax-target1'));
     target.hidden = isEmpty && !showEmptyInput;
     if (showEmptyInput && !scopeEditor.input()) {
@@ -135,6 +149,10 @@ export const setUpItem = ({afterLabelChange: followUp, emptyInput: emptyInputHoo
         // Hiding the box moves what is below it, in the whole WORKSPACE. So the WORKSPACE says when.
         editorHost.send('queryBoxLeft', null);
     });
+
+    // Each render fits it too (updateQueryView), but not while an input method composes a character.
+    queryBoxElement.addEventListener('input', fitQueryBox);
+    window.addEventListener('resize', fitQueryBox);
 
     new ResizeObserver(() => editorHost.send('itemResized', null)).observe(document.body, {box: 'border-box'});
 
