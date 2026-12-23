@@ -2,9 +2,12 @@
 // Bombadil explores the page with random clicks, typing, Back, Forward and Reload, and checks these properties in
 // every state it reaches. Run it with `npm run bombadil` while `npm start` serves the site.
 
-import {always, extract, next} from '@antithesishq/bombadil';
+import {always, extract, next, type Formula} from '@antithesishq/bombadil';
 import {actions, getFingerprint, registerCustomAction, weighted, type State} from '@antithesishq/bombadil/browser';
 import {defaultActions} from '@antithesishq/bombadil/browser/defaults';
+// Available at runtime, but not in the package's type exports
+// @ts-ignore
+import {noResourceLeak} from '@antithesishq/bombadil/browser/extras/resources';
 // Bombadil's own helpers for its default clicks; available at runtime, but not in the package's type exports
 // @ts-ignore
 import {ClickablePoints, Viewport, isVisible, queryAll} from '@antithesishq/bombadil/browser/dom';
@@ -50,6 +53,35 @@ const linkTitle = extract((state) => textInLink(state, 'querytitle'));
 const lastActionIsEscape = extract((state) => {
     const action = state.lastAction as {PressKey?: {code: number}} | null;
     return typeof action === 'object' && action !== null && action.PressKey?.code === 27;
+});
+
+// The history: whether the last action was Back or Forward, and whether there is a page to go Forward to
+const historyStep = extract((state) => ({
+    back: state.lastAction === 'Back',
+    forward: state.lastAction === 'Forward',
+    canGoForward: state.navigationHistory.forward.length > 0,
+}));
+
+// The open scope edit: the text of the visualisation before and after its input, what the input holds, and whether the
+// focus is in it. null when none is open.
+const openEdit = extract((state) => {
+    const target = state.document.getElementById('medsyntax-target1');
+    const input = target?.querySelector('.dynamic-input') as HTMLTextAreaElement | null;
+    if (!target || !input) {
+        return null;
+    }
+    const range = state.document.createRange();
+    range.selectNodeContents(target);
+    range.setEndBefore(input);
+    const before = range.toString();
+    range.selectNodeContents(target);
+    range.setStartAfter(input);
+    return {before, value: input.value, after: range.toString(), focused: state.document.activeElement === input};
+});
+// The last action was Enter
+const lastActionIsEnter = extract((state) => {
+    const action = state.lastAction as {PressKey?: {code: number}} | null;
+    return typeof action === 'object' && action !== null && action.PressKey?.code === 13;
 });
 
 // What the visualisation shows, without spaces; null while a scope edit is open (its input isn't text)
@@ -130,6 +162,35 @@ export const openEditChangesNothing = always(() => {
         || (queryBox.current ?? '').replace(/\s+/g, '') === before);
 });
 
+// Enter in a scope edit changes the part that was edited, and nothing else: the query is what stood before the edit, the
+// text in it and what stood after it. Spaces aside, and all quotes alike: the clean-up makes them straight. An edit that
+// stays open (its brackets or quotes are wrong) is for openEditChangesNothing.
+const plain = (text: string) => text.replace(/[\s\u200b\ufeff]+/g, '')
+    .replace(/[\u2018-\u201f\u2032\u2033\u00ab\u00bb`\u00b4'"]+/g, '"');
+export const acceptedEditChangesOnlyItsPart = always(() => {
+    const edit = openEdit.current;
+    if (edit === null || !edit.focused) {
+        return true;
+    }
+    const expected = plain(edit.before + edit.value + edit.after);
+    return next(() => !lastActionIsEnter.current || openScopeEdits.current > 0
+        || plain(queryBox.current ?? '') === expected);
+});
+
+// Back and then Forward gives the same query and title again, and Back itself keeps the page to go Forward to. Read from
+// the link; linkFollowsQuery and linkFollowsTitle check that the page shows the same. Only when the link was right
+// before it: Back during the pause in typing drops what isn't in the link yet.
+const inLink = () => JSON.stringify([linkQuery.current.trim(), linkTitle.current.trim()]);
+export const forwardUndoesBack = always(() => {
+    if (!onEditor.current || (queryBox.current ?? '').trim() !== linkQuery.current.trim()
+        || titleField.current.trim() !== linkTitle.current.trim()) {
+        return true;
+    }
+    const before = inLink();
+    return next((): Formula | boolean => !historyStep.current.back || (historyStep.current.canGoForward
+        && next(() => !historyStep.current.forward || inLink() === before)));
+});
+
 // The visualisation catches up with the query box (syntaxCheck runs on input and keyup; Bombadil's typing fires input only): the same text, spaces aside.
 export const visualisationFollowsQuery = catchesUp(() => !onEditor.current || visualisationText.current === null
     || visualisationText.current === (queryBox.current ?? '').replace(/\s+/g, ''), editorBound);
@@ -143,6 +204,11 @@ export const warningsFollowQuery = catchesUp(() => {
     return expected === null || [...expected].sort().join() === [...shownStructureWarnings.current].sort().join();
 }, editorBound);
 
+// Memory doesn't keep growing (Bombadil's own check): page nodes and event listeners, over 30 s. They include what the
+// browser hasn't cleaned up yet: every key renders the query again. In a single run of 100 s they grew by at most 6,600
+// and 2,700, so a leak at nearly every action is seen, not a small one.
+export const nodesDontLeak = noResourceLeak({metric: 'dom_nodes', growthLimit: 33_000, windowMillis: 30_000});
+export const listenersDontLeak = noResourceLeak({metric: 'js_event_listeners', growthLimit: 14_000, windowMillis: 30_000});
 
 // --- Actions ---
 
@@ -174,6 +240,9 @@ const typeOverQuery = actions(() => (onEditor.current && wholeQueryIsSelected.cu
 const openLink = registerCustomAction(openOldLinkName, openOldLink);
 const openOldLinks = actions(() => (onEditor.current && openScopeEdits.current === 0
     ? oldEditorLinks.map((link) => openLink(link)) : []));
+
+// Forward right after Back: any other action first changes the query, and then there is no Forward any more.
+const forwardAfterBack = actions(() => (historyStep.current.back && historyStep.current.canGoForward ? ['Forward'] : []));
 
 // Clicks on the parts of the visualisation, which start a scope edit. Bombadil's default clicks only reach links,
 // buttons and fields. The pointer moves there first, so the hover picks the scope, as for a user.
@@ -212,4 +281,5 @@ export const editorActions = weighted([
     [20, clickVisualisation],
     [10, keysInScopeEdit],
     [2, openOldLinks],
+    [60, forwardAfterBack],
 ]);
