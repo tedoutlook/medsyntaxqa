@@ -20,6 +20,7 @@ import {MedsyntaxLinkState} from './link-state.js';
 /**
  * @import {Container, Node} from '../core/parser.js'
  * @import {Finding} from '../core/rules/index.js'
+ * @import {Operators} from '../core/tokenizer.js'
  */
 
 /**
@@ -55,6 +56,10 @@ let scopeEditMayStart = () => true;
 // (an item's query view, tree, references and database warnings; opened directly, nothing).
 /** @type {Array<() => void>} */
 let afterRender = [];
+// The operators that only the item's database has (../databases.js): main.js passes it to setUpEditor (opened directly,
+// there is no database).
+/** @type {() => Operators | null} */
+let databaseOperators = () => null;
 
 // Edits a part of the query in the visualisation (ui/scope-editor.js)
 export const scopeEditor = MedsyntaxScopeEditor.create({
@@ -69,14 +74,16 @@ export const scopeEditor = MedsyntaxScopeEditor.create({
 });
 
 // The listeners of the page. scopeEditMayStart(scope): whether a scope edit may start now; afterRender: the functions
-// that follow each render, in order.
+// that follow each render, in order; operators: those that only the item's database has, asked at each render.
 /**
  * The listeners of the page.
- * @param {{scopeEditMayStart: (scope: JQuery) => boolean, afterRender: Array<() => void>}} options
+ * @param {{scopeEditMayStart: (scope: JQuery) => boolean, afterRender: Array<() => void>,
+ *     operators: () => Operators | null}} options
  */
-export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps}) {
+export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps, operators}) {
     scopeEditMayStart = mayStart;
     afterRender = followUps;
+    databaseOperators = operators;
     /**
      * @param {string} id
      * @param {string} type
@@ -305,18 +312,8 @@ export function syntaxCheck(sourceElementId, targetElementId, force) {
 
     pageElement("demo-button").hidden = str.trim() !== ''; // move somewhere else
 
-    const tree = parseQuery(str);
-    // The checks: core/rules/
-    time = Date.now();
     // An operator at the end is no mistake yet while the user types in the query box: leaving it checks again (force).
-    const typing = !force && document.activeElement === document.getElementById(sourceElementId);
-    const findings = MedsyntaxRules.check({text: str, tree}).filter((finding) => !(typing && finding.atEnd));
-    console.log(randomMarker() + ' rules duration: ' + (Date.now() - time) + 'ms');
-    MedsyntaxWarningsView.show(findings);
-    renderParsedQuery(tree, targetElementId, findings);
-    if (grayscale) {
-        $("#search-string").css("filter", "grayscale(100%)");
-    }
+    checkAndRender(str, targetElementId, !force && document.activeElement === document.getElementById(sourceElementId));
     $("#query-input1").val(str);
     stringLatestString = str; // after clean-up, as it is now in the query box
     announceRendered();
@@ -327,6 +324,38 @@ export function syntaxCheck(sourceElementId, targetElementId, force) {
     }
 }
 
+/**
+ * Parses the cleaned-up query, checks it (core/rules/) and shows its warnings and visualisation.
+ * @param {string} str
+ * @param {string} targetElementId
+ * @param {boolean} typing The user types in the query box: an operator at the end is no mistake yet.
+ */
+function checkAndRender(str, targetElementId, typing) {
+    const tree = parseQuery(str);
+    time = Date.now();
+    const findings = MedsyntaxRules.check({text: str, tree}).filter((finding) => !(typing && finding.atEnd));
+    console.log(randomMarker() + ' rules duration: ' + (Date.now() - time) + 'ms');
+    MedsyntaxWarningsView.show(findings);
+    renderParsedQuery(tree, targetElementId, findings);
+    if (grayscale) {
+        $("#search-string").css("filter", "grayscale(100%)");
+    }
+}
+
+/**
+ * Draws the shown query again, after a change of database (its operators). The query, the link and the alerts have
+ * nothing to do with it. Not when a syntaxCheck draws it anyway: the query box has a newer query, or a scope edit is
+ * open, which this would close (accepting or cancelling it draws the query).
+ */
+export function renderAgain() {
+    const box = textField();
+    if (!stringLatestString || box.value !== stringLatestString || scopeEditor.input()) {
+        return;
+    }
+    checkAndRender(stringLatestString, 'medsyntax-target1', document.activeElement === box);
+    announceRendered();
+}
+
 //*** Syntax parser: core/tokenizer.js, core/parser.js; rendering: ui/render-tree.js ***//
 
 /**
@@ -335,7 +364,7 @@ export function syntaxCheck(sourceElementId, targetElementId, force) {
  */
 function parseQuery(str) {
     time = Date.now();
-    const tree = MedsyntaxParser.parse(str);
+    const tree = MedsyntaxParser.parse(str, databaseOperators());
     console.log(randomMarker() + ' parseQuery duration: ' + (Date.now() - time) + 'ms');
     return tree;
 }

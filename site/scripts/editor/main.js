@@ -9,7 +9,7 @@ import {setUpOffline} from '../infra/offline.js';
 import {setUpColorMode} from './color-mode.js';
 import {editorHost, scopeEditor, setUpEditor, startEditor} from './editor.js';
 import {setUpHelpImage} from './help-image.js';
-import {drawDatabaseFindings, setUpItemDatabase} from './item-database.js';
+import {drawDatabaseFindings, itemOperators, setUpItemDatabase} from './item-database.js';
 import {
     cancelPendingScopeEdit, emptyInputMayFocus, followRender, rebuildTree, resumeScopeEdit, scopeEditMayStart,
     setEditedPath, setUpItemKeyboard, settleScopeEdit, updateTreeLabel,
@@ -27,7 +27,7 @@ setUpHelpImage();
 /** @type {Array<() => void>} */
 const afterRender = [];
 editorHost.setUpItem(() => afterRender.push(updateQueryView, followRender, drawReferences, drawDatabaseFindings));
-setUpEditor({scopeEditMayStart, afterRender});
+setUpEditor({scopeEditMayStart, afterRender, operators: itemOperators});
 setUpUnfinishedEdit();
 
 // Only for items of the WORKSPACE: without ws these do nothing.

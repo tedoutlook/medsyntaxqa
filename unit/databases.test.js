@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {MedsyntaxCleanQuery} from '../site/scripts/core/clean-query.js';
+import {MedsyntaxParser} from '../site/scripts/core/parser.js';
 import {MedsyntaxRules} from '../site/scripts/core/rules/index.js';
 import {MedsyntaxDatabases} from '../site/scripts/databases.js';
 import {findReferences} from '../site/scripts/references.js';
@@ -19,7 +20,8 @@ const cases = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'cases/d
 for (const one of cases) {
     test(`${one.label}: ${one.query}`, () => {
         const expected = expectedDatabaseResult(one);
-        const result = databaseResult({MedsyntaxCleanQuery, MedsyntaxDatabases, MedsyntaxRules, findReferences}, one);
+        const result = databaseResult(
+            {MedsyntaxCleanQuery, MedsyntaxDatabases, MedsyntaxParser, MedsyntaxRules, findReferences}, one);
         assert.deepEqual(expectedPart(result, expected), expected);
     });
 }

@@ -7,20 +7,32 @@
 // Tokens: {type, text}, where type is one of
 //   'quote'            a quoted part, "heart attack" or 'aged'; it has children: tokens of its text, quotes included
 //   'field'            a field code or subheading, attached to a word: /exp, :ti, ,ab, .mp
-//   'proximity'        a proximity operator with the word before it: ' NEAR/3', ' adj/5'
+//   'proximity'        a proximity operator with the space before it: ' NEAR/3', ' adj/5'
 //   'double-operator'  the same operator twice: ' AND AND ', ' or OR ' (operator: 'AND' or 'OR')
 //   'operator'         ' AND ', ' OR ', ' NOT ' in any case, with its spaces (operator: 'AND', 'OR' or 'NOT')
+//                      with the operators of a database also ' AND NOT ' (operator: 'AND NOT')
 //   'bracket'          ( ) [ ], one character; inside quotes only [ and ]
 //   'text'             anything else
 // Joined, the texts of the tokens are the query.
+//
+// Some operators exist only in some databases, and are plain words elsewhere: adj3, N3, NEAR without a number, AND NOT,
+// /freq=3. They are found only when tokenize gets them (MedsyntaxDatabases.operators); without, nothing changes.
 
 /**
  * A token of a query (the list above).
  * @typedef {object} Token
  * @property {TokenType} type
  * @property {string} text
- * @property {'AND' | 'OR' | 'NOT'} [operator] For 'operator' and 'double-operator'.
+ * @property {OperatorName} [operator] For 'operator' and 'double-operator'.
  * @property {Token[]} [children] For 'quote'.
+ */
+/** @typedef {'AND' | 'OR' | 'NOT' | 'AND NOT'} OperatorName */
+/**
+ * The operators of one database that the tokenizer doesn't know by itself, as global patterns.
+ * @typedef {object} Operators
+ * @property {RegExp} [proximity] With the space before it: ' adj3'.
+ * @property {RegExp} [frequency] '/freq=3', a 'field'.
+ * @property {RegExp} [andNot] With its spaces: ' AND NOT '.
  */
 /** @typedef {'quote' | 'field' | 'proximity' | 'double-operator' | 'operator' | 'bracket' | 'text'} TokenType */
 
@@ -70,7 +82,7 @@ export const MedsyntaxTokenizer = (() => {
         return result;
     }
 
-    /** @type {(type: TokenType, name: 'AND' | 'OR' | 'NOT') => (text: string) => Token} */
+    /** @type {(type: TokenType, name: OperatorName) => (text: string) => Token} */
     const operator = (type, name) => (text) => ({type, operator: name, text});
     /** @type {(type: TokenType) => (text: string) => Token} */
     const ofType = (type) => (text) => ({type, text});
@@ -90,16 +102,27 @@ export const MedsyntaxTokenizer = (() => {
     /**
      * The tokens of a query.
      * @param {string} query
+     * @param {Operators | null} [operators] Of the chosen database.
      * @returns {Token[]}
      */
-    function tokenize(query) {
+    function tokenize(query, operators) {
+        const {proximity, frequency, andNot} = operators ?? {};
         /** @type {Token[]} */
         let tokens = [{type: 'text', text: query}];
         tokens = splitText(tokens, quotedTermRe, quoteToken);
+        if (frequency) {
+            tokens = splitText(tokens, frequency, ofType('field')); // before the field codes: /freq is one
+        }
         tokens = splitText(tokens, fieldRe, ofType('field'));
         tokens = splitText(tokens, proximityRe, ofType('proximity'));
+        if (proximity) {
+            tokens = splitText(tokens, proximity, ofType('proximity'));
+        }
         tokens = splitText(tokens, doubleAndRe, operator('double-operator', 'AND'));
         tokens = splitText(tokens, doubleOrRe, operator('double-operator', 'OR'));
+        if (andNot) {
+            tokens = splitText(tokens, andNot, operator('operator', 'AND NOT'));
+        }
         tokens = splitText(tokens, andRe, operator('operator', 'AND'));
         tokens = splitText(tokens, orRe, operator('operator', 'OR'));
         tokens = splitText(tokens, notRe, operator('operator', 'NOT'));

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {MedsyntaxParser} from '../site/scripts/core/parser.js';
 import {MedsyntaxRules} from '../site/scripts/core/rules/index.js';
+import {MedsyntaxDatabases} from '../site/scripts/databases.js';
 const {treeText} = MedsyntaxParser;
 
 // The findings of the syntax rules, as plain objects (the parts of the tree too)
@@ -89,6 +90,14 @@ test('ambiguous operators: AND and OR at the same level', () => {
     const [inGroup] = findingsOf('x AND (a AND b OR c OR d)');
     assert.equal(inGroup.and?.length, 1);
     assert.equal(inGroup.or?.length, 2);
+});
+
+test('ambiguous operators: AND NOT (Scopus) counts as an AND, and is not misplaced', () => {
+    const keysOf = (/** @type {string} */ text) => MedsyntaxRules.check(
+        {text, tree: MedsyntaxParser.parse(text, MedsyntaxDatabases.operators('scopus'))}).map(({key}) => key);
+    assert.deepEqual(keysOf('a OR b AND NOT c'), ['ambiguous-and']);
+    assert.deepEqual(keysOf('(a OR b) AND NOT c'), []);
+    assert.deepEqual(keysOf('a OR AND NOT c'), ['misplaced-operator']);
 });
 
 test('ambiguous operators: not checked when the brackets or quotes are wrong', () => {
