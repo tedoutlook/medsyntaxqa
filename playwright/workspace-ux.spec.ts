@@ -340,7 +340,9 @@ test.describe('WORKSPACE managing items', () => {
             'Clear query', 'Add query after', 'Remove']);
         for (const view of ['Cards', 'Rows']) {
             await page.getByRole('radio', {name: view, exact: true}).check();
-            await button(page, 'Collapse query 2').click();
+            // With the keyboard: a click focuses no button in WebKit on macOS, like Safari.
+            await button(page, 'Collapse query 2').focus();
+            await page.keyboard.press('Enter');
             expect(await names()).toEqual(['Expand', 'Move up', 'Move down', 'Add query after', 'Remove']);
             await expect(button(page, 'Expand query 2')).toBeFocused();
             await expect(button(page, 'Duplicate query 2')).toHaveCount(0); // nor for screen readers

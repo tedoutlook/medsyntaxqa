@@ -1115,13 +1115,15 @@ test.describe('Skip to queries', () => {
         await openWorkspace(page, items);
     });
 
-    test('it is the first Tab stop, shows only with the focus, and goes to query 1', async ({page}) => {
+    test('it is the first Tab stop, shows only with the focus, and goes to query 1', async ({page, browserName}) => {
+        // WebKit on macOS, like Safari, reaches buttons with Option+Tab only.
+        const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
         const skip = button(page, 'Skip to queries');
         const hidden = () => skip.evaluate((element) => getComputedStyle(element).clipPath !== 'none');
         const link = page.url();
         const top = (await page.locator('header').boundingBox())!.y;
         expect(await hidden()).toBe(true);
-        await page.keyboard.press('Tab');
+        await page.keyboard.press(tab);
         await expect(skip).toBeFocused();
         expect(await hidden()).toBe(false);
         expect((await page.locator('header').boundingBox())!.y).toBe(top);

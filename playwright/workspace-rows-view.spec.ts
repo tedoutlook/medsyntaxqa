@@ -50,7 +50,7 @@ test.describe('the view switch', () => {
         await openWorkspace(page, [A, B, C]);
     });
 
-    test('Rows puts the query beside its title and buttons, Cards below them', async ({page}) => {
+    test('Rows puts the query beside its title and buttons, Cards below them', async ({page, browserName}) => {
         await expect(viewRadio(page, 'Cards')).toBeChecked();
         await expectView(page, 'Cards');
         expect(await linkView(page)).toBeNull();
@@ -62,9 +62,10 @@ test.describe('the view switch', () => {
         // The rest of the header stays.
         await expect(page.getByLabel('Database', {exact: true})).toBeVisible();
         await expect(page.getByRole('button', {name: 'Links, colours, import/export & help', exact: true})).toBeVisible();
-        // The Tab order is that of the cards: the title, the buttons, the item.
+        // The Tab order is that of the cards: the title, the buttons, the item. WebKit on macOS, like Safari, reaches
+        // buttons with Option+Tab only.
         await titleField(page, 0).focus();
-        await page.keyboard.press('Tab');
+        await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
         await expect(button(page, 'Collapse query 1')).toBeFocused();
         await button(page, 'Remove query 1').focus();
         await page.keyboard.press('Tab');
@@ -233,7 +234,9 @@ test.describe('the rows', () => {
             await expect(shown).toHaveCount(n === 1 ? 10 : 9); // Copy full query
             for (const one of await shown.all()) {
                 const place = await box(one);
-                expect([place.width, place.height]).toEqual([24, 24]);
+                // Firefox can measure a fraction of a pixel more (24.0000076).
+                expect(place.width).toBeCloseTo(24, 2);
+                expect(place.height).toBeCloseTo(24, 2);
                 expect(place.y).toBeGreaterThanOrEqual(title.y + title.height);
                 expect(place.y).toBe((await box(shown.first())).y);
                 expect(place.x + place.width).toBeLessThanOrEqual(query.x);
@@ -268,7 +271,9 @@ test.describe('the rows', () => {
             await page.setViewportSize({width, height: 900});
             const title = await box(titleField(page, 1));
             const open = await box(card);
-            await button(page, 'Collapse query 2').click();
+            // With the keyboard: a click focuses no button in WebKit on macOS, like Safari.
+            await button(page, 'Collapse query 2').focus();
+            await page.keyboard.press('Enter');
             await expect(button(page, 'Expand query 2')).toBeFocused();
             const collapsed = await box(titleField(page, 1));
             expect(collapsed.width).toBeCloseTo(title.width, 1);
