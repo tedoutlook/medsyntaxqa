@@ -69,12 +69,10 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .card { background: var(--card); border: 1px solid var(--card-line); border-left-width: 4px; border-radius: 3px; padding: 3px 1px 1px; /* 1px below: an item's height is a fraction, and would cover the line */ }
 /* As lines on a dark card, the darker colours must be lighter. */
 :root[data-theme="dark"] .item { --item-line: color-mix(in srgb, var(--item-color) 55%, white); }
-/* In light and dark the border fades from the top left: the full item colour in that corner, and the faded colour of
-   the visualisation's border (../iframe.css) from a third of the top border and from two thirds of the left border
-   on, whatever the card's size. The fade is a gradient in a box of a third of the card's width and two thirds of its
-   height, at
-   the top left: with "to bottom right", 50% is the line through that box's top right and bottom left corners. Under
-   it, the whole border is the faded colour.
+/* In light and dark the left border is the full item colour over its whole height, and the top and bottom borders fade
+   from it to the faded colour of the visualisation's border (../iframe.css), which they reach at a third of the
+   card's width. The fade is a gradient in a box of that width and the card's full height, on the left; its first 4px
+   are the left border. Under it, the whole border is the faded colour.
    A border can't be a gradient with rounded corners, so it is transparent and shows a gradient behind the card's own
    background (padding-box). */
 .item { --card-faded: color-mix(in srgb, var(--item-color) 50%, white); }
@@ -82,7 +80,7 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 :root:not([data-theme="greyscale"]) .card {
     border-color: transparent;
     background: linear-gradient(var(--card), var(--card)) padding-box,
-                linear-gradient(to bottom right, var(--card-line), var(--card-faded) 50%) 0 0 / 33.33% 66.67% no-repeat border-box,
+                linear-gradient(to right, var(--card-line) 4px, var(--card-faded)) 0 0 / 33.33% 100% no-repeat border-box,
                 linear-gradient(var(--card-faded), var(--card-faded)) border-box;
 }
 /* In grey the item colours become different greys, so every card gets the same border: here the full grey, and the

@@ -33,9 +33,9 @@ const fadedLine = (page: Page, color: string, towards = 'white') => page.evaluat
     return value;
 }, [color, towards]);
 
-/** Checks a card's border: transparent, over a gradient from the item colour in the top left corner to the faded
- *  colour, which it reaches at a third of the top border and two thirds of the left border: the gradient fills a box
- *  of that size at the top left, over the faded colour (.card in workspace/style.css). */
+/** Checks a card's border: transparent, over a gradient from the item colour, which the whole left border (4px) has, to
+ *  the faded colour, which the top and bottom borders reach at a third of the card's width: the gradient fills a box of
+ *  that width and the full height on the left, over the faded colour (.card in workspace/style.css). */
 const expectCardGradient = async (page: Page, n: number, color: string, faded: string) => {
     for (const side of ['top', 'right', 'bottom', 'left']) {
         await expect(card(page, n)).toHaveCSS(`border-${side}-color`, 'rgba(0, 0, 0, 0)');
@@ -44,7 +44,7 @@ const expectCardGradient = async (page: Page, n: number, color: string, faded: s
     const gradient = await page.evaluate(([color, faded]) => {
         const probe = document.createElement('div');
         probe.style.backgroundImage = 'linear-gradient(var(--card), var(--card)), ' +
-            `linear-gradient(to bottom right, ${color}, ${faded} 50%), linear-gradient(${faded}, ${faded})`;
+            `linear-gradient(to right, ${color} 4px, ${faded}), linear-gradient(${faded}, ${faded})`;
         document.body.append(probe);
         const value = getComputedStyle(probe).backgroundImage;
         probe.remove();
@@ -56,7 +56,7 @@ const expectCardGradient = async (page: Page, n: number, color: string, faded: s
     // Written the way this browser writes it (WebKit: 33.330002%).
     const size = await page.evaluate(() => {
         const probe = document.createElement('div');
-        probe.style.backgroundSize = 'auto, 33.33% 66.67%, auto';
+        probe.style.backgroundSize = 'auto, 33.33% 100%, auto';
         document.body.append(probe);
         const value = getComputedStyle(probe).backgroundSize;
         probe.remove();
