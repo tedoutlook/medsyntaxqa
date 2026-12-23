@@ -92,7 +92,7 @@ Dark mode:
 | STYLE-4 | The content is centred and at most 1240px wide. | Must |
 | STYLE-5 | Add is a primary (accent) button, Remove a danger button, the others are plain. Every button except Remove turns dark orange on hover, like the EDITOR's menu button. | Must |
 | STYLE-6 | Colours are CSS variables in `site/workspace/style.css` and, for items, `site/iframe.css`. The font is Tahoma, as in the EDITOR. | Must |
-| STYLE-7 | The title field is whitesmoke and bold, with a 1px border and a 3px radius. While an item is collapsed and has no title, the field's placeholder is the start of the query, or "Empty query". The item has no title field of its own. | Should |
+| STYLE-7 | The title field is whitesmoke and bold, with a 1px border and a 3px radius. It is as wide as its text or placeholder, at least 200px and at most the space left in the row, with the buttons always on the right (in a browser without CSS `field-sizing` it fills that space). While an item is collapsed and has no title, the field's placeholder is the start of the query, or "Empty query". The item has no title field of its own. | Should |
 | STYLE-8 | Items have the card's grey background. The query box is whitesmoke, monospace, with a 3px border in the item's colour and a 1px line in the text field border colour around it, because some item colours have less than 3:1 on white. | Must |
 | STYLE-9 | The visualisation is on white (dark in dark mode, STYLE-11), in a frame with a 2px border in the item's colour and an 8px radius. Its syntax colours stay as now. | Must |
 | STYLE-10 | Warnings in items are dark red on light red with a dark red left edge. | Must |

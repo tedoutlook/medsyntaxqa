@@ -55,7 +55,7 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 - New workspace: opens an empty WORKSPACE in a new tab
 - Edit, copy and clear query in the card header; the card's buttons are icons (Lucide) with their text in tooltips, without a More menu
 - The classic look of the EDITOR (light grey, whitesmoke, Tahoma, dark orange hover) with a charcoal accent, also in dark mode, where the visualisation and an empty item's input are on dark paper
-- Title per item in its card header, and a Show example button with four PICO queries while every item is clear
+- Title per item in its card header, as wide as its text (at least 200px, at most the space left of the buttons, which stay on the right; a browser without CSS `field-sizing` keeps the full width), and a Show example button with four PICO queries while every item is clear
 - Items and the header fill the width of the window, also when zoomed out (no maximum width)
 - Number and colour per item; a dropdown for light (the default), dark, greyscale or system colours, next to the database choice, remembered in the browser
 - The query box shows while editing; otherwise only the visualisation
