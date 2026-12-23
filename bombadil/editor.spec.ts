@@ -8,6 +8,7 @@ import {defaultActions} from '@antithesishq/bombadil/browser/defaults';
 // Bombadil's own helpers for its default clicks; available at runtime, but not in the package's type exports
 // @ts-ignore
 import {ClickablePoints, Viewport, isVisible, queryAll} from '@antithesishq/bombadil/browser/dom';
+import {oldEditorLinks, openOldLink, openOldLinkName, pastedQuery, queryFragment, wellFormedQuery} from './generators.ts';
 import {catchesUp, editorBound, lastActionNavigates} from './liveness.ts';
 
 // No uncaught exceptions, unhandled rejections, console errors or HTTP error codes.
@@ -150,15 +151,29 @@ const focusQueryBox = registerCustomAction('focusQueryBox', async (document) => 
     (document.getElementById('query-input1') as HTMLTextAreaElement | null)?.focus();
 });
 
-// Pieces of a search query: terms, operators, brackets, quotes and field tags. Only straight quotes: curly quotes
-// make the EDITOR show an alert.
-const queryFragment = {
-    TypeText: {
-        text: {Regexp: '([a-z]{1,8}|AND|OR|NOT|\\(|\\)|"|\\[tiab\\]|\\[mh\\]|\\*| ){1,4}'},
-    },
-} as const;
+const type = (pattern: string) => ({TypeText: {text: {Regexp: pattern}}});
+const typeQuery = actions(() => (onEditor.current ? [focusQueryBox(), type(queryFragment)] : []));
 
-const typeQuery = actions(() => (onEditor.current ? [focusQueryBox(), queryFragment] : []));
+// A whole query without mistakes in place of the one there is, in two actions: select it, then type over it. The pieces
+// above only make a query longer, and nearly always break it, and then no scope edit can start.
+const selectQuery = registerCustomAction('selectQuery', async (document) => {
+    const box = document.getElementById('query-input1') as HTMLTextAreaElement | null;
+    box?.focus();
+    box?.select();
+});
+const wholeQueryIsSelected = extract((state) => {
+    const box = state.document.getElementById('query-input1') as HTMLTextAreaElement | null;
+    return box !== null && state.document.activeElement === box && box.selectionStart === 0
+        && box.selectionEnd === box.value.length;
+});
+const replaceQuery = actions(() => (onEditor.current && !wholeQueryIsSelected.current ? [selectQuery()] : []));
+const typeOverQuery = actions(() => (onEditor.current && wholeQueryIsSelected.current
+    ? weighted([[4, type(wellFormedQuery)], [1, type(pastedQuery)]]).generate() : []));
+
+// An older link, opened from a bookmark. Not during a scope edit, to give those time.
+const openLink = registerCustomAction(openOldLinkName, openOldLink);
+const openOldLinks = actions(() => (onEditor.current && openScopeEdits.current === 0
+    ? oldEditorLinks.map((link) => openLink(link)) : []));
 
 // Clicks on the parts of the visualisation, which start a scope edit. Bombadil's default clicks only reach links,
 // buttons and fields. The pointer moves there first, so the hover picks the scope, as for a user.
@@ -185,13 +200,16 @@ const clickVisualisation = actions(() => visualisationPoints.current.map(({finge
     Click: {fingerprint, point},
 })));
 
-// Keys in an open scope edit: Enter accepts it, Escape does nothing, Backspace changes it.
+// In an open scope edit: Enter accepts it, Escape does nothing, Backspace changes it, and text pasted into it.
 const keysInScopeEdit = actions(() => (openScopeEdits.current > 0
-    ? [13, 27, 8].map((code) => ({PressKey: {code}})) : []));
+    ? [...[13, 27, 8].map((code) => ({PressKey: {code}})), type(pastedQuery)] : []));
 
 export const editorActions = weighted([
-    [3, defaultActions],
-    [2, typeQuery],
-    [2, clickVisualisation],
-    [1, keysInScopeEdit],
+    [30, defaultActions],
+    [20, typeQuery],
+    [10, replaceQuery],
+    [120, typeOverQuery],
+    [20, clickVisualisation],
+    [10, keysInScopeEdit],
+    [2, openOldLinks],
 ]);

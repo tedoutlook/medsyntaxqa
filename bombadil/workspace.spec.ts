@@ -10,6 +10,7 @@ import {defaultActions} from '@antithesishq/bombadil/browser/defaults';
 import {ClickablePoints, Viewport, isVisible, queryAll} from '@antithesishq/bombadil/browser/dom';
 import {MedsyntaxTimingMarks} from '../site/scripts/infra/timing-marks.js';
 import {exportFileName, exportFormats} from '../site/scripts/workspace/workspace-file.js';
+import {itemQueryFragment, oldWorkspaceLinks, openOldLink, openOldLinkName, pastedQuery, wellFormedItemQuery} from './generators.ts';
 import {catchesUp, catchesUpWith, itemReadyBound, staysRight, workspaceBound} from './liveness.ts';
 
 // No uncaught exceptions, unhandled rejections, console errors or HTTP error codes.
@@ -181,7 +182,21 @@ const lastKey = extract((state) => {
     return typeof action === 'object' && action !== null ? action.PressKey?.code ?? null : null;
 });
 const lastActionIsReload = extract((state) => state.lastAction === 'Reload');
-const enter = 13, space = 32, escape = 27, tab = 9;
+const enter = 13, space = 32, escape = 27, tab = 9, arrows = [37, 38, 39, 40], t = 84;
+const digits = [49, 50, 51, 52, 53, 54, 55, 56, 57]; // 1 to 9
+
+// The Undo button, while it shows, and whether the last action clicked it
+const undoButton = extract((state) => {
+    const button = state.document.getElementById('undo-button');
+    const point = button && isVisible(state.window, button)
+        ? new ClickablePoints(new Viewport(state.window)).get(button) : null;
+    return point ? {fingerprint: getFingerprint(button!), point} : null;
+});
+const undoShows = extract((state) => state.document.getElementById('undo-toast')?.hidden === false);
+const lastActionIsUndo = extract((state) => {
+    const action = state.lastAction as {Click?: {fingerprint: {id: string | null}}} | null;
+    return typeof action === 'object' && action?.Click?.fingerprint.id === 'undo-button';
+});
 
 // --- Properties ---
 
@@ -249,6 +264,26 @@ export const reloadKeepsTheWork = always(() => {
     const numbersCount = theWork(true).length === itemsInLink.current.length;
     const before = theWork(numbersCount);
     return next(() => !lastActionIsReload.current || listIsBackWith(before, numbersCount));
+});
+
+// Undo right after Remove gives the same list back: titles, queries and their references, in the same order. Only when
+// the link was right before it. A reference that was already missing (#3?) has lost its number for good (#?). While Undo
+// still shows, its click waits for the dialog about an unfinished edit.
+// Not with an open edit before it: then accepting that edit in the dialog changes a query and removes one at once.
+const listInLink = () => JSON.stringify(itemsInLink.current.map(({query, title}) =>
+    [withoutSpaces(title), withoutSpaces(query).replace(/[0-9]*\?/g, '?')]));
+export const undoRestoresTheList = always(() => {
+    const ids = itemsOnPage.current.map((item) => item.id);
+    if (!onWorkspace.current || ids.length < 2 || !linkHoldsTheItems()
+        || itemsOnPage.current.some((item) => item.openScopeEdit)) {
+        return true;
+    }
+    const before = listInLink();
+    return next(() => {
+        const now = itemsOnPage.current.map((item) => item.id);
+        const oneWasRemoved = undoShows.current && now.length === ids.length - 1 && now.every((id) => ids.includes(id));
+        return !oneWasRemoved || next(() => !lastActionIsUndo.current || undoShows.current || listInLink() === before);
+    });
 });
 
 // An open scope edit changes nothing yet: the item's query box keeps its text while the edit stays open, and after
@@ -330,7 +365,7 @@ export const itemsFitTheirFrames = catchesUp(() => readyItems().every(({item}) =
 // around the widths in the page's media queries.
 export const noSidewaysScroll = catchesUp(() => !onWorkspace.current || page.current.tooWide <= 0, workspaceBound);
 
-// A key never loses the focus (A11Y-4): after Enter, Space or Escape something still has it, if something had it
+// A key never loses the focus (A11Y-4): after any key but Tab and Backspace something still has it, if something had it
 // before. Not after a link or a Reload page button (another page), in a dialog (closing it gives the focus back to what
 // had it when it opened, which can be nothing: the work-in-progress warning opens by itself), or the example buttons,
 // which leave nothing selected on purpose (NAV-10 in KEYBOARD-NAVIGATION.md).
@@ -342,7 +377,7 @@ export const keysKeepTheFocus = always(() => {
         || ['reload-workspace', 'show-example', 'show-multiline-example'].includes(before.id)) {
         return true;
     }
-    return next(() => ![enter, space, escape].includes(lastKey.current ?? 0) || page.current.started !== started
+    return next(() => ![enter, space, escape, t, ...arrows, ...digits].includes(lastKey.current ?? 0) || page.current.started !== started
         || focused.current !== null);
 });
 
@@ -410,16 +445,17 @@ export const exportWaitsForOpenEdit = always(() =>
 // --- Actions ---
 
 // Typing goes to whatever has the focus, also a field inside an item. Bombadil's default typing only types when a
-// field of the top page has it, not an iframe. Pieces of a search query: terms, operators, brackets, quotes and
-// field tags, references to other items. Only straight quotes: curly quotes make the EDITOR show an alert.
+// field of the top page has it, not an iframe. Pieces of a query, a whole one, or one as pasted (generators.ts).
 const focusInItem = extract((state) => state.document.activeElement?.tagName === 'IFRAME');
 
 const typeInItem = actions(() => (focusInItem.current
     ? weighted([
-        [4, {TypeText: {text: {Regexp: '([a-z]{1,8}|AND|OR|NOT|\\(|\\)|"|\\[tiab\\]|\\[mh\\]|\\*|#[1-9]| ){1,4}'}}}],
-        [1, {PressKey: {code: 13}}], // Enter: confirms a scope edit
-        [1, {PressKey: {code: 27}}], // Escape
-        [1, {PressKey: {code: 8}}], // Backspace
+        [30, {TypeText: {text: {Regexp: itemQueryFragment}}}],
+        [30, {TypeText: {text: {Regexp: wellFormedItemQuery}}}],
+        [5, {TypeText: {text: {Regexp: pastedQuery}}}],
+        [10, {PressKey: {code: 13}}], // Enter: confirms a scope edit
+        [10, {PressKey: {code: 27}}], // Escape
+        [10, {PressKey: {code: 8}}], // Backspace
     ]).generate()
     : []));
 
@@ -431,6 +467,52 @@ const pressKeysOnButtons = actions(() => {
     }
     return (focused.current === null ? [tab] : [tab, enter, space, escape]).map((code) => ({PressKey: {code}}));
 });
+
+// Keyboard navigation (KEYBOARD-NAVIGATION.md): while the focus is in an item's tree, the arrows, Alt with Up and Down to
+// the item above and below, Enter to edit and T for the title; there and on a button, a digit for the item with that
+// number.
+const treeHasFocus = extract((state) => {
+    const frame = state.document.activeElement as HTMLIFrameElement | null;
+    return frame?.tagName === 'IFRAME'
+        && frame.contentDocument?.activeElement?.getAttribute('role') === 'treeitem';
+});
+const navigateWithKeys = actions(() => {
+    if (!onWorkspace.current || dialogs.current.open.length > 0) {
+        return [];
+    }
+    const inTree = treeHasFocus.current;
+    const onPage = focused.current === null || focused.current.tag === 'BUTTON';
+    return [
+        ...(inTree ? [...arrows, enter, t].map((code) => ({PressKey: {code}})) : []),
+        ...(inTree ? [38, 40].map((code) => ({PressKey: {code, alt: true}})) : []),
+        ...(inTree || onPage ? digits.slice(0, 4).map((code) => ({PressKey: {code}})) : []),
+    ];
+});
+
+// Undo while it shows: most other actions make it go away.
+const clickUndo = actions(() => (undoButton.current && dialogs.current.open.length === 0
+    ? [{Click: undoButton.current}] : []));
+
+// Double clicks on the buttons that change the list, by someone in a hurry or used to double-clicking
+const listButtons = extract((state) => {
+    const points = new ClickablePoints(new Viewport(state.window));
+    const names = ['add', 'duplicate', 'up', 'down', 'remove'].map((name) => `#item-list [data-part="${name}"]`);
+    const found = [];
+    for (const button of state.document.querySelectorAll<HTMLButtonElement>(['#add-first-item', ...names].join())) {
+        const point = button.disabled ? null : points.get(button);
+        if (point) {
+            found.push({fingerprint: getFingerprint(button), point});
+        }
+    }
+    return found;
+});
+const doubleClickListButtons = actions(() => (dialogs.current.open.length === 0
+    ? listButtons.current.map((button) => ({DoubleClick: button})) : []));
+
+// An older link, opened from a bookmark. Not while a dialog or a scope edit is open, to give those time.
+const openLink = registerCustomAction(openOldLinkName, openOldLink);
+const openOldLinks = actions(() => (onWorkspace.current && dialogs.current.open.length === 0
+    && itemsOnPage.current.every((item) => !item.openScopeEdit) ? oldWorkspaceLinks.map((link) => openLink(link)) : []));
 
 // Clicks on the parts of the items' visualisations, which start scope edits. Bombadil's default clicks only reach
 // links, buttons and fields.
@@ -524,11 +606,15 @@ const inDialog = actions(() => [
 ]);
 
 export const workspaceActions = weighted([
-    [3, defaultActions],
-    [3, typeInItem],
-    [2, clickVisualisation],
-    [2, pressKeysOnButtons],
-    [1, changeDatabase],
-    [1, importFile],
-    [1, inDialog],
+    [30, defaultActions],
+    [30, typeInItem],
+    [20, clickVisualisation],
+    [20, pressKeysOnButtons],
+    [20, navigateWithKeys],
+    [60, clickUndo],
+    [3, doubleClickListButtons],
+    [2, openOldLinks],
+    [10, changeDatabase],
+    [10, importFile],
+    [10, inDialog],
 ]);
