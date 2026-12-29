@@ -293,12 +293,14 @@ export const reloadKeepsTheWork = always(() => {
 // chosen becomes 9), and Undo gives back only the number. While Undo still shows, its click waits for the dialog about
 // an unfinished edit.
 // Not with an open edit before it: then accepting that edit in the dialog changes a query and removes one at once.
+// Nor while an item is loading: linkHoldsTheItems counts it as right, but the link can still hold the query it had
+// before Clear, which waits until the item has loaded (clearItem in workspace.js).
+const listIsSettled = () => linkHoldsTheItems() && !itemsOnPage.current.some((item) => item.openScopeEdit || item.loading);
 const listInLink = () => JSON.stringify(itemsInLink.current.map(({query, title}) =>
     [withoutSpaces(title), withoutSpaces(inOneForm(query)).replace(/[0-9]*\?/g, '?')]));
 export const undoRestoresTheList = always(() => {
     const ids = itemsOnPage.current.map((item) => item.id);
-    if (!onWorkspace.current || ids.length < 2 || !linkHoldsTheItems()
-        || itemsOnPage.current.some((item) => item.openScopeEdit)) {
+    if (!onWorkspace.current || ids.length < 2 || !listIsSettled()) {
         return true;
     }
     const before = listInLink();
@@ -320,10 +322,10 @@ function swappedAt(before: string[], now: string[]) {
 }
 
 // Moving a query up and then down again, or the other way round, gives the same list back. Only when the link was right
-// before it, and not with an open edit, as above.
+// before it, and not with an open edit or while an item is loading, as above.
 export const movingBackRestoresTheList = always(() => {
     const ids = itemsOnPage.current.map((item) => item.id);
-    if (!onWorkspace.current || !linkHoldsTheItems() || itemsOnPage.current.some((item) => item.openScopeEdit)) {
+    if (!onWorkspace.current || !listIsSettled()) {
         return true;
     }
     const before = listInLink();
