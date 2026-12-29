@@ -17,3 +17,7 @@
 
 # The code map (npm run code-map, tools/code-map/)
 /code-map/
+
+# Mutation testing (stryker.config.json)
+/.stryker-tmp/
+/reports/mutation/

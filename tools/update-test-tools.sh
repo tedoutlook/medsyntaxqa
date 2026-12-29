@@ -1,7 +1,8 @@
 #!/bin/sh
 # Updates the test tools to their newest versions: Playwright (playwright and
 # @playwright/test, same version, and its browsers), Bombadil
-# (@antithesishq/bombadil) and @types/node for the Node major in .nvmrc.
+# (@antithesishq/bombadil), StrykerJS (@stryker-mutator/core and its
+# tap-runner, same version) and @types/node for the Node major in .nvmrc.
 # Node itself runs the unit tests (node --test): this script only checks it
 # against the newest release of that major, and says how to update it.
 #
@@ -18,7 +19,8 @@ node_major=$(tr -d ' \n' < .nvmrc)
 versions() {
     node -e '
         const lock = require("./package-lock.json").packages;
-        for (const name of ["playwright", "@playwright/test", "@antithesishq/bombadil", "@types/node"]) {
+        for (const name of ["playwright", "@playwright/test", "@antithesishq/bombadil",
+            "@stryker-mutator/core", "@stryker-mutator/tap-runner", "@types/node"]) {
             const entry = lock["node_modules/" + name];
             console.log(name + " " + (entry ? entry.version : "missing"));
         }'
@@ -26,7 +28,8 @@ versions() {
 
 before=$(versions)
 
-npm install --save-dev @playwright/test@latest @antithesishq/bombadil@latest "@types/node@$node_major"
+npm install --save-dev @playwright/test@latest @antithesishq/bombadil@latest \
+    @stryker-mutator/core@latest @stryker-mutator/tap-runner@latest "@types/node@$node_major"
 npm install --save playwright@latest
 npx playwright install
 
