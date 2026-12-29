@@ -529,14 +529,16 @@ export const escapeClosesDialogs = always(() =>
 
 // While the export or import dialog is open, the list stays as it is: no WORKSPACE or item key, and no button behind
 // it, changes the items, their titles or the database. Only closing the import dialog with Append, Replace all or
-// Import changes them, and then the dialog is closed.
+// Import changes them, and then the dialog is closed. Not over two pages: Back or Forward can restore another page as
+// it was left, with its own list and an open dialog.
 const theList = () => JSON.stringify([chosenDatabase.current, itemsOnPage.current.map((item) => [item.id, item.title])]);
 export const listStaysUnderDialog = always(() => {
     if (!importOrExportIsOpen()) {
         return true;
     }
     const was = theList();
-    return next(() => !importOrExportIsOpen() || theList() === was);
+    const started = page.current.started;
+    return next(() => !importOrExportIsOpen() || page.current.started !== started || theList() === was);
 });
 
 // The export dialog never opens while an item has a scope edit open: the unfinished-edit dialog asks first.

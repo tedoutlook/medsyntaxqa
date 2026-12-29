@@ -4,7 +4,7 @@ import {test, expect, type Page, type Download} from './base-test';
 import links from '../unit/cases/links.json';
 import {
     answerUnfinishedEdit, headerSectionToggle, itemFrame, itemQuery, linkQueries, linkState, linkTitles,
-    openHeaderSection, openWorkspace, reopenWithLinkParams, titleField, waitForItems, workspaceItems,
+    openHeaderSection, openWorkspace, reopenWithLinkParams, titleField, waitForItems, workspaceItem, workspaceItems,
 } from './helpers';
 
 // Export and import of the WORKSPACE (product-development/WORKSPACE-IMPORT-EXPORT.md): the buttons in the header
@@ -120,6 +120,29 @@ test.describe('the buttons', () => {
         await page.waitForTimeout(1200); // the pause after a typed number
         await expect(exportDialog(page)).toBeVisible();
         await expect(page.locator('#item-list li.is-selected, #item-list li:focus-within')).toHaveCount(0);
+    });
+
+    // Found by Bombadil: the item took the focus when it was ready, so Escape and Enter went to it, behind the dialog.
+    test('an item that gets ready behind a dialog leaves the focus in it', async ({page}) => {
+        await openWorkspace(page, [A]);
+        await openHeaderSection(page);
+        let release = () => {};
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        await page.route(/\/index\.html\?ws=/, async (route) => {
+            await held;
+            await route.continue();
+        });
+        await workspaceItem(page, 0).getByRole('button', {name: /^Duplicate query/}).click();
+        await expect(workspaceItem(page, 1)).toBeVisible();
+        // Escape in the title selects the item, which waits until it is ready.
+        await titleField(page, 1).press('Escape');
+        await exportButton(page).click();
+        await expect(exportDialog(page)).toBeVisible();
+        release();
+        await waitForItems(page, 2);
+        expect(await page.evaluate(() => document.activeElement?.closest('dialog')?.id)).toBe('export-dialog');
+        await page.keyboard.press('Escape');
+        await expect(exportDialog(page)).toBeHidden();
     });
 });
 

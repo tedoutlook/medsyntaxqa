@@ -376,7 +376,10 @@ function itemLoaded(item) {
     if (item.clearOnLoad) {
         clearItem(item);
     }
-    if (item.focusOnLoad) {
+    if (dialogIsOpen()) {
+        // An iframe behind a modal dialog can still get the focus, and then the dialog's keys (Escape, Enter).
+        item.focusOnLoad = null;
+    } else if (item.focusOnLoad) {
         focusItem(item, item.focusOnLoad);
     }
 }
