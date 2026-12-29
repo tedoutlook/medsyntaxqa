@@ -1,5 +1,5 @@
 // Prints the code-quality metrics of our own scripts (tools/code-quality/metrics.mjs): npm run code-quality, skill
-// /.code-quality. Reads site/scripts/ of the working tree, without third-party/.
+// /_code-quality. Reads site/scripts/ of the working tree, without third-party/.
 //
 //   npm run code-quality                       summary, the functions over a limit, the top 10 per metric
 //   npm run code-quality -- --compare main     the same, plus what changed against a commit, branch or tag

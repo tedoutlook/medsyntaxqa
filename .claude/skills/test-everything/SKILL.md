@@ -1,5 +1,5 @@
 ---
-name: .test-everything
+name: _test-everything
 description: Run every test - the unit tests, the timing tests, all Playwright tests in all browsers (Chromium, Firefox and Safari/WebKit), and Bombadil fuzzing of the EDITOR and the WORKSPACE.
 disable-model-invocation: true
 ---
@@ -28,7 +28,7 @@ The timing tests (`playwright/timing.spec.ts`), one at a time, against the budge
 PLAYWRIGHT_HTML_OPEN=never npm run pw-test -- --reporter=list,html
 ```
 
-`PLAYWRIGHT_HTML_OPEN=never` keeps a failed run from opening the report and waiting. The report is still written, for `/.pw-report`. The config uses the server that is already running (`reuseExistingServer`), or starts `server.js` itself.
+`PLAYWRIGHT_HTML_OPEN=never` keeps a failed run from opening the report and waiting. The report is still written, for `/_pw-report`. The config uses the server that is already running (`reuseExistingServer`), or starts `server.js` itself.
 
 ## 4. Bombadil fuzzing (about 10 minutes)
 

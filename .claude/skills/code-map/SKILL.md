@@ -1,5 +1,5 @@
 ---
-name: .code-map
+name: _code-map
 description: Build the code map (npm run code-map), the interactive map of our own scripts in site/scripts/ for refactoring, open it in the browser, and report its counts and findings.
 argument-hint: "[module, function or finding kind to look at, e.g. editor/item.js, syntaxCheck, unused]"
 disable-model-invocation: true

@@ -1,5 +1,5 @@
 ---
-name: .pw-test-all
+name: _pw-test-all
 description: Run all Playwright tests in all browsers - Chromium, Firefox and Safari (WebKit).
 disable-model-invocation: true
 ---
@@ -10,7 +10,7 @@ Run from the repo root **in the background**, because all tests take about 8 min
 PLAYWRIGHT_HTML_OPEN=never npm run pw-test -- --reporter=list,html
 ```
 
-`PLAYWRIGHT_HTML_OPEN=never` keeps a failed run from opening the report and waiting. The report is still written, for `/.pw-report`.
+`PLAYWRIGHT_HTML_OPEN=never` keeps a failed run from opening the report and waiting. The report is still written, for `/_pw-report`.
 
 Always run exactly this command, also if the user typed something after the skill's name: no spec file, `-g`, `--project` or other options. So all tests run in every browser of `playwright.config.js`. If the user typed something, say that it was ignored. Don't change files in `site/`, `playwright/`, `playwright.config.js` or `server.js`, or switch branches, while it runs.
 

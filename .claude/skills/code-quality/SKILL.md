@@ -1,5 +1,5 @@
 ---
-name: .code-quality
+name: _code-quality
 description: Measure the code quality of our own scripts in site/scripts/ (npm run code-quality) per function — cognitive complexity, cyclomatic complexity, NPath, nesting and exits — report the functions over a limit, and, with a commit or branch, what a change did to them. Use when asked about code quality or complexity, or to measure the effect of a refactor.
 argument-hint: "[commit, branch or tag to compare against, e.g. main; or a file or function to look at]"
 ---

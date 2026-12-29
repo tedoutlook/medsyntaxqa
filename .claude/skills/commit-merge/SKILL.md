@@ -1,5 +1,5 @@
 ---
-name: .commit-merge
+name: _commit-merge
 description: Commit the work on the current feature branch, then merge that branch into the local main. Runs all Playwright tests first when the commit touches the site or the tests.
 argument-hint: "[commit message, or what the commit is about]"
 disable-model-invocation: true
@@ -21,13 +21,13 @@ Commit message or subject from the user: `$ARGUMENTS`. If empty, write one from 
 
 ## 3. Test before committing
 
-If the commit or the branch (`git diff --name-only main...HEAD` plus the files from step 2) touches `site/`, `playwright/`, `playwright.config.js` or `server.js`, run all tests in all browsers first, as in `/.pw-test-all`, **in the background** (about 8 minutes):
+If the commit or the branch (`git diff --name-only main...HEAD` plus the files from step 2) touches `site/`, `playwright/`, `playwright.config.js` or `server.js`, run all tests in all browsers first, as in `/_pw-test-all`, **in the background** (about 8 minutes):
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npm run pw-test -- --reporter=list,html
 ```
 
-Don't change files or switch branches while it runs. If anything fails, report it as `/.pw-test-all` does and **stop: no commit, no merge**. Tests marked `test.fail(true, 'Known bug: …')` that fail count as passed. Don't run `--update-snapshots` or change tests to make the run pass, unless the user asks.
+Don't change files or switch branches while it runs. If anything fails, report it as `/_pw-test-all` does and **stop: no commit, no merge**. Tests marked `test.fail(true, 'Known bug: …')` that fail count as passed. Don't run `--update-snapshots` or change tests to make the run pass, unless the user asks.
 
 Commits that touch none of these (docs, skills) need no test run.
 

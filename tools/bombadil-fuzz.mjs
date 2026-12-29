@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Fuzzes one page with Bombadil's experimental `bombadil browser fuzz`: many short runs, 3 browsers at once, with
 // swarm testing (each run turns a random set of actions off). Used by `npm run bombadil-fuzz` (EDITOR) and
-// `npm run bombadil-fuzz-workspace` (WORKSPACE), and so by /.bombadil-fuzz and /.test-everything.
+// `npm run bombadil-fuzz-workspace` (WORKSPACE), and so by /_bombadil-fuzz and /_test-everything.
 //
 //   node tools/bombadil-fuzz.mjs editor|workspace [time per page, e.g. 30m; default 5m]
 //

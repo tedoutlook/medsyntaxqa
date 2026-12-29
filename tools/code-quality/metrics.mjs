@@ -1,6 +1,6 @@
 // Code-quality metrics per function of our own scripts (site/scripts/, without third-party/), read with the
 // TypeScript parser: it runs none of the code. Used by tools/code-quality/report.mjs (npm run code-quality, skill
-// /.code-quality) and tested by unit/code-quality.test.js.
+// /_code-quality) and tested by unit/code-quality.test.js.
 //
 // What is measured: every named function (a function declaration, a method, a getter or setter, a constructor, or
 // a function or arrow function assigned to a variable or a property), and `(module)`, a module's top-level code. An
