@@ -5,7 +5,7 @@
 # Node itself runs the unit tests (node --test): this script only checks it
 # against the newest release of that major, and says how to update it.
 #
-# It does not write tools/test-tools-updated: the skill /.update-test-tools
+# It does not write tools/test-tools-updated: the skill /_update-test-tools
 # does that once every test passes with the new versions.
 #
 # Run from anywhere: npm run update-test-tools

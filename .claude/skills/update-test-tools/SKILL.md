@@ -1,6 +1,6 @@
 ---
-name: .update-test-tools
-description: Update the test tools (Playwright and its browsers, Bombadil, @types/node; check Node) to their newest versions on a new feature branch, then run every test as /.test-everything does. Writes the date of the update when all pass. About 23 minutes.
+name: _update-test-tools
+description: Update the test tools (Playwright and its browsers, Bombadil, @types/node; check Node) to their newest versions on a new feature branch, then run every test as /_test-everything does. Writes the date of the update when all pass. About 23 minutes.
 disable-model-invocation: true
 ---
 
@@ -42,6 +42,6 @@ Only when every step passed:
 date +%F > tools/test-tools-updated
 ```
 
-Then say the branch is ready to commit and merge with `/.commit-merge` (`package.json`, `package-lock.json`, `tools/test-tools-updated`). Don't commit yourself.
+Then say the branch is ready to commit and merge with `/_commit-merge` (`package.json`, `package-lock.json`, `tools/test-tools-updated`). Don't commit yourself.
 
 When a step failed: write no date, commit nothing, and leave the branch as it is for the user to look at.

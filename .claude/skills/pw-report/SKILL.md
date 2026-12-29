@@ -1,10 +1,10 @@
 ---
-name: .pw-report
+name: _pw-report
 description: Open the HTML report of the last Playwright run.
 disable-model-invocation: true
 ---
 
-If `playwright-report/index.html` does not exist, tell the user to run `/.pw-test-chromium` or `/.pw-test-all` first and stop.
+If `playwright-report/index.html` does not exist, tell the user to run `/_pw-test-chromium` or `/_pw-test-all` first and stop.
 
 Otherwise run from the repo root **in the background**, because it serves the report until stopped:
 

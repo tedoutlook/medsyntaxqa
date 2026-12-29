@@ -1,6 +1,6 @@
 ---
-name: .bombadil-fuzz
-description: Fuzz the EDITOR and the WORKSPACE with Bombadil - many short runs, 3 browsers at once, 5 minutes per page by default (optionally another time, e.g. /.bombadil-fuzz 30m).
+name: _bombadil-fuzz
+description: Fuzz the EDITOR and the WORKSPACE with Bombadil - many short runs, 3 browsers at once, 5 minutes per page by default (optionally another time, e.g. /_bombadil-fuzz 30m).
 disable-model-invocation: true
 ---
 

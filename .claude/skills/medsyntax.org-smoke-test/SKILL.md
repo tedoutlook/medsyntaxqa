@@ -1,5 +1,5 @@
 ---
-name: .medsyntax.org-smoke-test
+name: _medsyntax.org-smoke-test
 description: Run the smoke test of the published EDITOR on www.medsyntax.org in all browsers, and explain any failure.
 argument-hint: "[another address, default https://www.medsyntax.org]"
 disable-model-invocation: true

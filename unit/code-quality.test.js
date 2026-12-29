@@ -1,5 +1,5 @@
 // Unit tests for the code-quality metrics (tools/code-quality/metrics.mjs, npm run code-quality, skill
-// /.code-quality), on small scripts with values worked out by hand, and once on site/scripts/: npm run unit-test.
+// /_code-quality), on small scripts with values worked out by hand, and once on site/scripts/: npm run unit-test.
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
