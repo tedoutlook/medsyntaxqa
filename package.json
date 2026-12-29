@@ -1,4 +1,5 @@
 {
+  "name": "medsyntaxqa",
   "dependencies": {
     "playwright": "^1.66.1"
   },
