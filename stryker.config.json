@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "mutate": ["site/scripts/core/**/*.js"],
+  "testRunner": "tap",
+  "tap": {
+    "testFiles": [
+      "unit/clean-query.test.js",
+      "unit/parser.test.js",
+      "unit/rules.test.js",
+      "unit/editor-cases.test.js",
+      "unit/databases.test.js"
+    ],
+    "nodeArgs": ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", "--test-reporter=tap"]
+  },
+  "coverageAnalysis": "perTest",
+  "ignorePatterns": ["/.claude", "/bombadil", "/bombadil-traces", "/code-map", "/product-development", "/test-results", "/playwright-report"],
+  "reporters": ["clear-text", "html", "json"],
+  "clearTextReporter": {"logTests": false, "allowColor": false},
+  "tempDirName": ".stryker-tmp"
+}
