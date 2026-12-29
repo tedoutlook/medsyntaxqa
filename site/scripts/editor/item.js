@@ -82,7 +82,9 @@ export function updateQueryView() {
                 input.blur();
             }
         }, true);
-        target.append(input);
+        // In place of the visualisation: a cancelled edit has just rendered the empty query, as an empty line that would
+        // make the item higher than a new one (found by Bombadil).
+        target.replaceChildren(input);
         MedsyntaxScopeEditor.fitTextarea(input, true, $(target).width());
     }
 }

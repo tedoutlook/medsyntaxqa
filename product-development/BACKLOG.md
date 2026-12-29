@@ -17,6 +17,7 @@ Items are grouped by priority: **Now**, **Next** and **Later**. The order within
 - [ ] [code] Decide whether one stray bracket should also give warnings about the other kind. Now `(heart [ lung)` misses only a `]`, but the EDITOR also warns about the round brackets, which are a pair (`orderProblems` in `core/rules/brackets.js` takes it for interleaved brackets, as in `([)]`). The case "an unpaired [ inside a group leaves the group" in `unit/cases/editor.json` leaves its warnings out: add them once decided
 
 ## Next
+- [ ] [code] WORKSPACE: find out why an item's iframe can keep its old height after the page in it gets smaller. Seen once, in a Bombadil fuzz of 2026-12-29 (`itemsFitTheirFrames`): 21px too high for over 5 seconds after Clear query, in a list of 23 items; neither iframe-resizer nor `itemResized` corrected it. About 960 clears in Chromium did not reproduce it. The empty line that made that item higher is gone, but the missed resize itself is not explained
 - [ ] [references] In existing links, and in a strategy pasted from elsewhere, `#1` means item 1, also if it meant another line. A strategy pasted below other items refers to the wrong ones
 - [ ] [references] The browser's own undo (Cmd/Ctrl+Z) in a query box or scope edit may not work well after a rewrite, and can bring old numbers back (not tested)
 - [ ] [references] Copy full query doesn't check the combined query against a database: length limits and field syntax can still make it invalid

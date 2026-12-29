@@ -75,6 +75,17 @@ test.describe('WORKSPACE empty item', () => {
         });
     }
 
+    // The empty query was rendered above the input: an empty line of 21px, until the item was cleared (found by Bombadil).
+    test('the item is as high after a cancelled edit as before it', async ({page}) => {
+        const frameHeight = () => workspaceItem(page, 0).locator('iframe').evaluate((frame) => frame.clientHeight);
+        const before = await frameHeight();
+        await typeInEmptyItem(page, 0, 'heart');
+        await emptyInput(page, 0).press('Escape');
+        await expect(emptyInput(page, 0)).toHaveValue('');
+        await expect(visual(page, 0)).toHaveCount(0);
+        await expect.poll(frameHeight).toBe(before);
+    });
+
     test('a click outside the input, in the item, cancels', async ({page}) => {
         await typeInEmptyItem(page, 0, query);
         await itemFrame(page, 0).locator('body').click({position: {x: 2, y: 2}});
