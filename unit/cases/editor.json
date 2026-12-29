@@ -112,7 +112,8 @@
   {"name": "terms: wildcards at the end", "query": "heart$ OR lun?", "terms": ["heart$", "lun?"], "warnings": []},
 
   {"name": "fields: a full stop after a field, in a group", "query": "(heart/exp.) AND lung", "parts": {"group": 1, "term": 2, "field": 2, "AND": 1}, "fields": ["/exp", "."], "warnings": []},
-  {"name": "fields: a full stop after a field, after a group", "query": "(heart) AND lung.ti.", "terms": ["heart", "lung"], "fields": [".ti", "."], "warnings": []},
+  {"name": "fields: a full stop after a field, with a group before it", "query": "(heart) AND lung.ti.", "terms": ["heart", "lung"], "fields": [".ti", "."], "warnings": []},
+  {"name": "fields: a full stop right after a group", "query": "(heart).", "parts": {"group": 1, "term": 1, "field": 1}, "fields": ["."], "warnings": []},
   {"name": "fields: text after the full stop is a term", "query": "heart.ti. lung", "parts": {"term": 2, "field": 2}, "terms": ["heart", " lung"], "fields": [".ti", "."], "warnings": []},
   {"name": "fields: a full stop at the start is no field", "query": ". heart", "terms": [". heart"], "fields": [], "warnings": []},
   {"name": "fields: codes of more than two letters", "query": "heart.tiab OR lung:tiab,abkw", "terms": ["heart", "lung"], "fields": [".tiab", ":tiab", ",abkw"], "warnings": []},
@@ -127,6 +128,7 @@
   {"name": "inside quotes: a dash and a word after a group are no term", "query": "\"heart[tiab] - lung\"", "terms": [], "warnings": []},
   {"name": "an unpaired [ inside a group leaves the group", "query": "(heart [ lung)", "parts": {"group": 1, "term": 2, "unpaired [": 1}},
   {"name": "crossing brackets leave the other pairs", "query": "[[(heart] OR lung)]", "parts": {"square-group": 1, "unpaired [": 1, "group": 1, "term": 2, "unpaired ]": 1, "OR": 1}, "warnings": ["bracket-close", "bracket-open", "square-bracket-close", "square-bracket-open"]},
+  {"name": "a pair of brackets that crosses a quote leaves the other pairs", "query": "(\"[heart\" ])", "parts": {"group": 1, "quote": 1, "unpaired [": 1, "term": 1, "unpaired ]": 1}},
   {"name": "terms: a reference at the end of a group", "query": "(heart OR #1)", "terms": ["heart", "#1"], "warnings": []},
 
   {"name": "an operator word with a field code is a term", "query": "OR.ti", "terms": ["OR"], "fields": [".ti"], "warnings": []},

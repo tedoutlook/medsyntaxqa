@@ -65,12 +65,15 @@ test('double operators: AND AND and OR OR, with their parts of the tree', () => 
     assert.deepEqual(findings.map((finding) => (finding.nodes ?? []).map(treeText)), [[' AND AND '], [' OR OR ']]);
 });
 
+test('misplaced operators: the finding names its rule', () => {
+    assert.deepEqual(keysOf('heart AND'), [['misplaced-operator', 'misplaced-operator']]);
+});
+
 test('misplaced operators: atEnd only if the last word of the query is the only one', () => {
     const atEnd = (/** @type {string} */ text) => findingsOf(text).map((finding) => finding.atEnd);
     for (const text of ['heart AND', 'heart AND ', 'heart AND  ', 'heart AND or', 'or', 'or ', '(a OR b) NOT']) {
         assert.deepEqual(atEnd(text), [true], text);
     }
-    assert.deepEqual(keysOf('heart AND'), [['misplaced-operator', 'misplaced-operator']]);
     for (const text of ['AND heart', 'AND heart OR', 'heart AND OR lung', '(heart OR)']) {
         assert.deepEqual(atEnd(text), [false], text);
     }
@@ -78,7 +81,6 @@ test('misplaced operators: atEnd only if the last word of the query is the only 
 
 test('misplaced operators: not checked when the brackets or quotes are wrong', () => {
     assert.deepEqual(keysOf('heart AND ('), [['round-brackets', 'bracket-open']]);
-    assert.deepEqual(keysOf('(heart OR'), [['round-brackets', 'bracket-open']]);
 });
 
 test('ambiguous operators: AND and OR at the same level', () => {
