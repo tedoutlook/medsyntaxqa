@@ -109,5 +109,28 @@
   {"name": "terms: none in brackets with only spaces", "query": "(  ) AND heart", "clean": "( ) AND heart", "terms": ["heart"], "warnings": []},
   {"name": "terms: numbers", "query": "2019 AND 2020", "terms": ["2019", "2020"], "warnings": []},
   {"name": "terms: only a number", "query": "2019", "terms": ["2019"], "warnings": []},
-  {"name": "terms: wildcards at the end", "query": "heart$ OR lun?", "terms": ["heart$", "lun?"], "warnings": []}
+  {"name": "terms: wildcards at the end", "query": "heart$ OR lun?", "terms": ["heart$", "lun?"], "warnings": []},
+
+  {"name": "fields: a full stop after a field, in a group", "query": "(heart/exp.) AND lung", "parts": {"group": 1, "term": 2, "field": 2, "AND": 1}, "fields": ["/exp", "."], "warnings": []},
+  {"name": "fields: a full stop after a field, after a group", "query": "(heart) AND lung.ti.", "terms": ["heart", "lung"], "fields": [".ti", "."], "warnings": []},
+  {"name": "fields: text after the full stop is a term", "query": "heart.ti. lung", "parts": {"term": 2, "field": 2}, "terms": ["heart", " lung"], "fields": [".ti", "."], "warnings": []},
+  {"name": "fields: a full stop at the start is no field", "query": ". heart", "terms": [". heart"], "fields": [], "warnings": []},
+  {"name": "fields: codes of more than two letters", "query": "heart.tiab OR lung:tiab,abkw", "terms": ["heart", "lung"], "fields": [".tiab", ":tiab", ",abkw"], "warnings": []},
+  {"name": "fields: inside quotes, after a full stop", "query": "\"heart.ab cd\"", "parts": {"quote": 1, "field": 1}, "fields": [".ab cd"], "warnings": []},
+  {"name": "fields: inside quotes, after a comma", "query": "\"heart,ab cd\"", "parts": {"quote": 1, "field": 1}, "fields": [",ab cd"], "warnings": []},
+  {"name": "a proximity operator with two digits", "query": "heart NEAR/12 lung", "terms": ["heart", " lung"], "warnings": []},
+  {"name": "a proximity operator of one letter with two digits", "query": "heart N/12 lung", "terms": ["heart", " lung"], "warnings": []},
+
+  {"name": "square brackets inside quotes are a group", "query": "\"heart[tiab]\"", "parts": {"quote": 1, "square-group": 1}, "warnings": []},
+  {"name": "inside quotes: text between two groups is a term", "query": "\"heart[tiab] #1 [mh]\"", "parts": {"quote": 1, "square-group": 2, "term": 1}, "terms": [" #1 "], "warnings": []},
+  {"name": "inside quotes: words after a group are a term", "query": "\"heart[tiab]lung\"", "terms": ["lung\""], "warnings": []},
+  {"name": "inside quotes: a dash and a word after a group are no term", "query": "\"heart[tiab] - lung\"", "terms": [], "warnings": []},
+  {"name": "an unpaired [ inside a group leaves the group", "query": "(heart [ lung)", "parts": {"group": 1, "term": 2, "unpaired [": 1}},
+  {"name": "crossing brackets leave the other pairs", "query": "[[(heart] OR lung)]", "parts": {"square-group": 1, "unpaired [": 1, "group": 1, "term": 2, "unpaired ]": 1, "OR": 1}, "warnings": ["bracket-close", "bracket-open", "square-bracket-close", "square-bracket-open"]},
+  {"name": "terms: a reference at the end of a group", "query": "(heart OR #1)", "terms": ["heart", "#1"], "warnings": []},
+
+  {"name": "an operator word with a field code is a term", "query": "OR.ti", "terms": ["OR"], "fields": [".ti"], "warnings": []},
+  {"name": "an operator with a space before a field tag", "query": "OR [tiab]", "warnings": ["misplaced-operator"]},
+  {"name": "a double operator without search terms", "query": " OR OR ", "parts": {"double OR": 1}, "warnings": ["double-or", "misplaced-operator"]},
+  {"name": "a misplaced operator is not checked with a bracket error", "query": "(heart OR", "warnings": ["bracket-open"]}
 ]
