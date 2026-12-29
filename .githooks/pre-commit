@@ -11,12 +11,28 @@
 # On every commit it also warns, without stopping the commit, when the test tools
 # were last updated more than 7 days ago (the date in tools/test-tools-updated,
 # written by the skill /_update-test-tools).
+#
+# It stops any commit when StrykerJS (npx stryker run) last ran more than 7 days
+# ago, going by the age of the report it writes on every run,
+# reports/mutation/mutation.html. The report is git-ignored, so each worktree has
+# its own: a run in any of them counts. Only that it ran matters, not its score.
 
 updated_file=tools/test-tools-updated
 updated_on=$(tr -d ' \n' 2>/dev/null < "$updated_file")
 if ! node -e 'const t = Date.parse(process.argv[1]); process.exit(t && Date.now() - t <= 7 * 864e5 ? 0 : 1)' "$updated_on" 2>/dev/null; then
     printf 'Warning: the test tools were last updated on %s (%s): over 7 days ago.\nUpdate them with /_update-test-tools (or npm run update-test-tools). The commit goes on.\n\n' \
         "${updated_on:-an unknown date}" "$updated_file" >&2
+fi
+
+stryker_ran_this_week() {
+    git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r worktree; do
+        find "$worktree/reports/mutation/mutation.html" -mmin -10080 2>/dev/null
+    done | grep -q .
+}
+
+if ! stryker_ran_this_week; then
+    printf 'StrykerJS has not run in the last 7 days: commit stopped.\nRun it (about 15 seconds; any score is fine), then commit again:\n\n    npx stryker run\n\nTo skip this and the unit tests once: git commit --no-verify\n' >&2
+    exit 1
 fi
 
 git diff --cached --name-only --diff-filter=ACMRD \
