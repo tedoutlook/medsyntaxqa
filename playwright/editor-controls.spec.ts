@@ -156,10 +156,10 @@ test.describe('EDITOR menu', () => {
         await expect(dropdown(page)).toBeHidden();
     });
 
-    test('lists the contact, issues, licence, framework, workspace, PicoMedSyntax and privacy links', async ({page}) => {
+    test('lists the contact, issues, licence, framework, workspace and PicoMedSyntax links', async ({page}) => {
         await menuButton(page).click();
         const links = dropdown(page).locator('a');
-        await expect(links).toHaveCount(7);
+        await expect(links).toHaveCount(6);
         await expect(links.nth(0)).toHaveAttribute('href', /^mailto:/);
         await expect(links.nth(1)).toHaveAttribute('href', /\/issues$/);
         await expect(links.nth(2)).toHaveAttribute('href', /\/LICENSE$/);
@@ -170,8 +170,12 @@ test.describe('EDITOR menu', () => {
         await expect(links.nth(5)).toHaveAttribute('href', 'https://tedgrm.github.io/picomedsyntax/');
         await expect(links.nth(5)).toHaveAttribute('target', '_blank');
         await expect(links.nth(5)).toHaveText('PicoMedSyntax');
-        await expect(links.nth(6)).toHaveAttribute('href', 'privacy.html');
-        await expect(links.nth(6)).toHaveText('Privacy');
+    });
+
+    test('the footer says that visits are counted, and links to the privacy page', async ({page}) => {
+        const footer = page.getByRole('contentinfo');
+        await expect(footer).toContainText('We count visits without cookies, never what you search for.');
+        await expect(footer.getByRole('link', {name: 'Privacy and opt-out'})).toHaveAttribute('href', 'privacy.html');
     });
 
     test('shows the framework and MedSyntaxMulti links next to the menu', async ({page}) => {

@@ -7,7 +7,9 @@ const status = /** @type {HTMLElement} */ (document.getElementById('opt-out-stat
 
 function showChoice() {
     optOut.checked = MedsyntaxUsage.isOptedOut(window);
-    if (MedsyntaxUsage.browserRefuses(window)) {
+    if (!MedsyntaxUsage.isMeasured(window)) {
+        status.textContent = 'Visits to this address are never counted.'; // a local server, another copy, or it is off
+    } else if (MedsyntaxUsage.browserRefuses(window)) {
         status.textContent = 'Your browser asks sites not to track you, so your visits are not counted.';
     } else {
         status.textContent = optOut.checked ? 'Your visits to this address are not counted.'

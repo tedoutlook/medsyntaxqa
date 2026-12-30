@@ -895,7 +895,7 @@ test.describe('WORKSPACE style', () => {
         const links = [
             ['MedSyntax Editor (opens in a new tab)', 'https://www.medsyntax.org'],
             ['MedSyntax Framework (opens in a new tab)', 'https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/'],
-            ['Privacy (opens in a new tab)', '../privacy.html'],
+            ['Privacy and opt-out (opens in a new tab)', '../privacy.html'],
             ['Report an issue (opens in a new tab)', 'https://github.com/tedgrm/medsyntaxexperimental/issues'],
         ];
         for (const [name, href] of links) {
@@ -905,6 +905,12 @@ test.describe('WORKSPACE style', () => {
             await expect(link).toHaveAttribute('target', '_blank');
             await expect(link).toHaveAttribute('rel', 'noopener');
         }
+    });
+
+    test('the footer says that visits are counted, once: not in the items', async ({page}) => {
+        await openWorkspace(page, [{title: 'A', query: 'heart'}]);
+        await expect(page.getByRole('contentinfo')).toContainText('We count visits without cookies, never what you search for.');
+        await expect(itemFrame(page, 0).locator('footer')).toBeHidden();
     });
 
     // WORKSPACE-COMPACT-LAYOUT.md, CMP-4 to CMP-7

@@ -150,6 +150,14 @@ test('nothing is sent when it is off, elsewhere, or not wanted', () => {
     }
 });
 
+test('the privacy page knows whether an address is counted at all', () => {
+    const measured = (/** @type {string} */ href, used = config) =>
+        MedsyntaxUsage.isMeasured(fakeWindow(href).win, used);
+    assert.equal(measured(address + 'privacy.html'), true);
+    assert.equal(measured('http://127.0.0.1:8080/privacy.html'), false);
+    assert.equal(measured(address + 'privacy.html', {...config, matomo: ''}), false);
+});
+
 test('an opt-out counts at once, also on a page that is open, until it is taken back', () => {
     const {win, sent, fire} = fakeWindow(address);
     MedsyntaxUsage.setUp(win, 'EDITOR', config);

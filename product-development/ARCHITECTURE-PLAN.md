@@ -11,7 +11,7 @@ The code of the EDITOR and the WORKSPACE (`site/scripts/`, outside `third-party/
 - **A query is parsed, checked and rendered separately**, through a syntax tree. Each check is a rule in a list.
 - **One definition of the messages** between the two pages (`infra/protocol.js`), one of their direct calls (`infra/direct-calls.js`), and one interface for where the EDITOR runs (`hosts/`) instead of `if (ws)` branches.
 - **Unit tests in Node** for the parts without DOM: `core/`, the hosts, the protocol, both link states and the WORKSPACE's list.
-- **Still large:** `workspace/workspace.js` (about 1360 lines, the view) and `editor/item-keyboard.js` (about 650).
+- **Still large:** `workspace/workspace.js` (about 1450 lines, the view) and `editor/item-keyboard.js` (about 650).
 
 ## Structure
 
@@ -36,6 +36,7 @@ site/scripts/
     clipboard.js     copying, for the EDITOR's copy buttons
     timing-marks.js  how long the user's waits take, for the timing tests
     offline.js       registers the service worker
+    usage.js         counts visits and a few actions in our own Matomo
   hosts/
     standalone-host.js   the EDITOR opened directly
     workspace-host.js    the EDITOR as an item (postMessage)
@@ -48,8 +49,11 @@ site/scripts/
   workspace/
     main.js          the entry module: starts everything, the items last
     item-list.js     the list as data: order, references, Undo
+    load-queue.js    which items load now, and which wait
     workspace.js     the view: elements, iframes, buttons, keys and messages
     ...              small parts of the page: colour mode, view, notices, unfinished edit
+  privacy/
+    main.js          the privacy page: the opt-out of the counting
   references.js      no DOM, used by both pages
   databases.js       no DOM, used by both pages
 ```

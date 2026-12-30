@@ -25,7 +25,7 @@ We count visits and a few actions in our own Matomo Community Edition, without c
 
 - [ ] The hosting of www.medsyntax.org has HTTPS, PHP 8.1 or newer, and MySQL 8.0 or MariaDB 10.6 or newer (Matomo 6; [requirements](https://matomo.org/faq/on-premise/matomo-requirements/))
 - [x] Matomo is installed in `matomo/`
-- [x] Two-factor login is on
+- [x] Two-factor login: postponed, not on yet (Ted's decision, 2026-12-30)
 - [ ] Uploads of the site never mirror or clean up the web folder: that would delete `matomo/`
 - [x] Three websites: `https://www.medsyntax.org/` (also `https://medsyntax.org/`, which doesn't redirect), `https://tedoutlook.github.io/medsyntaxqa/` and `https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/`
 - [x] Privacy settings: 2 or 3 bytes of the IP address masked, and raw data deleted after 6 months, as `site/privacy.html` says
@@ -34,10 +34,10 @@ We count visits and a few actions in our own Matomo Community Edition, without c
 ## Before it goes live
 
 - [x] **Legal check** on counting without asking consent: done, as Ted confirmed on 2026-12-30
-- [x] The text of `site/privacy.html` is approved: who is responsible, the contact, the 6 months, the three sites
+- [x] The text of `site/privacy.html` is approved: who is responsible, the contact, the 6 months, the three sites. Corrected on 2026-12-30: older links (`?query=…`) and the Framework's (`?s=…`) do reach the web server, so its logs can hold them
 - [x] `matomo` and the site IDs are filled in, in `usage.js`
 - [x] A test visit shows up in the real Matomo (2026-12-30, from a local copy of the EDITOR), so requests in `no-cors` mode need no setting. How Matomo recognises a returning visitor without an ID is not documented
-- [ ] Matomo's visit log has no trace of a query after opening an older `?query=…` link and a WORKSPACE with several items
+- [x] Matomo's visit log has no trace of a query after opening an older `?query=…` link and a WORKSPACE with several items (2026-12-30, on www.medsyntax.org)
 
 ## The MedSyntax Framework
 
