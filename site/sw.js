@@ -83,6 +83,7 @@ const files = [
     'scripts/workspace/import-export.js',
     'scripts/workspace/item-list.js',
     'scripts/workspace/item-loading.js',
+    'scripts/workspace/load-queue.js',
     'scripts/workspace/main.js',
     'scripts/workspace/unfinished-edit.js',
     'scripts/workspace/view-mode.js',

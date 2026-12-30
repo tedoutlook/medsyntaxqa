@@ -12,7 +12,9 @@
 //                - after failAfter ms without an EDITOR that works (a load that never ends, a dropped connection)
 //  - ''        no cover. An EDITOR that is ready later after all (finishLoading) replaces the message.
 //
-//   startLoading(item)    its iframe starts to load; again during a load starts the waits again
+//   waitForLoading(item)  it waits for its turn to load (load-queue.js): the same cover, but it can't fail yet
+//   startLoading(item, whenLate)   its iframe starts to load; again during a load starts the waits again. whenLate
+//                         runs when it hasn't loaded after failAfter ms.
 //   finishLoading(item)   its EDITOR is ready
 //   failLoading(item)     it didn't load
 //
@@ -88,10 +90,11 @@ function show(item, state) {
 }
 
 /**
- * Its iframe starts to load; again during a load starts the waits again.
+ * It waits for its turn to load.
  * @param {LoadingItem} item
+ * @returns {ReturnType<typeof setTimeout>[]} The item's timers.
  */
-export function startLoading(item) {
+export function waitForLoading(item) {
     const timers = clearTimers(item);
     MedsyntaxTimingMarks.start(window, 'itemReady', item.id);
     const hasQuery = showQuery(item);
@@ -100,7 +103,19 @@ export function startLoading(item) {
         show(item, hasQuery ? 'text' : '');
         timers.push(setTimeout(() => show(item, 'busy'), showAfter));
     }
-    timers.push(setTimeout(() => failLoading(item), failAfter));
+    return timers;
+}
+
+/**
+ * Its iframe starts to load; again during a load starts the waits again.
+ * @param {LoadingItem} item
+ * @param {() => void} whenLate Runs when it hasn't loaded after failAfter ms.
+ */
+export function startLoading(item, whenLate) {
+    waitForLoading(item).push(setTimeout(() => {
+        failLoading(item);
+        whenLate();
+    }, failAfter));
 }
 
 /**

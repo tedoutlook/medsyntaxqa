@@ -266,6 +266,8 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .item-editor { position: relative; } /* the item's own padding is above and below its frame */
+/* An item that waits for its turn to load has no iframe yet (loadFrame in workspace.js): as high as a new one. */
+.item-editor:not(:has(iframe)) { height: 78px; }
 /* While the item's EDITOR loads, and when it didn't (scripts/workspace/item-loading.js): over the iframe, so the
    card keeps its height. The status on top, centred; with a query, the query under it, and what doesn't fit fades out
    in the bottom padding and is cut off there (short text never reaches it, so it doesn't fade). */

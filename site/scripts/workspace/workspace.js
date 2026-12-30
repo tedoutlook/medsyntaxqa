@@ -15,11 +15,13 @@ import {MedsyntaxTimingMarks} from '../infra/timing-marks.js';
 import {MedsyntaxUrlState} from '../infra/url-state.js';
 import {renumberText, resolveQueries} from '../references.js';
 import {MedsyntaxItemList} from './item-list.js';
-import {failLoading, finishLoading, startLoading} from './item-loading.js';
+import {failLoading, finishLoading, startLoading, waitForLoading} from './item-loading.js';
+import {MedsyntaxLoadQueue} from './load-queue.js';
 import {importedQueries} from './workspace-file.js';
 
 /**
  * @import {Mapping, Removal, Undo} from './item-list.js'
+ * @import {Loader} from './load-queue.js'
  * @import {Payloads, ToItemPayloads, ToItemType, ToWorkspaceMessage} from '../infra/protocol.js'
  * @import {ExportItem, FileItem} from './workspace-file.js'
  */
@@ -199,7 +201,7 @@ function renumberItem(item, mapping, willReload, from = chosenDatabaseId(), to =
     item.queryString = queryString;
     // If it is loading the old numbers, it loads again (out of the page and back): what the old one still sends is
     // ignored.
-    setFrameSource(item);
+    reloadItem(item);
 }
 
 // Every change to the order or number of items goes through this: references follow their item. The numbers change
@@ -291,7 +293,7 @@ function setIcon(button, icon) {
 }
 
 /**
- * A new item, with its card and iframe; not yet in the list (placeItem).
+ * A new item, with its card; not yet in the list (placeItem), and its iframe not yet in the card (loadFrame).
  * @param {string} [queryString]
  * @returns {Item}
  */
@@ -345,8 +347,6 @@ export function createItem(queryString) {
         clearOnLoad: false, repairs: 0};
     frame.addEventListener('load', () => itemLoaded(item));
     setUpTitle(item);
-    setFrameSource(item);
-    /** @type {HTMLElement} */ (element.querySelector('.item-editor')).append(frame);
     return item;
 }
 
@@ -361,6 +361,7 @@ function itemLoaded(item) {
     if (repairItem(item)) {
         return;
     }
+    loads.leave(item);
     showMissingItem(item);
     // Its page is gone, or it still has no EDITOR that works after the retries.
     if (item.element.classList.contains('is-missing') || !MedsyntaxDirectCalls.ofItem(frame.contentWindow)) {
@@ -401,7 +402,7 @@ function resumeItemLoad(item) {
     if (itemDocument?.readyState === 'complete' && itemDocument.URL !== 'about:blank') {
         itemLoaded(item);
     } else {
-        setFrameSource(item);
+        reloadItem(item);
     }
 }
 
@@ -421,7 +422,7 @@ function repairItem(item) {
     }
     item.repairs++;
     keepTypedQuery(item, itemWindow);
-    setFrameSource(item);
+    reloadItem(item);
     writeLink();
     return true;
 }
@@ -497,23 +498,35 @@ function setUpTitle(item) {
     });
 }
 
+// At most this many items load at the same time (load-queue.js). An item that waits for its turn has no iframe in its
+// card, and its cover shows its query.
+const loadsAtOnce = 10;
+/** @type {Loader<Item>} */
+const loader = {atOnce: loadsAtOnce, load: loadFrame, wait: waitForLoading};
+const loads = MedsyntaxLoadQueue.createLoadQueue(loader);
+
+/**
+ * Loads an item of the list, or loads it again, once it is its turn.
+ * @param {Item} item
+ */
+function reloadItem(item) {
+    item.loaded = false;
+    item.frame.remove();
+    loads.add(item);
+}
+
 // The item's state is after the # of its address (hosts/workspace-host.js): the server gets only ?ws=<id>, so no
 // length of query or title gives a 414 or 431. A new address that differs from the old one only after the # loads
-// nothing in an iframe, so one in the page is taken out and put back, which always loads it (iframe-resizer stays).
+// nothing in an iframe, so reloadItem takes it out of the page and this puts it back, which always loads it
+// (iframe-resizer stays).
 /** @param {Item} item */
-function setFrameSource(item) {
-    item.loaded = false;
-    // Not in the page (a new item, or one being moved): it loads when it is put in.
+function loadFrame(item) {
     const frame = item.frame;
-    const place = frame.isConnected ? frame.parentNode : null;
-    const next = frame.nextSibling;
-    if (place) {
-        frame.remove();
-    }
     frame.setAttribute('src', '../index.html?ws=' + item.id + '#' + item.queryString);
-    if (place) {
-        startLoading(item);
-        place.insertBefore(frame, next);
+    startLoading(item, () => loads.leave(item));
+    /** @type {HTMLElement} */ (item.element.querySelector('.item-editor')).append(frame);
+    if (!frame.iFrameResizer) {
+        iframeResize({license: 'GPLv3', log: false, onResized: () => fitItem(item)}, frame);
     }
 }
 
@@ -539,18 +552,15 @@ function itemOf(element) {
 }
 
 /**
- * Put an item in the list at this position. This (re)loads its iframe, and no other.
+ * Put an item in the list at this position. This (re)loads its iframe, and no other, once it is its turn.
  * @param {Item} item
  * @param {number} position
  */
 export function placeItem(item, position) {
-    startLoading(item);
     const next = items[position];
     items.splice(position, 0, item);
     pageElement('item-list').insertBefore(item.element, next ? next.element : null);
-    if (!item.frame.iFrameResizer) {
-        iframeResize({license: 'GPLv3', log: false, onResized: () => fitItem(item)}, item.frame);
-    }
+    reloadItem(item);
 }
 
 /**
@@ -562,6 +572,7 @@ function takeItem(item) {
     const position = items.indexOf(item);
     items.splice(position, 1);
     item.element.remove();
+    loads.leave(item);
     return position;
 }
 
@@ -695,8 +706,8 @@ function setCollapsed(item, collapsed) {
     refreshItem(item);
     if (!collapsed) {
         // It had no size while hidden.
-        // placeItem has given it iframe-resizer.
-        /** @type {{resize(): void}} */ (item.frame.iFrameResizer).resize();
+        // An item that waits for its turn to load has no iframe-resizer yet (loadFrame).
+        /** @type {{resize(): void} | undefined} */ (item.frame.iFrameResizer)?.resize();
     }
 }
 
@@ -793,6 +804,7 @@ document.addEventListener('medsyntax:theme', () => items.forEach(sendItemState))
 function focusItem(item, message = 'focusItem') {
     if (!item.loaded) {
         item.focusOnLoad = message;
+        loads.now(item);
         return;
     }
     item.focusOnLoad = null;
@@ -1101,7 +1113,6 @@ function moveItem(item, direction) {
     changeItems(newItems, () => {
         takeItem(item);
         // The iframe loads again in its new place.
-        setFrameSource(item);
         placeItem(item, position);
     }, {moved: item});
     refreshList();
