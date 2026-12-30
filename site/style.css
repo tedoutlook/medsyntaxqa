@@ -548,8 +548,16 @@ p {
     vertical-align: middle;
 }
 
-.top-links a {
+.top-links a,
+.site-footer a {
     color: darkcyan;
+}
+
+/* The privacy notice, at the end of the page (not in items: iframe-hide) */
+.site-footer {
+    margin-top: 24px;
+    font-family: var(--font-sans);
+    font-size: 14px;
 }
 
 .show {

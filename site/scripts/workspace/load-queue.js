@@ -5,7 +5,7 @@
 //   createLoadQueue({atOnce, load, wait})   a queue in which at most atOnce items load at the same time
 //     add(item)    load it (load(item)), or let it wait for its turn (wait(item)); an item that is loading loads again
 //                  at once, and one that waits keeps its place (wait(item) runs again)
-//     now(item)    it waits: load it at once, also above atOnce (the user goes to it)
+//     now(item)    it waits: load it at once, also above atOnce (the user goes to it, or just moved or added it)
 //     leave(item)  it has loaded, failed or left the list: the next one gets its turn, once the running code is done
 //                  (so taking many items out of the list starts none of them)
 
@@ -20,6 +20,7 @@
 
 export const MedsyntaxLoadQueue = (() => {
     /**
+     * A queue in which at most loader.atOnce items load at the same time.
      * @template T
      * @param {Loader<T>} loader
      */

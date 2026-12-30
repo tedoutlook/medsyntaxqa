@@ -6,8 +6,8 @@ import {answerUnfinishedEdit, enterItemQuery, enterQuery, itemFrame, openHeaderS
 // Visits and actions counted in Matomo (site/scripts/infra/usage.js; product-development/MATOMO.md). Which fields a
 // request has, and when nothing is sent: unit/usage.test.js. Here: that the pages count each visit and action once.
 //
-// Only the published addresses are counted, so these tests serve site/ under one of them, with Matomo's address filled
-// in. Nothing reaches the real site or the real Matomo.
+// Only the published addresses are counted, so these tests serve site/ under one of them, with Matomo's address
+// filled in, so they also pass after the way out (an empty address; MATOMO.md). Nothing reaches the real site or the real Matomo.
 
 const site = 'https://www.medsyntax.org/';
 const matomo = site + 'matomo/';
@@ -160,6 +160,11 @@ test('the pages work when Matomo can\'t be reached', async ({page}) => {
     await expect.poll(() => counted.length).toBe(2);
     await expect(target(page).locator('.term', {hasText: 'lung'})).toBeVisible();
     expect(errors).toEqual([]);
+});
+
+test('the privacy page says that a local server is never counted', async ({page}) => {
+    await page.goto('/privacy.html');
+    await expect(page.getByRole('status')).toHaveText('Visits to this address are never counted.');
 });
 
 test('a local server is not counted', async ({page}) => {

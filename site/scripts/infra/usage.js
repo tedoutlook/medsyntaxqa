@@ -7,6 +7,7 @@
 // matomo.js, which reports the page's address by itself, but call Matomo's HTTP Tracking API.
 //
 //   setUp(win, page, config)   send the page view of 'EDITOR' or 'WORKSPACE', and from then on its actions
+//   isMeasured(win, config)    whether visits to this address are counted at all
 //   isOptedOut(win)            whether the user doesn't want to be counted, in this browser and at this address
 //   setOptedOut(win, optOut)   keep that choice; false if the browser doesn't store it
 //   browserRefuses(win)        whether the browser sends Do Not Track or Global Privacy Control
@@ -22,11 +23,15 @@
  * @property {number} siteId The ID of its website in Matomo.
  */
 /**
+ * Where the counts go, and which addresses are counted.
  * @typedef {object} UsageConfig
  * @property {string} matomo Matomo's address, with a slash at the end; empty: count nothing.
  * @property {MeasuredSite[]} sites
  */
-/** @typedef {'EDITOR' | 'WORKSPACE'} UsagePage */
+/**
+ * A page whose visits and actions we count.
+ * @typedef {'EDITOR' | 'WORKSPACE'} UsagePage
+ */
 /**
  * An action we count: an event on an element that matches the selector.
  * @typedef {{type: 'click' | 'change', selector: string, name: string}} UsageAction
@@ -75,6 +80,27 @@ export const MedsyntaxUsage = (() => {
     };
 
     /**
+     * The measured site this window is in; none when counting is off.
+     * @param {Window} win
+     * @param {UsageConfig} config
+     */
+    function measuredSite(win, config) {
+        return config.matomo === '' ? undefined
+            : config.sites.find(({address}) => win.location.href.startsWith(address));
+    }
+
+    /**
+     * Whether visits to this address are counted at all, whatever the user chose.
+     * @param {Window} win
+     * @param {UsageConfig} [config]
+     * @returns {boolean}
+     */
+    function isMeasured(win, config = defaultConfig) {
+        return measuredSite(win, config) !== undefined;
+    }
+
+    /**
+     * Whether the user doesn't want to be counted, in this browser and at this address.
      * @param {Window} win
      * @returns {boolean}
      */
@@ -87,6 +113,7 @@ export const MedsyntaxUsage = (() => {
     }
 
     /**
+     * Keeps the user's choice.
      * @param {Window} win
      * @param {boolean} optOut
      * @returns {boolean} Whether the choice is kept.
@@ -132,13 +159,14 @@ export const MedsyntaxUsage = (() => {
     const pageViewId = () => Array.from({length: 6}, () => Math.floor(Math.random() * 36).toString(36)).join('');
 
     /**
+     * Sends the page view, and from then on the page's actions.
      * @param {Window & typeof globalThis} win
      * @param {UsagePage} page
      * @param {UsageConfig} [config]
      */
     function setUp(win, page, config = defaultConfig) {
-        const site = config.sites.find(({address}) => win.location.href.startsWith(address));
-        if (config.matomo === '' || !site) {
+        const site = measuredSite(win, config);
+        if (!site) {
             return;
         }
         const {title, path, actions} = pages[page];
@@ -176,5 +204,5 @@ export const MedsyntaxUsage = (() => {
         }
     }
 
-    return {setUp, isOptedOut, setOptedOut, browserRefuses};
+    return {setUp, isMeasured, isOptedOut, setOptedOut, browserRefuses};
 })();
