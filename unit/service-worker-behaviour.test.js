@@ -44,10 +44,11 @@ function load({stored = {}, fetch, addAllFails = false}) {
             }}});
     return {
         stored,
-        answer() {
+        /** The worker's answer, or undefined when it leaves the request to the browser. */
+        answer(url = page) {
             /** @type {Promise<FakeResponse> | undefined} */
             let response;
-            listeners.fetch({request: {method: 'GET', url: page},
+            listeners.fetch({request: {method: 'GET', url},
                 respondWith(/** @type {Promise<FakeResponse>} */ value) { response = value; }});
             return /** @type {Promise<FakeResponse>} */ (response);
         },
@@ -71,6 +72,12 @@ test('a server error gives the cached file, if there is one', {skip: removed}, a
 test('other answers of the server are passed on', {skip: removed}, async () => {
     const worker = load({stored: {'medsyntax-dev': {status: 200}}, fetch: answers(404)});
     assert.equal((await worker.answer()).status, 404);
+});
+
+test('requests to Matomo, in a folder of the site, are left to the browser', {skip: removed}, () => {
+    const worker = load({stored: {'medsyntax-dev': {status: 200}}, fetch: answers(200)});
+    assert.equal(worker.answer('https://example.org/medsyntaxqa/matomo/matomo.php?idsite=1'), undefined);
+    assert.equal(worker.answer('https://example.org/medsyntaxqa/matomo/index.php'), undefined);
 });
 
 test('a failed install leaves no cache behind, and keeps one that was there', {skip: removed}, async () => {

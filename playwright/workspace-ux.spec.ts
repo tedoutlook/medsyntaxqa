@@ -895,6 +895,7 @@ test.describe('WORKSPACE style', () => {
         const links = [
             ['MedSyntax Editor (opens in a new tab)', 'https://www.medsyntax.org'],
             ['MedSyntax Framework (opens in a new tab)', 'https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/'],
+            ['Privacy (opens in a new tab)', '../privacy.html'],
             ['Report an issue (opens in a new tab)', 'https://github.com/tedgrm/medsyntaxexperimental/issues'],
         ];
         for (const [name, href] of links) {

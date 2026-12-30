@@ -85,6 +85,10 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 ## Embedding
 - iframe-resizer support for embedding in other pages
 
+## Usage statistics (built, not published yet)
+- Visits to the EDITOR and the WORKSPACE, and a few actions (copy, demo, add query, database, export, import), counted in our own Matomo without cookies (`site/scripts/infra/usage.js`, [MATOMO.md](MATOMO.md)). Queries, titles, files and links are never sent. It starts when this version is published
+- A privacy page (`site/privacy.html`) with an opt-out, linked from the EDITOR's menu and the WORKSPACE's header section. Do Not Track and Global Privacy Control count as an opt-out
+
 ## Tooling
 - jQuery fallbacks in the EDITOR and WORKSPACE: code.jquery.com, then jsDelivr, then cdnjs, then a local copy; the CDN files are checked with an SRI hash
 - Playwright end-to-end tests (`npm run pw-test`, `npm run pw-test-ui`), also as Claude Code skills (`/_pw-test-chromium`, `/_pw-test-all`, `/_pw-test-gui`, `/_pw-codegen`, `/_pw-report`)

@@ -31,6 +31,8 @@ test('the published EDITOR loads, shows a query, lets it be fixed and keeps it',
         }
     });
     const alerts = captureAlerts(page);
+    // Not counted as a visitor (site/scripts/infra/usage.js)
+    await page.addInitScript(() => localStorage.setItem('medsyntax-usage-opt-out', 'yes'));
 
     try {
         await test.step('open the EDITOR', async () => {

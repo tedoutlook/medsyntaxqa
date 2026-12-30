@@ -33,7 +33,7 @@ Commit or branch to build, from the user: `$ARGUMENTS`. If empty, use `HEAD`.
 Then report:
 
 - The folder, the commit (`git log -1 --oneline <commit>`) and the number of files. If the build failed, its error instead.
-- How to upload: the contents, not the folder itself; `index.html` and `workspace/index.html` last, so no page asks for files that aren't there yet. Leave the versioned files of earlier uploads on the server for a while, for cached pages and open tabs.
+- How to upload: the contents, not the folder itself; `index.html`, `privacy.html` and `workspace/index.html` last, so no page asks for files that aren't there yet. Leave the versioned files of earlier uploads on the server for a while, for cached pages and open tabs. Never mirror or clean up the web folder: `matomo/` on the server holds our statistics and is not in the build (`product-development/MATOMO.md`).
 
 - To end with: after the upload, run `/_medsyntax.org-smoke-test` to check the live EDITOR.
 

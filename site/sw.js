@@ -6,6 +6,7 @@
 // - A file with the version in its name never changes: from the cache first.
 // - Any other file of the site: from the network, and from the cache after an error (also a server error, 5xx) or
 //   networkWait ms.
+// - Matomo, in matomo/ on www.medsyntax.org (product-development/MATOMO.md), is left alone.
 // - Nothing is added to a cache later, so each cache holds the files of one version only.
 // - The caches of the last cachedVersions versions stay, for tabs that are still open.
 //
@@ -27,6 +28,7 @@ const files = [
     'iframe.css',
     'index.html',
     'medsyntax_demo_1.gif',
+    'privacy.html',
     'scripts/core/clean-query.js',
     'scripts/core/parser.js',
     'scripts/core/rules/ambiguous-operators.js',
@@ -57,6 +59,8 @@ const files = [
     'scripts/infra/protocol.js',
     'scripts/infra/timing-marks.js',
     'scripts/infra/url-state.js',
+    'scripts/infra/usage.js',
+    'scripts/privacy/main.js',
     'scripts/references.js',
     'scripts/third-party/iframe-resizer/js/iframeResizer.contentWindow.js',
     'scripts/third-party/iframe-resizer/js/iframeResizer.js',
@@ -118,6 +122,9 @@ worker.addEventListener('fetch', (fetchEvent) => {
         return;
     }
     const url = new URL(request.url);
+    if (url.href.startsWith(new URL('./matomo/', worker.location.href).href)) {
+        return;
+    }
     const ofSite = url.href.startsWith(new URL('./', worker.location.href).href);
     if (request.url === jquery || (ofSite && versionedName.test(url.pathname))) {
         event.respondWith(fromCacheFirst(request));
