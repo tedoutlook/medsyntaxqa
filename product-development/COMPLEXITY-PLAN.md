@@ -45,7 +45,7 @@ Remeasure before starting: the numbers below go stale as the code changes.
 
 ## Checks
 
-- On a feature branch in a worktree, from the latest `main`.
+- On a feature branch in a worktree, from the latest `develop`.
 - After each step: the unit tests (they run on their own after every edit: the cases of `unit/cases/` for the parser, rules and databases, and the type check), and `npm run code-quality -- --compare main` to see what the step did.
 - `npm run code-map`: no new exports nobody imports, and no import cycles.
 - Before committing: the Playwright tests in all browsers (`npm run pw-test`), because the change touches `site/`.

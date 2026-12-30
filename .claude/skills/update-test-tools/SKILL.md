@@ -10,7 +10,7 @@ Ignore anything the user typed after the skill's name, and say so.
 
 ## 1. Branch
 
-As in CLAUDE.md: `git status -sb`, `git fetch origin main`, then `git switch --no-track -c feature/update-test-tools-<YYYY-MM-DD> origin/main`. If local `main` has commits that aren't on `origin/main`, or uncommitted changes block the switch, stop and ask the user.
+As in CLAUDE.md: `git status -sb`, `git fetch origin develop`, then `git switch --no-track -c feature/update-test-tools-<YYYY-MM-DD> origin/develop`. If local `develop` has commits that aren't on `origin/develop`, or uncommitted changes block the switch, stop and ask the user.
 
 ## 2. Update
 
