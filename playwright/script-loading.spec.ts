@@ -27,6 +27,7 @@ function modulesOf(entry: string, found = new Set<string>()): string[] {
 
 const editorModules = modulesOf('editor/main.js');
 const workspaceModules = modulesOf('workspace/main.js');
+const privacyModules = modulesOf('privacy/main.js');
 
 /** The same numbers on every run: a failing order can be run again. */
 function randomNumbers(seed: number) {
@@ -126,11 +127,12 @@ async function expectWorkspaceStarted(page: Page) {
 test('every script of ours is a module that a page imports, or a classic script in the head', () => {
     const all = readdirSync(scripts, {recursive: true}).map((file) => String(file).replaceAll('\\', '/'))
         .filter((file) => file.endsWith('.js') && !file.startsWith('third-party/'));
-    expect([...new Set([...editorModules, ...workspaceModules, ...classic])].sort()).toEqual(all.sort());
+    expect([...new Set([...editorModules, ...workspaceModules, ...privacyModules, ...classic])].sort()).toEqual(all.sort());
     const tags = (html: string) => [...readFileSync(html, 'utf8').matchAll(/<script ([^>]*)src="[./]*scripts\/([^"]+)"/g)]
         .map(([, attributes, path]) => ({path, module: attributes.includes('type="module"')}))
         .filter(({path}) => !path.startsWith('third-party/'));
     expect(tags('site/index.html')).toEqual([{path: 'editor/main.js', module: true}]);
+    expect(tags('site/privacy.html')).toEqual([{path: 'privacy/main.js', module: true}]);
     expect(tags('site/workspace/index.html')).toEqual([
         ...classic.map((path) => ({path, module: false})), {path: 'workspace/main.js', module: true}]);
 });
@@ -140,6 +142,7 @@ test('each page preloads exactly the modules it imports', () => {
         .map(([, href]) => posix.relative(scripts, posix.join(posix.dirname(html), href))).sort();
     expect(preloads('site/index.html')).toEqual([...editorModules].sort());
     expect(preloads('site/workspace/index.html')).toEqual([...workspaceModules].sort());
+    expect(preloads('site/privacy.html')).toEqual([...privacyModules].sort());
 });
 
 test.describe('Files that arrive in another order', () => {

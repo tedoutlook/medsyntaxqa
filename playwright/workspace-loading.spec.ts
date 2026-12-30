@@ -220,3 +220,78 @@ test.describe('WORKSPACE item loading', () => {
         await expect(itemFrame(page, 1).locator('#query-input1')).toHaveValue('alpha');
     });
 });
+
+// At most ten items load at the same time (site/scripts/workspace/load-queue.js); the others wait without an iframe,
+// with their query in the cover. With a hundred at once, Chromium refuses requests, and items stayed without scripts
+// (also '100 queries at once' in workspace-import-export.spec.ts).
+test.describe('WORKSPACE items that wait for their turn to load', () => {
+    const queries = Array.from({length: 13}, (_, n) => 'query' + (n + 1));
+    const frames = (page: Page) => page.locator('#item-list iframe');
+
+    async function openHeld(page: Page) {
+        const link = await workspaceLinkWith(page, queries);
+        const release = await holdItemPage(page);
+        await page.goto(link, {waitUntil: 'domcontentloaded'});
+        await expect(frames(page)).toHaveCount(10);
+        return release;
+    }
+
+    test('ten load, the others show their query and follow', async ({page}) => {
+        const release = await openHeld(page);
+        await expect(workspaceItem(page, 9).locator('iframe')).toHaveCount(1);
+        await expect(workspaceItem(page, 10).locator('iframe')).toHaveCount(0);
+        await expect(coverQuery(page, 10)).toHaveText('query11');
+        await expect(loading(page, 10)).toBeVisible();
+        // As high as an item that is loading, so nothing below it moves.
+        const height = async (n: number) => (await workspaceItem(page, n).boundingBox())!.height;
+        expect(await height(10)).toBe(await height(9));
+        release();
+        await waitForItems(page, 13);
+        for (const [n, query] of queries.entries()) {
+            await expect(itemFrame(page, n).locator('#query-input1')).toHaveValue(query);
+            await expect(cover(page, n)).toBeHidden();
+        }
+    });
+
+    test('a query the user goes to loads at once', async ({page}) => {
+        const release = await openHeld(page);
+        await workspaceItem(page, 12).getByRole('button', {name: 'Edit query 13', exact: true}).click();
+        await expect(workspaceItem(page, 12).locator('iframe')).toHaveCount(1);
+        await expect(workspaceItem(page, 11).locator('iframe')).toHaveCount(0);
+        release();
+        await waitForItems(page, 13);
+        await expect(itemFrame(page, 12).locator('#query-input1')).toBeFocused();
+    });
+
+    test('a query that is moved, collapsed or removed while others wait', async ({page}) => {
+        const release = await openHeld(page);
+        await workspaceItem(page, 12).getByRole('button', {name: 'Move up query 13', exact: true}).click();
+        const collapse = workspaceItem(page, 10).locator('[data-part="collapse"]');
+        await collapse.click();
+        await collapse.click();
+        page.on('dialog', (dialog) => dialog.accept().catch(() => {}));
+        await workspaceItem(page, 0).getByRole('button', {name: 'Remove query 1', exact: true}).click();
+        // Its place goes to the first one that waits.
+        await expect(workspaceItem(page, 9).locator('iframe')).toHaveCount(1);
+        await expect(frames(page)).toHaveCount(10);
+        release();
+        await waitForItems(page, 12);
+        const expected = [...queries.slice(1, 11), 'query13', 'query12'];
+        for (const [n, query] of expected.entries()) {
+            await expect(itemFrame(page, n).locator('#query-input1')).toHaveValue(query);
+        }
+    });
+
+    test('the 20 seconds count from its turn, which it gets when others did not load', async ({page}) => {
+        await page.clock.install();
+        const release = await openHeld(page);
+        await page.clock.fastForward(20000);
+        await expect(failed(page, 9)).toBeVisible();
+        await expect(workspaceItem(page, 10).locator('iframe')).toHaveCount(1);
+        await expect(failed(page, 10)).toBeHidden();
+        await expect(loading(page, 10)).toBeVisible();
+        release();
+        await waitForItems(page, 13);
+        await expect(failed(page, 9)).toBeHidden();
+    });
+});

@@ -22,6 +22,7 @@ Documents:
 - [WORKSPACE-COMPACT-LAYOUT.md](WORKSPACE-COMPACT-LAYOUT.md): requirements for the WORKSPACE's toolbar header, compact cards and rows view, with one row per query (built).
 - [WORKSPACE-HEADER-SECTION.md](WORKSPACE-HEADER-SECTION.md): requirements for a collapsible section in the WORKSPACE's header with the tool links, colours and help (built).
 - [WORKSPACE-IMPORT-EXPORT.md](WORKSPACE-IMPORT-EXPORT.md): requirements for exporting the WORKSPACE's queries to a CSV or JSON file and importing them (built).
+- [MATOMO.md](MATOMO.md): usage statistics with our own Matomo: decisions, checklists and the pull request for the MedSyntax Framework (built, not published yet).
 - [OFFLINE-CACHING.md](OFFLINE-CACHING.md): requirements and design for working offline with a service worker (built).
 - [ARCHITECTURE-PLAN.md](ARCHITECTURE-PLAN.md): the layered structure of the JavaScript (SOLID), its open points, and how both pages load their ES modules.
 - [COMPLEXITY-PLAN.md](COMPLEXITY-PLAN.md): a plan to bring the functions over the cognitive and cyclomatic limits of `npm run code-quality` back under them (not built).

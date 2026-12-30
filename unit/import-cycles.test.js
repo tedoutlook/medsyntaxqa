@@ -13,7 +13,7 @@ import {fileURLToPath} from 'node:url';
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..', 'site', 'scripts');
 
 // The entry modules, one per page: nothing imports them.
-const entries = ['editor/main.js', 'workspace/main.js'];
+const entries = ['editor/main.js', 'privacy/main.js', 'workspace/main.js'];
 
 /**
  * @param {string} [dir]

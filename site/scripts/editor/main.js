@@ -6,6 +6,7 @@
 // start-up is done before the page's load event.
 
 import {setUpOffline} from '../infra/offline.js';
+import {MedsyntaxUsage} from '../infra/usage.js';
 import {setUpColorMode} from './color-mode.js';
 import {editorHost, scopeEditor, setUpEditor, startEditor} from './editor.js';
 import {setUpHelpImage} from './help-image.js';
@@ -40,6 +41,8 @@ setUpItemReferences();
 setUpItemDatabase({afterDatabaseChange: drawReferences});
 
 startEditor();
+// Not for an item: the WORKSPACE counts its own visit.
+editorHost.setUpStandalone(() => MedsyntaxUsage.setUp(window, 'EDITOR'));
 
 editorHost.setUpItem(() => {
     // Also for an item without a query, which startEditor doesn't render

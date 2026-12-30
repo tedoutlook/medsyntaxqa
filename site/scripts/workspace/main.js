@@ -6,6 +6,7 @@
 
 import {MedsyntaxDirectCalls} from '../infra/direct-calls.js';
 import {setUpOffline} from '../infra/offline.js';
+import {MedsyntaxUsage} from '../infra/usage.js';
 import {importExportDialogIsOpen, setUpImportExport} from './import-export.js';
 import {askBeforeScopeEdit, otherScopeEditIsOpen, setUpUnfinishedEdit, unfinishedEditIsOpen}
     from './unfinished-edit.js';
@@ -16,6 +17,7 @@ setUpOffline();
 setUpWipNotice();
 setUpUnfinishedEdit();
 setUpImportExport();
+MedsyntaxUsage.setUp(window, 'WORKSPACE');
 
 // What an item calls directly (hosts/workspace-host.js)
 MedsyntaxDirectCalls.offerWorkspace(window, {otherScopeEditIsOpen, askBeforeScopeEdit});

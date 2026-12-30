@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="What MedSyntax counts about its use, and how to opt out">
+    <title>Privacy - MedSyntax</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="modulepreload" href="scripts/privacy/main.js">
+    <link rel="modulepreload" href="scripts/infra/usage.js">
+    <style>
+        main { max-width: 45em; margin: 0 auto; padding: 0 10px 20px; line-height: 1.5; font-family: var(--font-sans); }
+        .opt-out { padding: 10px 15px; border: 3px solid var(--color-one-base); border-radius: 10px; }
+        .opt-out p { margin: 5px 0 0; }
+    </style>
+</head>
+
+<body>
+<main>
+    <h1>Privacy</h1>
+    <p><b>Your searches stay with you.</b> We count how often MedSyntax is used, without cookies. We never receive your
+        queries, their titles, the files you import or export, or links that hold them.</p>
+
+    <div class="opt-out">
+        <label><input type="checkbox" id="opt-out" autocomplete="off" disabled> Don't count my visits</label>
+        <p id="opt-out-status" role="status"></p>
+    </div>
+    <p>Your choice is kept in this browser, for this address only. Clearing the browser's data for this site removes
+        it. We also don't count you if your browser sends Do Not Track or Global Privacy Control.</p>
+
+    <h2>Which sites</h2>
+    <ul>
+        <li>MedSyntax: <a href="https://www.medsyntax.org/">https://www.medsyntax.org/</a></li>
+        <li>MedSyntaxMulti: <a href="https://tedoutlook.github.io/medsyntaxqa/workspace/">https://tedoutlook.github.io/medsyntaxqa/workspace/</a></li>
+        <li>MedSyntax Framework: <a href="https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/">https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/</a></li>
+    </ul>
+
+    <h2>What we count</h2>
+    <ul>
+        <li>That one of these pages was opened, and when.</li>
+        <li>Which website linked to it: only its address (such as <i>https://example.org/</i>), not the page you were on.</li>
+        <li>In MedSyntax and MedSyntaxMulti, that one of these was used: demo, copy query, copy full query, copy link, add query,
+            choose database, export or import. Not what you copied, chose, exported or imported.</li>
+        <li>What every web request holds: your IP address, and the names of your browser and operating system. The last
+            part of the IP address is removed before it is stored.</li>
+    </ul>
+
+    <h2>Where it is kept</h2>
+    <p>In Matomo, a statistics program that we run ourselves on www.medsyntax.org. We use it only to improve MedSyntax,
+        and don't sell or share it. Records of separate visits are deleted after 6 months; totals are kept.</p>
+
+    <h2>Questions</h2>
+    <p>Mail <a href="mailto:m.verleg@mzh.nl">m.verleg@mzh.nl</a>.</p>
+</main>
+<script type="module" src="scripts/privacy/main.js"></script>
+</body>
+
+</html>
