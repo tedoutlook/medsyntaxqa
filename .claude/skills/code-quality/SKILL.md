@@ -4,7 +4,7 @@ description: Measure the code quality of our own scripts in site/scripts/ (npm r
 argument-hint: "[commit, branch or tag to compare against, e.g. main; or a file or function to look at]"
 ---
 
-What to compare against or look at, from the user: `$ARGUMENTS`. If empty: on a branch other than `main` with changes in `site/scripts/` (committed or not) compare against `main`; otherwise report the current state only.
+What to compare against or look at, from the user: `$ARGUMENTS`. If empty: with changes in `site/scripts/` (committed or not), compare against `develop` on a feature branch, and against `main` on `develop` (what the next release changes); otherwise report the current state only.
 
 `tools/code-quality/metrics.mjs` measures, `tools/code-quality/report.mjs` prints (see their entries in `CLAUDE.md`; the definitions of the metrics are at the top of `metrics.mjs`). It reads the code with the TypeScript parser and runs none of it. Never change the metrics or their limits here: that belongs in `tools/code-quality/`, with `unit/code-quality.test.js`.
 
