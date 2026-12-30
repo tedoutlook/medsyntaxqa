@@ -85,8 +85,8 @@ Medsyntax is a syntax assistant for (medical) search engine queries with a scope
 ## Embedding
 - iframe-resizer support for embedding in other pages
 
-## Usage statistics (built, not published yet)
-- Visits to the EDITOR and the WORKSPACE, and a few actions (copy, demo, add query, database, export, import), counted in our own Matomo without cookies (`site/scripts/infra/usage.js`, [MATOMO.md](MATOMO.md)). Queries, titles, files and links are never sent. It starts when this version is published
+## Usage statistics
+- Visits to the EDITOR and the WORKSPACE, and a few actions (copy, demo, add query, database, export, import), counted in our own Matomo without cookies (`site/scripts/infra/usage.js`, [MATOMO.md](MATOMO.md)). Queries, titles, files and links are never sent. Live since 2026-12-30
 - A privacy page (`site/privacy.html`) with an opt-out, linked from the footer of the EDITOR and the WORKSPACE, which says that visits are counted (items show no footer). Do Not Track and Global Privacy Control count as an opt-out
 
 ## Tooling

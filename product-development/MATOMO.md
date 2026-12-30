@@ -1,6 +1,6 @@
 # Usage statistics with Matomo
 
-Decided on 2026-12-30. **Built, not published yet.** Matomo is installed, and its address and site IDs are in `site/scripts/infra/usage.js`. Publishing that switches the counting on, so first finish [Before it goes live](#before-it-goes-live).
+Decided on 2026-12-30. **Live since 2026-12-30** on www.medsyntax.org and on GitHub Pages: Matomo is installed, and its address and site IDs are in `site/scripts/infra/usage.js`. The MedSyntax Framework is not counted yet: its [pull request](#the-medsyntax-framework) is not merged.
 
 We count visits and a few actions in our own Matomo Community Edition, without cookies and with an opt-out.
 
@@ -8,7 +8,7 @@ We count visits and a few actions in our own Matomo Community Edition, without c
 |---|---|---|---|
 | MedSyntax | 1 | https://www.medsyntax.org/ | `usage.js`: the EDITOR and the WORKSPACE |
 | MedSyntaxMulti | 2 | https://tedoutlook.github.io/medsyntaxqa/workspace/ | `usage.js`: the WORKSPACE, and the EDITOR one level up |
-| MedSyntax Framework | 3 | https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/ | its own repository: a draft pull request ([below](#the-medsyntax-framework)) |
+| MedSyntax Framework | 3 | https://mrgtverleg-lgtm.github.io/MedsyntaxQA/framework/ | its own repository, once its pull request is merged ([below](#the-medsyntax-framework)) |
 
 ## Decisions
 
@@ -31,7 +31,7 @@ We count visits and a few actions in our own Matomo Community Edition, without c
 - [x] Privacy settings: 2 or 3 bytes of the IP address masked, and raw data deleted after 6 months, as `site/privacy.html` says
 - [ ] The scheduled report task (cron)
 
-## Before it goes live
+## Before it went live
 
 - [x] **Legal check** on counting without asking consent: done, as Ted confirmed on 2026-12-30
 - [x] The text of `site/privacy.html` is approved: who is responsible, the contact, the 6 months, the three sites. Corrected on 2026-12-30: older links (`?query=…`) and the Framework's (`?s=…`) do reach the web server, so its logs can hold them
@@ -41,6 +41,6 @@ We count visits and a few actions in our own Matomo Community Edition, without c
 
 ## The MedSyntax Framework
 
-Its code is in `mrgtverleg-lgtm/MedsyntaxQA`, on the branch `Medsyntax-Framework`. The change is a draft pull request from our fork `tedoutlook/medsyntax-framework`: https://github.com/mrgtverleg-lgtm/MedsyntaxQA/pull/2. It counts visits only (site ID 3), with an opt-out in the footer. Merging it starts the counting, so first `site/privacy.html` must be online (its footer links to it) and the legal check done.
+Its code is in `mrgtverleg-lgtm/MedsyntaxQA`, on the branch `Medsyntax-Framework`. The change is a pull request from our fork `tedoutlook/medsyntax-framework`: https://github.com/mrgtverleg-lgtm/MedsyntaxQA/pull/2. It counts visits only (site ID 3), with an opt-out in the footer. It is ready for review since 2026-12-30: `site/privacy.html`, which its footer links to, is online, and the legal check is done. What is left is the agreement of its owner, mrgtverleg-lgtm. Merging it starts the counting.
 
 **Never use Matomo's own tracking code there:** the Framework keeps the whole search in its address (`?s=…`), and that code would store it.
