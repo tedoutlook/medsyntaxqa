@@ -112,7 +112,7 @@ See `product-development/FEATURES.md` for the feature list and `product-developm
   - `WORKSPACE-MINIMAL-VIEW.md`: requirements for the WORKSPACE's former minimal view, replaced by the rows view; its link (`view=minimal`) is still used.
   - `WORKSPACE-COMPACT-LAYOUT.md`: requirements for the WORKSPACE's toolbar header, compact cards and rows view (a Cards · Rows switch). Built.
   - `WORKSPACE-HEADER-SECTION.md`: requirements for the WORKSPACE header's collapsible section "Links, colours, import/export & help". Built.
-  - `MATOMO.md`: usage statistics with our own Matomo: decisions, checklists, and the pull request for the MedSyntax Framework. Built, not published yet.
+  - `MATOMO.md`: usage statistics with our own Matomo: decisions, checklists, and the pull request for the MedSyntax Framework. Live since 2026-12-30, except in the Framework.
   - `OFFLINE-CACHING.md`: requirements for working offline with a service worker. Built.
   - `COMPLEXITY-PLAN.md`: a plan to bring the functions over the cognitive and cyclomatic limits of `npm run code-quality` back under them, step by step. Not built.
   - `prototypes/`: throwaway prototypes, opened straight from disk. Not part of the site and not tested.
