@@ -1,8 +1,8 @@
 // @ts-check
 import {test, expect, type Page} from './base-test';
 import {
-    enterItemQuery, enterQuery, itemFrame, itemQuery, linkQueries, linkTitles, openWorkspace, queryBox, titleField,
-    waitForItems, workspaceItem, workspaceItems,
+    enterItemQuery, enterQuery, itemFrame, itemQuery, linkQueries, linkTitles, openWorkspace, queryBox, stableMiddle,
+    titleField, waitForItems, workspaceItem, workspaceItems,
     linkState, reopenWithLinkParams,
 } from './helpers';
 
@@ -101,7 +101,10 @@ test.describe('choosing a database', () => {
         await expectFindings(page, 0, ['wrong-db']);
         await expectFindings(page, 1, ['wrong-db']);
 
-        await workspaceItem(page, 1).locator('[data-part="add"]').click();
+        // The warnings make item 0 higher a moment after they show, which moves this button from under the mouse.
+        const add = workspaceItem(page, 1).locator('[data-part="add"]');
+        await stableMiddle(page, add);
+        await add.click();
         await waitForItems(page, 3);
         await enterItemQuery(page, 2, 'heart[tiab]');
         await expectFindings(page, 2, ['wrong-db']);

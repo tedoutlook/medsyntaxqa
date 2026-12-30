@@ -90,11 +90,11 @@ function show(item, state) {
 }
 
 /**
- * It waits for its turn to load.
+ * The cover of an item that isn't ready: its query at once, the spinner after showAfter ms.
  * @param {LoadingItem} item
  * @returns {ReturnType<typeof setTimeout>[]} The item's timers.
  */
-export function waitForLoading(item) {
+function showCover(item) {
     const timers = clearTimers(item);
     MedsyntaxTimingMarks.start(window, 'itemReady', item.id);
     const hasQuery = showQuery(item);
@@ -107,12 +107,20 @@ export function waitForLoading(item) {
 }
 
 /**
+ * It waits for its turn to load.
+ * @param {LoadingItem} item
+ */
+export function waitForLoading(item) {
+    showCover(item);
+}
+
+/**
  * Its iframe starts to load; again during a load starts the waits again.
  * @param {LoadingItem} item
  * @param {() => void} whenLate Runs when it hasn't loaded after failAfter ms.
  */
 export function startLoading(item, whenLate) {
-    waitForLoading(item).push(setTimeout(() => {
+    showCover(item).push(setTimeout(() => {
         failLoading(item);
         whenLate();
     }, failAfter));

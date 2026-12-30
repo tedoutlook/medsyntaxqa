@@ -1,5 +1,5 @@
 // @ts-check
-import {test, expect, type Page} from './base-test';
+import {test, expect, type Locator, type Page} from './base-test';
 import {emptyItemInput, itemFrame, openWorkspace, waitForItems, workspaceItem} from './helpers';
 
 // The loading state of an item's card (site/scripts/workspace/item-loading.js): "Loading…" with a spinner once a
@@ -263,6 +263,43 @@ test.describe('WORKSPACE items that wait for their turn to load', () => {
         await expect(itemFrame(page, 12).locator('#query-input1')).toBeFocused();
     });
 
+    for (const [what, use] of [
+        ['its card', (item) => item.locator('.item-loading').click()],
+        ['its title', (item) => item.locator('[data-part="title"]').click()],
+        ['Collapse', (item) => item.locator('[data-part="collapse"]').click()],
+    ] as [string, (item: Locator) => Promise<void>][]) {
+        test(`a waiting query loads at once after a click on ${what}`, async ({page}) => {
+            const release = await openHeld(page);
+            await use(workspaceItem(page, 12));
+            await expect(workspaceItem(page, 12).locator('iframe')).toHaveCount(1);
+            await expect(workspaceItem(page, 11).locator('iframe')).toHaveCount(0);
+            release();
+            await waitForItems(page, 13);
+        });
+    }
+
+    test('a query that is moved or added does not go to the back of the queue', async ({page}) => {
+        const release = await openHeld(page);
+        await workspaceItem(page, 11).getByRole('button', {name: 'Move up query 12', exact: true}).click();
+        await expect(workspaceItem(page, 10).locator('iframe')).toHaveCount(1);
+        await page.getByRole('button', {name: '+ Add query at the top'}).click();
+        await expect(workspaceItem(page, 0).locator('iframe')).toHaveCount(1);
+        // The others still wait.
+        await expect(frames(page)).toHaveCount(12);
+        release();
+        await waitForItems(page, 14);
+    });
+
+    test('Clear on a waiting query clears it at once, not at its turn', async ({page}) => {
+        const release = await openHeld(page);
+        await workspaceItem(page, 12).locator('[data-part="clear"]').click();
+        await expect(workspaceItem(page, 12).locator('iframe')).toHaveCount(1);
+        release();
+        await waitForItems(page, 13);
+        await expect(itemFrame(page, 12).locator('#query-input1')).toHaveValue('');
+        await expect(itemFrame(page, 11).locator('#query-input1')).toHaveValue('query12');
+    });
+
     test('a query that is moved, collapsed or removed while others wait', async ({page}) => {
         const release = await openHeld(page);
         await workspaceItem(page, 12).getByRole('button', {name: 'Move up query 13', exact: true}).click();
@@ -271,9 +308,9 @@ test.describe('WORKSPACE items that wait for their turn to load', () => {
         await collapse.click();
         page.on('dialog', (dialog) => dialog.accept().catch(() => {}));
         await workspaceItem(page, 0).getByRole('button', {name: 'Remove query 1', exact: true}).click();
-        // Its place goes to the first one that waits.
-        await expect(workspaceItem(page, 9).locator('iframe')).toHaveCount(1);
-        await expect(frames(page)).toHaveCount(10);
+        // The two the user used load besides the nine that are left; only the last one still waits.
+        await expect(frames(page)).toHaveCount(11);
+        await expect(workspaceItem(page, 11).locator('iframe')).toHaveCount(0);
         release();
         await waitForItems(page, 12);
         const expected = [...queries.slice(1, 11), 'query13', 'query12'];

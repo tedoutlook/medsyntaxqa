@@ -361,7 +361,7 @@ function itemLoaded(item) {
     if (repairItem(item)) {
         return;
     }
-    loads.leave(item);
+    loadQueue.leave(item);
     showMissingItem(item);
     // Its page is gone, or it still has no EDITOR that works after the retries.
     if (item.element.classList.contains('is-missing') || !MedsyntaxDirectCalls.ofItem(frame.contentWindow)) {
@@ -503,7 +503,7 @@ function setUpTitle(item) {
 const loadsAtOnce = 10;
 /** @type {Loader<Item>} */
 const loader = {atOnce: loadsAtOnce, load: loadFrame, wait: waitForLoading};
-const loads = MedsyntaxLoadQueue.createLoadQueue(loader);
+const loadQueue = MedsyntaxLoadQueue.createLoadQueue(loader);
 
 /**
  * Loads an item of the list, or loads it again, once it is its turn.
@@ -512,7 +512,7 @@ const loads = MedsyntaxLoadQueue.createLoadQueue(loader);
 function reloadItem(item) {
     item.loaded = false;
     item.frame.remove();
-    loads.add(item);
+    loadQueue.add(item);
 }
 
 // The item's state is after the # of its address (hosts/workspace-host.js): the server gets only ?ws=<id>, so no
@@ -523,7 +523,7 @@ function reloadItem(item) {
 function loadFrame(item) {
     const frame = item.frame;
     frame.setAttribute('src', '../index.html?ws=' + item.id + '#' + item.queryString);
-    startLoading(item, () => loads.leave(item));
+    startLoading(item, () => loadQueue.leave(item));
     /** @type {HTMLElement} */ (item.element.querySelector('.item-editor')).append(frame);
     if (!frame.iFrameResizer) {
         iframeResize({license: 'GPLv3', log: false, onResized: () => fitItem(item)}, frame);
@@ -572,7 +572,7 @@ function takeItem(item) {
     const position = items.indexOf(item);
     items.splice(position, 1);
     item.element.remove();
-    loads.leave(item);
+    loadQueue.leave(item);
     return position;
 }
 
@@ -804,7 +804,7 @@ document.addEventListener('medsyntax:theme', () => items.forEach(sendItemState))
 function focusItem(item, message = 'focusItem') {
     if (!item.loaded) {
         item.focusOnLoad = message;
-        loads.now(item);
+        loadQueue.now(item);
         return;
     }
     item.focusOnLoad = null;
@@ -837,6 +837,7 @@ function selectItem(item) {
 function focusPart(item, name) {
     stopCentering();
     clearPendingFocus();
+    loadQueue.now(item);
     part(item, name).focus({preventScroll: true});
     item.element.scrollIntoView({block: 'nearest'});
 }
@@ -1120,6 +1121,17 @@ function moveItem(item, direction) {
     focusPart(item, part(item, direction).disabled ? opposite : direction);
     announce('Moved to position ' + (position + 1));
 }
+
+// A card the user goes to, or uses, loads at once. Both events: a click focuses no button in Safari, and Tab clicks
+// nothing.
+['focusin', 'click'].forEach((type) => {
+    pageElement('item-list').addEventListener(type, (event) => {
+        const item = itemOf(/** @type {Element} */ (event.target));
+        if (item) {
+            loadQueue.now(item);
+        }
+    });
+});
 
 pageElement('item-list').addEventListener('click', (event) => {
     const button = /** @type {Element} */ (event.target).closest('button');
