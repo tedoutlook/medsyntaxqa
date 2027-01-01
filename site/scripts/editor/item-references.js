@@ -8,7 +8,7 @@ import {findReferences, referenceKey, referenceText, referencesBeforeComma, renu
     from '../references.js';
 import {MedsyntaxWarningsView} from '../ui/warnings-view.js';
 import {editorHost, editorLink, markAsShown, scopeEditor, syntaxCheck} from './editor.js';
-import {itemDatabase, setItemDatabase} from './item-database.js';
+import {itemDatabase, itemHalfWidth, setItemDatabase} from './item-database.js';
 import {drawMarker, markerElement} from './item-keyboard.js';
 import {queryBoxElement} from './item.js';
 
@@ -151,7 +151,8 @@ function drawChips() {
 // The WORKSPACE calls this, at once, when item numbers change: its link and the item then never differ. Also when
 // its database changes (from, to: database ids or null), which can change how references are written (#1, 1, S1).
 /**
- * Renumbers the item's references, and writes them for another database.
+ * Renumbers the item's references, and writes them for another database. A change of database also cleans up the query as
+ * a finished action does (several spaces become one, and for Ichushi-Web full-width syntax becomes half-width).
  * @param {Record<string, string>} mapping
  * @param {string | null} [from]
  * @param {string | null} [to]
@@ -177,7 +178,8 @@ export function renumberItemReferences(mapping, from = itemDatabase, to = from) 
         editorLink.save('query', box.value);
         return;
     }
-    syntaxCheck('query-input1', 'medsyntax-target1');
+    // A new database can have its full-width syntax written half-width: renderAgain left that to this check.
+    syntaxCheck('query-input1', 'medsyntax-target1', from !== to && !hadFocus && itemHalfWidth() !== null);
     if (hadFocus) {
         // Two positions in, two out.
         box.setSelectionRange(.../** @type {[number, number]} */ (renumbered.positions));

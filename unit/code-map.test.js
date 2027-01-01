@@ -126,9 +126,10 @@ test('site/scripts/: every message type has a sender and a handler, every direct
 });
 
 // The JSDoc types let the compiler follow calls through a parameter or an object (a call through a typedef goes to
-// the functions that implement it), so the code map guesses less: 31 guessed edges before the types, 9 after. A new
-// guess usually means a value without a type.
-const mostGuessed = 9;
+// the functions that implement it), so the code map guesses less: 31 guessed edges before the types, 9 after, and
+// one more since for the scope editor's option asChecked (each option it gets is one). A new guess usually means a value
+// without a type.
+const mostGuessed = 10;
 
 test(`site/scripts/: a call through a typedef goes to each implementation; at most ${mostGuessed} guessed edges`, () => {
     const calls = (/** @type {string} */ from, /** @type {string} */ to) => site.edges

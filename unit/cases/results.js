@@ -19,7 +19,8 @@
  */
 /**
  * A case of databases.json.
- * @typedef {{database: string, label: string, query: string, findings: string[], operators?: string[]}} DatabaseCase
+ * @typedef {{database: string, label: string, query: string, findings: string[], operators?: string[],
+ *     clean?: string}} DatabaseCase
  */
 /**
  * A case of references.json: the queries, a database and a mapping, and the properties of the result it expects.
@@ -88,6 +89,7 @@ export function editorResult({MedsyntaxCleanQuery, MedsyntaxParser, MedsyntaxRul
 // A case of databases.json, in the steps of an item (drawDatabaseFindings in editor/item-database.js):
 //   label     the name of the database
 //   findings  the keys of its findings, in order
+//   clean     the query after the clean-up of a finished action, which depends on the database (Ichushi-Web)
 //   operators the texts of what the visualisation shows as operators: AND, OR, NOT, proximity, and Ovid's /freq=3
 /**
  * @param {{MedsyntaxCleanQuery: typeof MedsyntaxCleanQuery, MedsyntaxDatabases: typeof MedsyntaxDatabases,
@@ -97,9 +99,10 @@ export function editorResult({MedsyntaxCleanQuery, MedsyntaxParser, MedsyntaxRul
  */
 export function databaseResult({MedsyntaxCleanQuery, MedsyntaxDatabases, MedsyntaxParser, MedsyntaxRules, findReferences},
     {database, query}) {
-    const {text} = MedsyntaxCleanQuery.clean(query);
+    const {text} = MedsyntaxCleanQuery.clean(query, {halfWidth: MedsyntaxDatabases.halfWidth(database)});
     const references = findReferences(text, MedsyntaxDatabases.referencePrefix(database));
     return {
+        clean: text,
         // Every case names a database.
         label: /** @type {Database} */ (MedsyntaxDatabases.byId(database)).label,
         findings: MedsyntaxRules.check({text, database, references}, 'database').map((finding) => finding.key),
@@ -199,8 +202,8 @@ export function expectedEditorResult({query, name, ...expected}) {
 }
 
 /** @param {DatabaseCase} databaseCase */
-export function expectedDatabaseResult({label, findings, operators}) {
-    return {label, findings, ...(operators && {operators})};
+export function expectedDatabaseResult({label, query, findings, operators, clean = query}) {
+    return {label, findings, clean, ...(operators && {operators})};
 }
 
 /** @param {ReferencesCase} referencesCase */

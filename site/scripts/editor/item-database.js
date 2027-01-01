@@ -1,7 +1,8 @@
 // The database checks in an item: an EDITOR embedded in the WORKSPACE (?ws=<id>). The WORKSPACE chooses one database
 // for all its items and sends its id in itemState; the checks are in ../databases.js. Does nothing in an EDITOR that is
 // opened directly. The checks run through the rule list (core/rules/, kind 'database'). The database also decides which
-// words the visualisation shows as operators (itemOperators): adj3 in Ovid, N3 in EBSCO.
+// words the visualisation shows as operators (itemOperators): adj3 in Ovid, N3 in EBSCO; and whether the clean-up writes
+// full-width syntax half-width (itemHalfWidth): Ichushi-Web.
 
 import {MedsyntaxRules} from '../core/rules/index.js';
 import {MedsyntaxDatabases} from '../databases.js';
@@ -14,6 +15,7 @@ import {editorHost, renderAgain} from './editor.js';
 /**
  * @import {DatabaseFinding} from '../databases.js'
  * @import {Finding} from '../core/rules/index.js'
+ * @import {HalfWidthCodes} from '../core/clean-query.js'
  * @import {Operators} from '../core/tokenizer.js'
  */
 
@@ -26,6 +28,12 @@ export let itemDatabase = null;
  * @returns {Operators | null}
  */
 export const itemOperators = () => MedsyntaxDatabases.operators(itemDatabase);
+
+/**
+ * What the clean-up needs to write the full-width syntax of the item's database half-width; null: it doesn't.
+ * @returns {HalfWidthCodes | null}
+ */
+export const itemHalfWidth = () => MedsyntaxDatabases.halfWidth(itemDatabase);
 
 // What else follows a change of database: the references (main.js passes drawReferences of item-references.js, which
 // imports this module, so it can't be imported here). Set in setUpItemDatabase.

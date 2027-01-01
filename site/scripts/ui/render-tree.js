@@ -72,7 +72,9 @@ export const MedsyntaxRenderTree = (() => {
             case 'text':
                 return document.createTextNode(node.text);
             case 'operator':
-                return div(operatorClasses[/** @type {string} */ (node.operator)], node.text);
+                // an AND that is only a space: the styles show the word, so the text stays that of the query
+                return div(operatorClasses[/** @type {string} */ (node.operator)] + (node.implicit ? ' implicit' : ''),
+                    node.text);
             case 'double-operator':
                 return div(doubleOperatorClasses[/** @type {string} */ (node.operator)], node.text);
             case 'unpaired-bracket':

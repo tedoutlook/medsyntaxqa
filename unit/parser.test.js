@@ -99,6 +99,16 @@ test('parse: the operators of a database are operators only there', () => {
         [{type: 'term', text: 'a'}, {type: 'operator', operator: 'AND NOT', text: ' AND NOT '}, {type: 'term', text: 'b'}]);
 });
 
+// Which spaces are an AND: cases/databases.json, for Ichushi-Web.
+test('parse: an AND that is only a space is marked, and keeps its text', () => {
+    const operators = MedsyntaxDatabases.operators('ichushi');
+    assert.deepEqual(parse('a  b * c', operators).children, [{type: 'term', text: 'a'},
+        {type: 'operator', operator: 'AND', implicit: true, text: '  '}, {type: 'term', text: 'b'},
+        {type: 'operator', operator: 'AND', text: ' * '}, {type: 'term', text: 'c'}]);
+    assert.equal(treeText(parse(' a  (b c) "d e" * f ', operators)), ' a  (b c) "d e" * f ');
+    assert.deepEqual(parse('a b * c').children, [{type: 'term', text: 'a b * c'}]);
+});
+
 test('parse: the tree holds the whole query text', () => {
     const query = fs.readFileSync(path.join(import.meta.dirname, '../playwright/fixtures/embase-query.json'), 'utf8');
     const embase = JSON.parse(query).query;

@@ -18,6 +18,7 @@ import {grayscale} from './color-mode.js';
 import {MedsyntaxLinkState} from './link-state.js';
 
 /**
+ * @import {HalfWidthCodes} from '../core/clean-query.js'
  * @import {Container, Node} from '../core/parser.js'
  * @import {Finding} from '../core/rules/index.js'
  * @import {Operators} from '../core/tokenizer.js'
@@ -60,11 +61,19 @@ let afterRender = [];
 // there is no database).
 /** @type {() => Operators | null} */
 let databaseOperators = () => null;
+// What the clean-up needs to write the full-width syntax of the item's database half-width (Ichushi-Web), or null: it
+// stays as it is. main.js passes it to setUpEditor too.
+/** @type {() => HalfWidthCodes | null} */
+let databaseHalfWidth = () => null;
 
 // Edits a part of the query in the visualisation (ui/scope-editor.js)
 export const scopeEditor = MedsyntaxScopeEditor.create({
     target: pageElement('medsyntax-target1'),
     mayStart: (scope) => scopeEditMayStart(scope),
+    asChecked(query) {
+        const halfWidth = databaseHalfWidth();
+        return halfWidth ? MedsyntaxCleanQuery.clean(query, {halfWidth}).text : query;
+    },
     onConfirm(query) {
         textField().value = query;
         syntaxCheck('query-input1', 'medsyntax-target1', true);
@@ -74,16 +83,18 @@ export const scopeEditor = MedsyntaxScopeEditor.create({
 });
 
 // The listeners of the page. scopeEditMayStart(scope): whether a scope edit may start now; afterRender: the functions
-// that follow each render, in order; operators: those that only the item's database has, asked at each render.
+// that follow each render, in order; operators: those that only the item's database has, asked at each render;
+// halfWidth: what the clean-up needs for its full-width syntax, asked at the end of each finished action.
 /**
  * The listeners of the page.
  * @param {{scopeEditMayStart: (scope: JQuery) => boolean, afterRender: Array<() => void>,
- *     operators: () => Operators | null}} options
+ *     operators: () => Operators | null, halfWidth: () => HalfWidthCodes | null}} options
  */
-export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps, operators}) {
+export function setUpEditor({scopeEditMayStart: mayStart, afterRender: followUps, operators, halfWidth}) {
     scopeEditMayStart = mayStart;
     afterRender = followUps;
     databaseOperators = operators;
+    databaseHalfWidth = halfWidth;
     /**
      * @param {string} id
      * @param {string} type
@@ -295,7 +306,8 @@ export function syntaxCheck(sourceElementId, targetElementId, force) {
         stringLatestString = str;
     }
 
-    const cleaned = MedsyntaxCleanQuery.clean(str, {collapseSpaces: Boolean(force)});
+    const cleaned = MedsyntaxCleanQuery.clean(str, {collapseSpaces: Boolean(force),
+        halfWidth: force ? databaseHalfWidth() : null});
     if (cleaned.replacedDoubleQuotes) {
         alert("Your input query included one (or some) unexpected types of double quote signs. "
             + "These quote signs have been replaced with regular double quote signs.");
@@ -344,15 +356,22 @@ function checkAndRender(str, targetElementId, typing) {
 
 /**
  * Draws the shown query again, after a change of database (its operators). The query, the link and the alerts have
- * nothing to do with it. Not when a syntaxCheck draws it anyway: the query box has a newer query, or a scope edit is
- * open, which this would close (accepting or cancelling it draws the query).
+ * nothing to do with it, unless the database has its full-width syntax written half-width (Ichushi-Web): then the query
+ * is cleaned up first, but not while the user is in the query box (leaving it does). Not when a syntaxCheck draws it
+ * anyway: the query box has a newer query, or a scope edit is open, which this would close (accepting or cancelling it
+ * draws the query).
  */
 export function renderAgain() {
     const box = textField();
     if (!stringLatestString || box.value !== stringLatestString || scopeEditor.input()) {
         return;
     }
-    checkAndRender(stringLatestString, 'medsyntax-target1', document.activeElement === box);
+    const typing = document.activeElement === box;
+    if (databaseHalfWidth() && !typing) {
+        syntaxCheck('query-input1', 'medsyntax-target1', true);
+        return;
+    }
+    checkAndRender(stringLatestString, 'medsyntax-target1', typing);
     announceRendered();
 }
 

@@ -42,10 +42,10 @@ a { color: var(--link); }
 /* A toolbar (product-development/WORKSPACE-COMPACT-LAYOUT.md): the wordmark with its line, View, Database and the
    section's toggle on one row from 1366px; narrower, they wrap. */
 header { padding: 4px 0; }
-header > .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+header > .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 /* The heading is one wordmark, "MedSyntax" bold and "Multi" regular and softer, with the line after it. A wordmark:
    no fill, border or rounded corners, so it doesn't look like a button. */
-.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 h1 { color: var(--link); font-size: 1.15rem; font-weight: 700; margin: 0; line-height: 1.25; }
 .wordmark-multi { font-weight: normal; color: var(--muted); }
 .brand p { margin: 0; color: var(--muted); font-size: .8rem; font-style: italic; }
@@ -147,8 +147,9 @@ a.btn { display: inline-flex; align-items: center; gap: 4px; text-decoration: no
 .icon-button:is(:hover, :focus-visible, .tip-shown)::before, .icon-button:is(:hover, :focus-visible, .tip-shown)::after { visibility: visible; }
 .tips-hidden .icon-button:not(.tip-shown)::before, .tips-hidden .icon-button:not(.tip-shown)::after { visibility: hidden; }
 
-/* View and Database on one row; they wrap on a narrow screen. */
-.header-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: .9rem; }
+/* View and Database on one row; they wrap on a narrow screen. The gaps are small, so the header fits on one row at
+   1366px with the longest database, "Ichushi-Web (experimental)". */
+.header-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .9rem; }
 /* The section "Links, colours, import/export & help" (scripts/workspace/header-section.js): open when <html> has
    data-header-section="open", set in the head before the first paint. Collapsed, display: none also takes its
    contents out of the Tab order and the accessibility tree. */
@@ -206,7 +207,7 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 16px; flex-basis: 100%; }
     :root[data-view="minimal"] .is-collapsed .button-group:first-child { margin-left: 10px; }
 }
 /* The database choice (scripts/workspace/workspace.js). */
-.database-control { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.database-control { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 /* "Keyboard keys manual" and below it "Scope editor manual", below the colours. */
 .header-help { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex-basis: 100%; min-width: 0; }
 /* Open, a panel takes the full width, so the animation can grow to it. */

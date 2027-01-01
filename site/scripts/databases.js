@@ -5,10 +5,13 @@
 // Medsyntax-Framework branch of https://github.com/mrgtverleg-lgtm/MedsyntaxQA (GPLv3, like this project), as of
 // December 2026. The database list, the syntax families and the messages are unchanged; the general operator checks
 // of that file (two operators in a row, an operator without a term, empty brackets) are left out. Added since: the
-// operators the visualisation recognises per database (operators), Ovid's /freq=n, and proximity operators without
-// their number.
+// operators the visualisation recognises per database (operators), Ovid's /freq=n, proximity operators without their
+// number, and Ichushi-Web (product-development/ICHUSHI-WEB.md).
 
-/** @import {Operators} from './core/tokenizer.js' */
+/**
+ * @import {HalfWidthCodes} from './core/clean-query.js'
+ * @import {Operators} from './core/tokenizer.js'
+ */
 
 /**
  * A database of the WORKSPACE's database choice, with its syntax.
@@ -17,12 +20,14 @@
  * @property {string} label
  * @property {string} sub
  * @property {'NOT' | 'AND NOT'} notOp How it writes exclusion.
+ * @property {boolean} [andNotUnknown] Its help doesn't say whether AND NOT works: no warning, and drawn as one operator.
  * @property {boolean} [upperOps] Only operators in capitals are operators.
  * @property {boolean} [needsTag] A query needs a field tag (Web of Science).
  * @property {string} [refPrefix] How it writes a reference ('#' without it).
  * @property {string[]} accepts The syntax families it accepts.
  * @property {string[]} wild Its wildcards.
  * @property {Set<string>} [codes] Its field codes, lower case.
+ * @property {boolean} [experimental] Its rules haven't been tried in the database itself: the choice says so.
  * @property {Record<Exclude<SpanKind, 'freq'>, string>} how How to write each kind of search there.
  */
 /**
@@ -48,6 +53,10 @@
  */
 /** @typedef {'field' | 'subject' | 'prox' | 'limit' | 'wildcard' | 'freq'} SpanKind */
 /** @typedef {(key: string, text: string, at: Spot) => void} AddFinding */
+/**
+ * A piece of Ichushi-Web syntax in a query for Ichushi-Web, with what is wrong with it, if anything.
+ * @typedef {{start: number, end: number, problem?: {key: string, message: string} | null}} IchushiPart
+ */
 
 export const MedsyntaxDatabases = (() => {
     // Each database: how its syntax looks, which syntax families it accepts, its field codes,
@@ -176,8 +185,25 @@ export const MedsyntaxDatabases = (() => {
                 field: 'write TITLE_ABS:diabet*', subject: 'write MESH_HEADING:"diabetes mellitus"', prox: 'write TITLE_ABS:"hand hygiene"~3',
                 limit: 'write for example PUB_YEAR:[2020 TO 2026] or LANG:eng', wildcard: 'Europe PMC uses * (truncation) and ? (one character).'
             }
+        },
+        // Ichushi-Web: 糖尿病/TH, PT=総説. Its own checks are in ichushiSyntax. Its help names no wildcards and doesn't
+        // say what these signs do, so none gets a warning.
+        {
+            id: 'ichushi', label: 'Ichushi-Web', experimental: true, notOp: 'NOT', andNotUnknown: true,
+            sub: '医中誌Web. Work in progress: based on its official help, not tested in Ichushi-Web',
+            accepts: ['ichushi-tag'], wild: ['*', '?', '$', '#'],
+            how: {
+                field: 'write 糖尿病/TA', subject: 'write 糖尿病/TH', prox: 'combine the words with and',
+                limit: 'write for example PT=原著論文,総説', wildcard: ''
+            }
         }
     ];
+
+    // Ichushi-Web's tags after a term (糖尿病/TH), those of them that can search for an exact match ([山田太郎]/AU), and
+    // its limits (PT=総説). From its help (help.jamas.or.jp, ascFieldTag and asbRule, checked January 2027).
+    const ichushiTags = new Set('TH MTH AU FAU LAU IN JN IS PN TI AB TA SP RD UI DOI AL'.split(' '));
+    const ichushiExactTags = new Set('AU FAU LAU IN JN SP PN'.split(' '));
+    const ichushiLimits = new Set('FT VFT FTF PJ AB PT SB LA DT VO IP PG CK SH RD DATA PDAT IDAT'.split(' '));
 
     /**
      * The database with this id, or null: no database (also for an id that is not in the list).
@@ -214,8 +240,12 @@ export const MedsyntaxDatabases = (() => {
         if (database.accepts.includes('ovid-freq')) {
             own.frequency = /\/freq=\d+/gi;
         }
-        if (database.notOp === 'AND NOT') {
+        if (database.notOp === 'AND NOT' || database.andNotUnknown) {
             own.andNot = / AND +NOT /gi;
+        }
+        if (database.id === 'ichushi') {
+            own.symbols = [{operator: 'AND', re: / \* /g}, {operator: 'OR', re: / \+ /g}, {operator: 'NOT', re: / - /g}];
+            own.implicitAnd = true;
         }
         return Object.keys(own).length ? own : null;
     }
@@ -230,6 +260,15 @@ export const MedsyntaxDatabases = (() => {
      */
     const operators = (id) => operatorsById.get(id ?? '') ?? null;
 
+    /** @type {HalfWidthCodes} */
+    const ichushiHalfWidth = {tags: ichushiTags, limits: ichushiLimits};
+    /**
+     * What MedsyntaxCleanQuery.clean needs to write this database's full-width syntax half-width. Null: it stays as it is.
+     * @param {string | null | undefined} id
+     * @returns {HalfWidthCodes | null}
+     */
+    const halfWidth = (id) => (id === 'ichushi' ? ichushiHalfWidth : null);
+
     // Who uses a syntax family, for "this is ... syntax" in the warning.
     /** @type {Record<string, string>} */
     const familyOwner = {
@@ -238,7 +277,7 @@ export const MedsyntaxDatabases = (() => {
         'wos-tag': 'Web of Science', 'same': 'Web of Science', 'scopus-field': 'Scopus', 'scopus-prox': 'Scopus',
         'ebsco-field': 'EBSCO', 'ebsco-prox': 'EBSCO', 'near-slash': 'Embase, Cochrane Library or Web of Science',
         'near-plain': 'Cochrane Library or Web of Science', 'next-slash': 'Embase', 'next-plain': 'Cochrane Library',
-        'epmc-field': 'Europe PMC', 'epmc-prox': 'Europe PMC'
+        'epmc-field': 'Europe PMC', 'epmc-prox': 'Europe PMC', 'ichushi-tag': 'Ichushi-Web'
     };
 
     // Europe PMC fields that limit rather than search words, so the warning in another database points to its limits.
@@ -294,13 +333,14 @@ export const MedsyntaxDatabases = (() => {
     }
 
     /**
-     * References to other items (#3, #3?, #?) are not database syntax: blanked, so #3? is not a ? wildcard.
+     * The text with these parts blanked. References to other items (#3, #3?, #?) are not database syntax, so #3? is
+     * not a ? wildcard.
      * @param {string} text
-     * @param {Array<{start: number, end: number}>} references
+     * @param {Array<{start: number, end: number}>} parts
      */
-    function maskReferences(text, references) {
+    function blankParts(text, parts) {
         let masked = text;
-        references.forEach(({start, end}) => {
+        parts.forEach(({start, end}) => {
             masked = masked.slice(0, start) + ' '.repeat(end - start) + masked.slice(end);
         });
         return masked;
@@ -377,6 +417,11 @@ export const MedsyntaxDatabases = (() => {
             rest = rest.slice(0, r.index) + ' '.repeat(r[0].length) + rest.slice(r.index + r[0].length);
         });
         m = rest;
+        // Ichushi-Web's tags that no other database has, in capitals. "…"/TA is also Embase's, and /TH is also the MeSH
+        // subheading for therapy (exp Pain/TH in Ovid): that one only after a Japanese character.
+        each(new RegExp('(?<=[^\\s/"\'])/TA(?=[\\s)]|$)|(?<=[^\\s/])/(?:MTH|AL|[FL]AU)(?=[\\s)]|$)'
+            + '|(?<=[\\p{sc=Han}\\p{sc=Hiragana}\\p{sc=Katakana}ー])/TH(?=[\\s)]|$)', 'gu'),
+            (r) => add('ichushi-tag', /TH$/.test(r[0]) ? 'subject' : 'field', r.index, r[0].length));
         // How often a word occurs (pain.ab. /freq=3), with or without its number.
         each(/\/freq=\d*/gi, (r) => add('ovid-freq', 'freq', r.index, r[0].length));
         // Field codes.
@@ -665,6 +710,84 @@ export const MedsyntaxDatabases = (() => {
     }
 
     /**
+     * [山田太郎]/AU: an exact match. Null: another database's brackets, heart[tiab] or [english]/lim. The help doesn't say
+     * what brackets without a tag do: no warning.
+     * @param {RegExpExecArray} match
+     * @returns {{key: string, message: string} | null | undefined} undefined: nothing is wrong.
+     */
+    function exactMatchProblem(match) {
+        const [, content, tag] = match;
+        const isForeign = /[^\s(]$/.test(match.input.slice(0, match.index)) || /^(?:m[hj]\s|[a-z]{2,3}\s*=)/i.test(content)
+            || tag?.toLowerCase() === 'lim' || (!tag && isPubmedTag(content));
+        if (isForeign) {
+            return null;
+        }
+        return !tag || ichushiExactTags.has(tag.toUpperCase()) ? undefined : {
+            key: 'exact-match',
+            message: 'In Ichushi-Web, [ ] searches for an exact match only with /AU, /FAU, /LAU, /IN, /JN, /SP or /PN, '
+                + 'for example [山田太郎]/AU.',
+        };
+    }
+
+    /**
+     * What is wrong with a tag after a slash: 糖尿病/TH.
+     * @param {string} tag
+     * @returns {{key: string, message: string} | null}
+     */
+    function ichushiTagProblem(tag) {
+        // The help doesn't say whether tags can be combined (/TI,AB) or in lower case: no warning.
+        if (tag.split(',').every((code) => ichushiTags.has(code.toUpperCase()))) {
+            return null;
+        }
+        return {
+            key: 'field-tag',
+            message: `“/${tag}” is not a field tag in Ichushi-Web. Check the spelling, for example 糖尿病/TH or 糖尿病/TA, `
+                + 'or put a term with a slash in quotes: "Th1/Th2".',
+        };
+    }
+
+    /**
+     * Ichushi-Web's own syntax in a query for it, and what is wrong with it. What its help doesn't decide is no problem.
+     * @param {string} masked The masked query.
+     * @returns {IchushiPart[]}
+     */
+    function ichushiSyntax(masked) {
+        /** @type {IchushiPart[]} */
+        const parts = [];
+        let rest = masked;
+        /** @type {(re: RegExp, problemOf: (match: RegExpExecArray) => IchushiPart['problem']) => void} */
+        const take = (re, problemOf) => {
+            // Null: not Ichushi-Web's syntax after all. Each pass skips what an earlier one took.
+            const found = [...rest.matchAll(re)].flatMap((match) => {
+                const problem = problemOf(match);
+                return problem === null ? [] : [{start: match.index, end: match.index + match[0].length, problem}];
+            });
+            parts.push(...found);
+            rest = blankParts(rest, found);
+        };
+        take(/(?<![^\s(])([A-Za-z]{2,4})(\s*)=(\s*)[^\s()]*/g, ([, code, before, after]) => {
+            if (!ichushiLimits.has(code.toUpperCase())) {
+                return null;
+            }
+            return before || after ? {
+                key: 'limit-space', message: `Write ${code}= without spaces around the =, for example PT=原著論文,総説.`,
+            } : undefined;
+        });
+        take(/\[([^[\]]*)\](?:\/([A-Za-z]+))?/g, exactMatchProblem);
+        take(/(?<![^\s(])10\.\d+\/[^\s"()]*\/DOI(?![^\s)])/gi, () => ({
+            key: 'doi-quotes', message: 'Put a DOI in quotes, because it has a slash in it: "10.1000/abc"/DOI.',
+        }));
+        take(/\s+\/\s*([A-Z]{2,3})(?![^\s)])|\/\s+([A-Z]{2,3})(?![^\s)])/g, (match) =>
+            (ichushiTags.has(match[1] ?? match[2]) ? {
+                key: 'tag-space', message: 'Write a field tag without spaces around the slash, for example 糖尿病/TH.',
+            } : null));
+        // Embase's /exp, /lim and the like, Ovid's /freq=3 and NEAR/3 are left to the checks for other databases' syntax.
+        take(/(?<![\s(]|\b(?:NEAR|NEXT|PRE|W))\/(?!(?:exp|de|mj|lim|freq=\d*)(?![^\s)]))([^\s()/]+)/gi, ([, tag]) =>
+            ichushiTagProblem(tag) ?? undefined);
+        return parts;
+    }
+
+    /**
      * The findings of the database checks for a query (see above); none without a database.
      * @param {string} query
      * @param {string | null | undefined} databaseId
@@ -686,17 +809,24 @@ export const MedsyntaxDatabases = (() => {
                 found.set(key, {key, text, at, count: 1});
             }
         };
-        const masked = maskReferences(maskQuotes(query), references);
+        const masked = blankParts(maskQuotes(query), references);
         // Scopus writes exclusion as AND NOT; the other databases as NOT.
-        if (database.notOp !== 'AND NOT') {
-            checkAndNot(query, masked, database, addFinding);
-        } else {
+        if (database.notOp === 'AND NOT') {
             checkLoneNot(query, masked, addFinding);
+        } else if (!database.andNotUnknown) {
+            checkAndNot(query, masked, database, addFinding);
         }
         if (database.upperOps) {
             checkOperatorCase(query, masked, addFinding);
         }
-        const spans = syntaxSpans(masked);
+        // Ichushi-Web's syntax looks like that of others (PT=, "…"/TI), so it is taken out before the rest is searched.
+        const ichushiParts = database.id === 'ichushi' ? ichushiSyntax(masked) : [];
+        ichushiParts.forEach(({start, end, problem}) => {
+            if (problem) {
+                addFinding(problem.key, problem.message, spot(query, start, end - start));
+            }
+        });
+        const spans = syntaxSpans(blankParts(masked, ichushiParts));
         spans.forEach((span) => checkSpan(query, span, database, addFinding));
         operatorsWithoutNumber(masked, database).forEach(({position, length, message}) =>
             addFinding('prox-number', message, spot(query, position, length)));
@@ -706,5 +836,5 @@ export const MedsyntaxDatabases = (() => {
         return [...found.values()];
     }
 
-    return {databases, byId, referencePrefix, operators, findings};
+    return {databases, byId, referencePrefix, operators, halfWidth, findings};
 })();

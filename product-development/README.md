@@ -21,6 +21,7 @@ Documents:
 - [WORKSPACE-MINIMAL-VIEW.md](WORKSPACE-MINIMAL-VIEW.md): requirements for a minimal view of the WORKSPACE, without the buttons that change the list (replaced by the rows view of `WORKSPACE-COMPACT-LAYOUT.md`).
 - [WORKSPACE-COMPACT-LAYOUT.md](WORKSPACE-COMPACT-LAYOUT.md): requirements for the WORKSPACE's toolbar header, compact cards and rows view, with one row per query (built).
 - [WORKSPACE-HEADER-SECTION.md](WORKSPACE-HEADER-SECTION.md): requirements for a collapsible section in the WORKSPACE's header with the tool links, colours and help (built).
+- [ICHUSHI-WEB.md](ICHUSHI-WEB.md): Ichushi-Web as an experimental database in the WORKSPACE: decisions, syntax, open questions and sources (built).
 - [WORKSPACE-IMPORT-EXPORT.md](WORKSPACE-IMPORT-EXPORT.md): requirements for exporting the WORKSPACE's queries to a CSV or JSON file and importing them (built).
 - [MATOMO.md](MATOMO.md): usage statistics with our own Matomo: decisions, checklists and the pull request for the MedSyntax Framework (live since 2026-12-30; the Framework waits for its pull request).
 - [OFFLINE-CACHING.md](OFFLINE-CACHING.md): requirements and design for working offline with a service worker (built).

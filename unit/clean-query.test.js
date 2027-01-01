@@ -41,3 +41,15 @@ test('curly and look-alike quotes are replaced, and reported per kind', () => {
 test('operators get a space next to a bracket, in upper case', () => {
     assert.equal(clean('(a)and(b)or(c)Not(d)').text, '(a) AND (b) OR (c) NOT (d)');
 });
+
+// What becomes half-width and what stays: cases/databases.json, for Ichushi-Web.
+test('full-width syntax becomes half-width only with halfWidth, for its codes', () => {
+    const halfWidth = {tags: new Set(['TH']), limits: new Set(['PT'])};
+    const query = '（糖尿病／ＴＨ　ｏｒ　看護／TH）　ＰＴ＝総説';
+    assert.equal(clean(query, {collapseSpaces: true}).text, query);
+    assert.equal(clean(query, {halfWidth: null}).text, query);
+    assert.deepEqual(clean(query, {halfWidth}),
+        {text: '(糖尿病/TH or 看護/TH) PT=総説', replacedDoubleQuotes: false, replacedSingleQuotes: false});
+    // The spaces it makes are collapsed too
+    assert.equal(clean('糖尿病　　看護', {halfWidth, collapseSpaces: true}).text, '糖尿病 看護');
+});
