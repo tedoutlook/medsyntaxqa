@@ -83,6 +83,7 @@ const files = [
     'scripts/ui/scope-editor.js',
     'scripts/ui/warnings-view.js',
     'scripts/workspace/color-mode.js',
+    'scripts/workspace/examples.js',
     'scripts/workspace/header-section.js',
     'scripts/workspace/import-export.js',
     'scripts/workspace/item-list.js',

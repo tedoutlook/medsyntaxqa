@@ -2,9 +2,11 @@
 // (#dynamic-input), Enter to confirm. editor.js creates it (scopeEditor) and passes in what it needs; the item modules
 // and unfinished-edit.js use that one too. Uses jQuery (a global) and core/rules/.
 //
-// create({target, mayStart, onConfirm, onCancel, onEditMode})
+// create({target, mayStart, asChecked, onConfirm, onCancel, onEditMode})
 //   target             the element of the visualisation
 //   mayStart(scope)    whether an edit may start now
+//   asChecked(query)   the query as its brackets and quotes are checked: with full-width ones half-width, if the
+//                      clean-up after onConfirm writes them so
 //   onConfirm(query)   an edit was accepted: the new query. Renders it, which removes the dynamic input.
 //   onCancel()         an edit is cancelled: renders the query as it was
 //   onEditMode(editing)  the dynamic input got or lost the focus
@@ -29,6 +31,7 @@ import {MedsyntaxRules} from '../core/rules/index.js';
  * @typedef {object} ScopeEditorOptions
  * @property {HTMLElement} target
  * @property {(scope: JQuery) => boolean} mayStart
+ * @property {(query: string) => string} asChecked
  * @property {(query: string) => void} onConfirm
  * @property {() => void} onCancel
  * @property {(editing: boolean) => void} onEditMode
@@ -102,7 +105,7 @@ export const MedsyntaxScopeEditor = (() => {
      * @param {ScopeEditorOptions} options
      * @returns {ScopeEditor}
      */
-    function create({target, mayStart, onConfirm, onCancel, onEditMode}) {
+    function create({target, mayStart, asChecked, onConfirm, onCancel, onEditMode}) {
         // The width of the visualisation when the last edit started, for the size of the dynamic input
         /** @type {number | undefined} */
         let targetWidth;
@@ -215,7 +218,7 @@ export const MedsyntaxScopeEditor = (() => {
             let str = $(target).text();
 
             // Only with the brackets and quotes right (core/rules/): the first that is wrong, in an alert
-            const [problem] = MedsyntaxRules.structureFindings(str);
+            const [problem] = MedsyntaxRules.structureFindings(asChecked(str));
             if (problem) {
                 alert(problemMessage(problem));
                 $("#entered-text").remove();

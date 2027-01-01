@@ -374,6 +374,17 @@ body.ws-iframe-body {
     border-radius: 6px;
 }
 
+/* An AND that is only a space in the query (Ichushi-Web): the word is not in the text, so it isn't copied or edited. */
+.ws-embedded .medsyntax-target div.boolean.implicit::before {
+    content: "AND";
+    font-weight: normal;
+    opacity: 0.65;
+}
+
+.ws-embedded .medsyntax-target div.boolean.implicit.boolean-error-and::before {
+    opacity: 1;
+}
+
 #item-marker .current-scope {
     position: absolute;
     box-sizing: border-box;

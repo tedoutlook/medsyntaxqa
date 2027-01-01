@@ -308,6 +308,18 @@
     "database": "ebsco"
   },
   {
+    "name": "an experimental database, by its plain label",
+    "text": "Number;Title;Query;Database\r\n1;a;aa;Ichushi-Web\n",
+    "items": [
+      [
+        "a",
+        "aa",
+        1
+      ]
+    ],
+    "database": "ichushi"
+  },
+  {
     "name": "a database by its id",
     "text": "Number;Title;Query;Database\r\n1;a;aa;ovid\n",
     "items": [

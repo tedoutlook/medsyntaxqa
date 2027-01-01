@@ -14,12 +14,14 @@ import {MedsyntaxProtocol} from '../infra/protocol.js';
 import {MedsyntaxTimingMarks} from '../infra/timing-marks.js';
 import {MedsyntaxUrlState} from '../infra/url-state.js';
 import {renumberText, resolveQueries} from '../references.js';
+import {MedsyntaxExamples} from './examples.js';
 import {MedsyntaxItemList} from './item-list.js';
 import {failLoading, finishLoading, startLoading, waitForLoading} from './item-loading.js';
 import {MedsyntaxLoadQueue} from './load-queue.js';
 import {importedQueries} from './workspace-file.js';
 
 /**
+ * @import {ExampleItem} from './examples.js'
  * @import {Mapping, Removal, Undo} from './item-list.js'
  * @import {Loader} from './load-queue.js'
  * @import {Payloads, ToItemPayloads, ToItemType, ToWorkspaceMessage} from '../infra/protocol.js'
@@ -70,30 +72,6 @@ const itemColors = ['#E12A39', '#FFB407', '#89CA26', '#7527A1', '#1F6FD1', '#F27
 export let editMode = false;
 
 const titlePlaceholder = 'Please input a title for your query here...';
-
-// The titles and queries of the demo in https://tedgrm.github.io/picomedsyntax/, with the query of O nested
-// (brackets in brackets in brackets)
-const picoExample = [
-    ['P (Population/Problem)', 'handover OR "Patient Handoff"[Mesh] OR handoff OR "patient transfer"'],
-    ['I (Intervention)', 'SBAR OR ISBAR OR SBAR-R OR ISBARR OR ISOBAR'],
-    ['C (Comparison/Control)', ''],
-    ['O (Outcome)', 'teamwork OR "inter-professional communication" OR ("communication"[Mesh] OR communication'
-        + ' OR ("Interdisciplinary Communication"[Mesh] AND ("Patient Safety"[Mesh] OR "patient safety"'
-        + ' OR "safety culture")))'],
-];
-
-// A search line by line; the last two lines combine the others, the last one with nested brackets.
-const multilineExample = [
-    ['Population: MeSH terms', '"Patient Handoff"[Mesh]'],
-    ['Population: free text', 'handover OR handoff OR "patient transfer"'],
-    ['Population', '#1 OR #2'],
-    ['Intervention', 'SBAR OR ISBAR OR SBAR-R OR ISBARR OR ISOBAR'],
-    ['Outcome: MeSH terms', '"Communication"[Mesh] OR "Interdisciplinary Communication"[Mesh] OR "Patient Safety"[Mesh]'],
-    ['Outcome: free text', 'teamwork OR communication OR "patient safety" OR "safety culture"'],
-    ['Outcome', '#5 OR #6'],
-    ['Full search', '#3 AND #4 AND #7'],
-    ['Full search, nested', '(#1 OR #2) AND (#4 AND (#5 OR (#6 AND #2)))'],
-];
 
 /** The items, in their order. */
 /** @type {Item[]} */
@@ -941,7 +919,7 @@ function addItem(position, queryString, message) {
 
 /**
  * In place of the clear items.
- * @param {string[][]} example [title, query] per item.
+ * @param {ExampleItem[]} example In the syntax of the chosen database (examples.js).
  */
 function showExample(example) {
     items.forEach(currentQueryString);
@@ -1183,8 +1161,8 @@ pageElement('item-list').addEventListener('click', (event) => {
 // There is always an item.
 pageElement('skip-to-queries').addEventListener('click', () => selectItem(items[0]));
 pageElement('add-first-item').addEventListener('click', () => addItem(0, '', 'Added query'));
-pageElement('show-example').addEventListener('click', () => showExample(picoExample));
-pageElement('show-multiline-example').addEventListener('click', () => showExample(multilineExample));
+pageElement('show-example').addEventListener('click', () => showExample(MedsyntaxExamples.pico(chosenDatabaseId())));
+pageElement('show-multiline-example').addEventListener('click', () => showExample(MedsyntaxExamples.multiline(chosenDatabaseId())));
 pageElement('undo-button').addEventListener('click', undoRemove);
 
 // --- Hiding a query box after it lost the focus. Hiding it moves what is below, so this waits until the
@@ -1246,7 +1224,8 @@ function showDatabaseSub() {
     databaseChoice.title = databaseChoiceSub.textContent;
 }
 
-MedsyntaxDatabases.databases.forEach((database) => databaseChoice.add(new Option(database.label, database.id)));
+MedsyntaxDatabases.databases.forEach((database) => databaseChoice.add(
+    new Option(database.label + (database.experimental ? ' (experimental)' : ''), database.id)));
 databaseChoice.value = MedsyntaxDatabases.byId(MedsyntaxUrlState.readLink(window.location.search,
     window.location.hash).database)?.id || '';
 showDatabaseSub();

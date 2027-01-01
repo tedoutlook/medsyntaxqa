@@ -28,6 +28,7 @@ import {MedsyntaxTokenizer} from './tokenizer.js';
  * @property {Node[]} children
  * @property {undefined} [text]
  * @property {undefined} [operator]
+ * @property {undefined} [implicit]
  */
 /**
  * A part with only text.
@@ -35,6 +36,7 @@ import {MedsyntaxTokenizer} from './tokenizer.js';
  * @property {'term' | 'operator' | 'double-operator' | 'proximity' | 'field' | 'unpaired-bracket' | 'text'} type
  * @property {string} text
  * @property {OperatorName} [operator] For 'operator' and 'double-operator'.
+ * @property {boolean} [implicit] For 'operator': an AND that is only a space (Ichushi-Web).
  * @property {undefined} [children]
  */
 
@@ -179,6 +181,9 @@ export const MedsyntaxParser = (() => {
                     const node = {type: token.type, text: token.text};
                     if (token.operator) {
                         node.operator = token.operator;
+                    }
+                    if (token.implicit) {
+                        node.implicit = true;
                     }
                     add(node);
                 }

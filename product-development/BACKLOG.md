@@ -45,6 +45,8 @@ Items are grouped by priority: **Now**, **Next** and **Later**. The order within
 - [ ] [architecture] Split `editor/item-keyboard.js` into the keyboard tree, its marker and the scope edits of an item
 - [ ] [architecture] Split `workspace/workspace.js`, still the whole view of the WORKSPACE, into modules
 - [ ] [architecture] Replace the objects around the exports (`MedsyntaxParser`) with plain named exports, file by file
+- [ ] [databases] Ichushi-Web: have someone with access try the open questions in [ICHUSHI-WEB.md](ICHUSHI-WEB.md) and a few real strategies, then remove the experimental mark
+- [ ] [databases] Look up the headings of the example searches (`site/scripts/workspace/examples.js`) that no published strategy confirmed, and write them as headings there if they exist (they are searched as text now): all those of the APA Thesaurus and Ichushi-Web, `interpersonal communication` and `interdisciplinary communication` in Emtree, `Communication` and `Multidisciplinary Care Team` in CINAHL
 - [ ] [idea] Database choice in the EDITOR opened directly
 - [ ] [idea] Database checks while a scope edit is open (now they follow when the edit is accepted)
 - [ ] [idea] The MedSyntax Framework's check for empty brackets, which was left out

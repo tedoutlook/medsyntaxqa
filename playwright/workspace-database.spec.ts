@@ -82,6 +82,33 @@ test.describe('a link without a database', () => {
     }
 });
 
+test.describe('the example buttons', () => {
+    // The queries of every database: unit/examples.test.js
+    test('load a search in the syntax of the chosen database, without warnings', async ({page}) => {
+        await page.goto('/workspace/');
+        await waitForItems(page, 1);
+        await chooseDatabase(page, 'Embase');
+        await page.getByRole('button', {name: 'Show a multiline search example'}).click();
+        await waitForItems(page, 9);
+        await expect.poll(() => itemQuery(page, 0)).toBe("'clinical handover'/exp");
+        await expect(titleField(page, 0)).toHaveValue('Population: Emtree terms');
+        for (let n = 0; n < 9; n++) {
+            await expectFindings(page, n, []);
+        }
+    });
+
+    test('Show example follows the last choice', async ({page}) => {
+        await page.goto('/workspace/');
+        await waitForItems(page, 1);
+        await chooseDatabase(page, 'Embase');
+        await chooseDatabase(page, 'Web of Science');
+        await page.getByRole('button', {name: 'Show example'}).click();
+        await waitForItems(page, 4);
+        await expect.poll(() => itemQuery(page, 1)).toBe('TS=(SBAR OR ISBAR OR SBAR-R OR ISBARR OR ISOBAR)');
+        await expectFindings(page, 1, []);
+    });
+});
+
 test.describe('choosing a database', () => {
     test('is saved in the link, and No database removes it again', async ({page}) => {
         await openWorkspace(page, [{title: 'A', query: 'diabet*[tiab]'}]);
@@ -196,6 +223,7 @@ test.describe('the checks per database', () => {
         await expect(databaseChoice(page).locator('option')).toHaveText([
             'No database', 'PubMed', 'Embase', 'Ovid', 'CINAHL (EBSCO)', 'MEDLINE (EBSCO)', 'PsycINFO (Ovid)',
             'PsycINFO (EBSCO)', 'Cochrane Library', 'Web of Science', 'Scopus', 'Europe PMC',
+            'Ichushi-Web (experimental)',
         ]);
     });
 
